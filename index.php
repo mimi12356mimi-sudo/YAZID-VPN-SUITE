@@ -115,7 +115,7 @@ $currentYazidKeyboard = [
     [['text' => 'text_agentpanel'], ['text' => 'text_requestagent']],
     [['text' => 'text_about']],
 ];
-$newYazidKeyboard = '{"keyboard":[[{"text":"text_sell"},{"text":"text_usertest"}],[{"text":"text_Purchased_services"},{"text":"accountwallet"}],[{"text":"text_extend"},{"text":"text_Tariff_list"}],[{"text":"text_wheel_luck"},{"text":"text_affiliates"}],[{"text":"text_support"},{"text":"text_help"}],[{"text":"text_agentpanel"},{"text":"text_requestagent"}]]}';
+$newYazidKeyboard = '{"keyboard":[[{"text":"text_sell"},{"text":"accountwallet"}],[{"text":"text_Purchased_services"},{"text":"text_usertest"}],[{"text":"text_extend"},{"text":"text_Tariff_list"}],[{"text":"text_affiliates"},{"text":"text_wheel_luck"}],[{"text":"text_support"},{"text":"text_help"}],[{"text":"text_agentpanel"},{"text":"text_requestagent"}]]}';
 $keyboardIsLegacyDefault = is_array($keyboard_check) && ($keyboard_check['keyboard'] ?? null) === $legacyYazidKeyboard;
 $keyboardIsCurrentDefault = is_array($keyboard_check) && ($keyboard_check['keyboard'] ?? null) === $currentYazidKeyboard;
 $keyboardHasOldLocalizedDefault = is_array($keyboard_check)
@@ -5052,14 +5052,15 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
         $PaySettingname = $card_info['namecard'];
         /* freed */
         $cardQuery = null;
-        $price_copy = $user['Processing_value'];
-        $valueprice = number_format($user['Processing_value']);
+        // Add a small unique toman suffix for matching wallet top-ups and service purchases.
+        $invoiceAmount = intval($user['Processing_value']) + random_int(100, 999);
+        $valueprice = number_format($invoiceAmount);
         $replacements = [
             '{price}' => $valueprice,
             '{card_number}' => $card_number,
             '{name_card}' => $PaySettingname,
         ];
-        $price_copy = intval(round(floatval($user['Processing_value']) * 10));
+        $price_copy = $invoiceAmount * 10;
         $textcart = strtr($textbotlang['textbot']['cart'], $replacements);
         $dateacc = date('Y/m/d H:i:s');
         $randomString = generatePaymentOrderId();
@@ -5067,7 +5068,7 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
         $stmt = $pdo->prepare("INSERT INTO payment_report (id_user,id_order,time,price,payment_Status,Payment_Method) VALUES (?,?,?,?,?,?)");
         $payment_Status = "Unpaid";
         $Payment_Method = "cart to cart";
-        $stmt->execute([$from_id, $randomString, $dateacc, $user['Processing_value'], $payment_Status, $Payment_Method]);
+        $stmt->execute([$from_id, $randomString, $dateacc, $invoiceAmount, $payment_Status, $Payment_Method]);
         linkPaymentToOrder($randomString, $user);
         deletemessage($from_id, $message_id);
         if ($setting['statuscopycart'] == "1") {
@@ -5891,12 +5892,12 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
     $Confirm_pay = json_encode([
         'inline_keyboard' => [
             [
-                ['text' => $textbotlang['users']['Balance']['confirmPaying'], 'callback_data' => "Confirm_pay_{$PaymentReport['id_order']}"],
-                ['text' => $textbotlang['users']['Balance']['rejectPay'], 'callback_data' => "reject_pay_{$PaymentReport['id_order']}"],
+                ['text' => $textbotlang['users']['Balance']['confirmPaying'], 'callback_data' => "Confirm_pay_{$PaymentReport['id_order']}", 'style' => 'primary'],
+                ['text' => $textbotlang['users']['Balance']['rejectPay'], 'callback_data' => "reject_pay_{$PaymentReport['id_order']}", 'style' => 'primary'],
             ],
             [
-                ['text' => $textbotlang['users']['Balance']['addBalanceUser'], 'callback_data' => "addbalamceuser_{$PaymentReport['id_order']}"],
-                ['text' => $textbotlang['users']['Balance']['blockedfake'], 'callback_data' => "blockuserfake_{$PaymentReport['id_user']}"],
+                ['text' => $textbotlang['users']['Balance']['addBalanceUser'], 'callback_data' => "addbalamceuser_{$PaymentReport['id_order']}", 'style' => 'primary'],
+                ['text' => $textbotlang['users']['Balance']['blockedfake'], 'callback_data' => "blockuserfake_{$PaymentReport['id_user']}", 'style' => 'primary'],
             ]
         ]
     ]);
@@ -5936,12 +5937,12 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
         $Confirm_pay = json_encode([
             'inline_keyboard' => [
                 [
-                    ['text' => $textbotlang['users']['Balance']['confirmPaying'], 'callback_data' => "Confirm_pay_{$PaymentReport['id_order']}"],
-                    ['text' => $textbotlang['users']['Balance']['rejectPay'], 'callback_data' => "reject_pay_{$PaymentReport['id_order']}"],
+                    ['text' => $textbotlang['users']['Balance']['confirmPaying'], 'callback_data' => "Confirm_pay_{$PaymentReport['id_order']}", 'style' => 'primary'],
+                    ['text' => $textbotlang['users']['Balance']['rejectPay'], 'callback_data' => "reject_pay_{$PaymentReport['id_order']}", 'style' => 'primary'],
                 ],
                 [
-                    ['text' => $textbotlang['users']['Balance']['addBalanceUser'], 'callback_data' => "addbalamceuser_{$PaymentReport['id_order']}"],
-                    ['text' => $textbotlang['users']['Balance']['blockedfake'], 'callback_data' => "blockuserfake_{$PaymentReport['id_user']}"],
+                    ['text' => $textbotlang['users']['Balance']['addBalanceUser'], 'callback_data' => "addbalamceuser_{$PaymentReport['id_order']}", 'style' => 'primary'],
+                    ['text' => $textbotlang['users']['Balance']['blockedfake'], 'callback_data' => "blockuserfake_{$PaymentReport['id_user']}", 'style' => 'primary'],
                 ],
                 [
                     ['text' => $textbotlang['keyboard']['configInfo'], 'callback_data' => "manageinvoice_{$nameloc['id_invoice']}"],
@@ -5975,7 +5976,7 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
         }
         sendmessage($id_admin, $textsendrasid, $Confirm_pay, 'HTML');
     }
-    sendReceiptToReportTopic($textsendrasid, (string) $photoid, $textbotlang['users']['Balance']['receiptimage']);
+    sendReceiptToReportTopic($textsendrasid, (string) $photoid, $textbotlang['users']['Balance']['receiptimage'], $Confirm_pay);
     if ($get_invoice) {
         sendmessage($from_id, $textbotlang['users']['Balance']['sendReceiptAndConfig'], $keyboard, 'HTML');
     } else {
@@ -6000,12 +6001,12 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
     $Confirm_pay = json_encode([
         'inline_keyboard' => [
             [
-                ['text' => $textbotlang['users']['Balance']['confirmPaying'], 'callback_data' => "Confirm_pay_{$PaymentReport['id_order']}"],
-                ['text' => $textbotlang['users']['Balance']['rejectPay'], 'callback_data' => "reject_pay_{$PaymentReport['id_order']}"],
+                ['text' => $textbotlang['users']['Balance']['confirmPaying'], 'callback_data' => "Confirm_pay_{$PaymentReport['id_order']}", 'style' => 'primary'],
+                ['text' => $textbotlang['users']['Balance']['rejectPay'], 'callback_data' => "reject_pay_{$PaymentReport['id_order']}", 'style' => 'primary'],
             ],
             [
-                ['text' => $textbotlang['users']['Balance']['addBalanceUser'], 'callback_data' => "addbalamceuser_{$PaymentReport['id_order']}"],
-                ['text' => $textbotlang['users']['Balance']['blockedfake'], 'callback_data' => "blockuserfake_{$PaymentReport['id_user']}"],
+                ['text' => $textbotlang['users']['Balance']['addBalanceUser'], 'callback_data' => "addbalamceuser_{$PaymentReport['id_order']}", 'style' => 'primary'],
+                ['text' => $textbotlang['users']['Balance']['blockedfake'], 'callback_data' => "blockuserfake_{$PaymentReport['id_user']}", 'style' => 'primary'],
             ]
         ]
     ]);
@@ -6046,12 +6047,12 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
         $Confirm_pay = json_encode([
             'inline_keyboard' => [
                 [
-                    ['text' => $textbotlang['users']['Balance']['confirmPaying'], 'callback_data' => "Confirm_pay_{$PaymentReport['id_order']}"],
-                    ['text' => $textbotlang['users']['Balance']['rejectPay'], 'callback_data' => "reject_pay_{$PaymentReport['id_order']}"],
+                    ['text' => $textbotlang['users']['Balance']['confirmPaying'], 'callback_data' => "Confirm_pay_{$PaymentReport['id_order']}", 'style' => 'primary'],
+                    ['text' => $textbotlang['users']['Balance']['rejectPay'], 'callback_data' => "reject_pay_{$PaymentReport['id_order']}", 'style' => 'primary'],
                 ],
                 [
-                    ['text' => $textbotlang['users']['Balance']['addBalanceUser'], 'callback_data' => "addbalamceuser_{$PaymentReport['id_order']}"],
-                    ['text' => $textbotlang['users']['Balance']['blockedfake'], 'callback_data' => "blockuserfake_{$PaymentReport['id_user']}"],
+                    ['text' => $textbotlang['users']['Balance']['addBalanceUser'], 'callback_data' => "addbalamceuser_{$PaymentReport['id_order']}", 'style' => 'primary'],
+                    ['text' => $textbotlang['users']['Balance']['blockedfake'], 'callback_data' => "blockuserfake_{$PaymentReport['id_user']}", 'style' => 'primary'],
                 ],
                 [
                     ['text' => $textbotlang['keyboard']['configInfo'], 'callback_data' => "manageinvoice_{$nameloc['id_invoice']}"],
@@ -6087,7 +6088,7 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
         ]);
         sendmessage($id_admin, $textsendrasid, $Confirm_pay, 'HTML');
     }
-    sendReceiptToReportTopic($textsendrasid, (string) $photoid, $textbotlang['users']['Balance']['receiptimage']);
+    sendReceiptToReportTopic($textsendrasid, (string) $photoid, $textbotlang['users']['Balance']['receiptimage'], $Confirm_pay);
     update("payment_report", "payment_Status", "waiting", "id_order", $PaymentReport['id_order']);
     $dateacc = date('Y/m/d H:i:s');
     update("payment_report", "at_updated", $dateacc, "id_order", $PaymentReport['id_order']);
