@@ -291,6 +291,7 @@ function syncReportTopics($chatId, $textbotlang)
         'otherreport' => $textbotlang['Admin']['report']['btnOther'],
         'errorreport' => $textbotlang['Admin']['report']['btnErrors'],
         'paymentreport' => $textbotlang['Admin']['report']['btnFinancial'],
+        'depositreport' => $textbotlang['Admin']['report']['btnDeposits'] ?? 'واریزی ها',
         'porsantreport' => $textbotlang['Admin']['affiliates']['titleTopic'],
         'reportnight' => $textbotlang['Admin']['report']['reportNight'],
         'reportcron' => $textbotlang['Admin']['report']['reportCron'],
