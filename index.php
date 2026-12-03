@@ -33,10 +33,13 @@ if (($adminrulecheck['rule'] ?? '') === 'administrator' && $callback_query_id &&
         'settings' => $textbotlang['keyboard']['generalSettings'] ?? '',
         'cron' => $textbotlang['keyboard']['cronStatus'] ?? '',
         'texts' => $textbotlang['bottext']['open_button'] ?? '',
+        'about' => $textbotlang['users']['aboutButton'] ?? 'ℹ️ درباره ربات',
         'factory' => $textbotlang['bottext']['factory_button'] ?? '🤖 ربات‌ساز اختصاصی YAZID',
     ];
     if ($action === 'icons') {
         $datain = 'yazi_icons_home';
+    } elseif ($action === 'about') {
+        $datain = 'aboutbot';
     } elseif ($action === 'home') {
         $datain = 'admin';
     } elseif (isset($adminActions[$action]) && $adminActions[$action] !== '') {
@@ -110,8 +113,9 @@ $currentYazidKeyboard = [
     [['text' => 'text_wheel_luck'], ['text' => 'text_affiliates']],
     [['text' => 'text_support'], ['text' => 'text_help']],
     [['text' => 'text_agentpanel'], ['text' => 'text_requestagent']],
+    [['text' => 'text_about']],
 ];
-$newYazidKeyboard = '{"keyboard":[[{"text":"text_sell"},{"text":"text_usertest"}],[{"text":"text_Purchased_services"},{"text":"accountwallet"}],[{"text":"text_extend"},{"text":"text_Tariff_list"}],[{"text":"text_wheel_luck"},{"text":"text_affiliates"}],[{"text":"text_support"},{"text":"text_help"}],[{"text":"text_agentpanel"},{"text":"text_requestagent"}],[{"text":"text_about"}]]}';
+$newYazidKeyboard = '{"keyboard":[[{"text":"text_sell"},{"text":"text_usertest"}],[{"text":"text_Purchased_services"},{"text":"accountwallet"}],[{"text":"text_extend"},{"text":"text_Tariff_list"}],[{"text":"text_wheel_luck"},{"text":"text_affiliates"}],[{"text":"text_support"},{"text":"text_help"}],[{"text":"text_agentpanel"},{"text":"text_requestagent"}]]}';
 $keyboardIsLegacyDefault = is_array($keyboard_check) && ($keyboard_check['keyboard'] ?? null) === $legacyYazidKeyboard;
 $keyboardIsCurrentDefault = is_array($keyboard_check) && ($keyboard_check['keyboard'] ?? null) === $currentYazidKeyboard;
 $keyboardHasOldLocalizedDefault = is_array($keyboard_check)
@@ -500,7 +504,7 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
     update("user", "Processing_value_four", "0", "id", $from_id);
     step('home', $from_id);
     return;
-} elseif ($datain == "aboutbot" || $text === "/about" || $text === ($textbotlang['users']['aboutButton'] ?? 'ℹ️ درباره ربات')) {
+} elseif (($adminrulecheck['rule'] ?? '') === 'administrator' && ($datain == "aboutbot" || $text === "/about" || $text === ($textbotlang['users']['aboutButton'] ?? 'ℹ️ درباره ربات'))) {
     $botVersion = trim((string) @file_get_contents(__DIR__ . '/version'));
     $miniVersion = trim((string) @file_get_contents(__DIR__ . '/app/version'));
     $aboutTemplate = $textbotlang['users']['aboutBot'] ?? "YAZID Bot %s\nMini App %s";
