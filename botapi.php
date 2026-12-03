@@ -190,7 +190,7 @@ function payloadHasCustomEmoji(array $datas)
         foreach (is_array($premiumRules) ? $premiumRules : [] as $rule) {
             if (is_array($rule) && preg_match('/^[0-9]{5,30}$/', (string) ($rule['id'] ?? ''))) $premiumIds[] = (string) $rule['id'];
         }
-        if ($icons) {
+        if ($icons || $premiumIds) {
             $markup = json_decode($datas['reply_markup'], true);
             if (is_array($markup)) {
                 foreach (['keyboard' => 'reply', 'inline_keyboard' => 'inline'] as $markupKey => $type) {
