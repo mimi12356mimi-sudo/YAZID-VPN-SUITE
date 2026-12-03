@@ -1759,7 +1759,7 @@ elseif ($datain == "systemsms") {
     if (strlen($setting['Channel_Report']) > 0) {
         telegram('sendmessage', [
             'chat_id' => $setting['Channel_Report'],
-            'message_thread_id' => $paymentreports,
+            'message_thread_id' => config_get('topic', 'depositreport'),
             'text' => $text_report,
             'parse_mode' => "HTML"
         ]);
@@ -1818,7 +1818,7 @@ elseif ($datain == "systemsms") {
     if (strlen($setting['Channel_Report']) > 0) {
         telegram('sendmessage', [
             'chat_id' => $setting['Channel_Report'],
-            'message_thread_id' => $paymentreports,
+            'message_thread_id' => config_get('topic', 'depositreport'),
             'text' => $text_report,
             'parse_mode' => "HTML"
         ]);
