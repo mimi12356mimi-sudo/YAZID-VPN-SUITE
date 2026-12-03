@@ -500,7 +500,7 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
     update("user", "Processing_value_four", "0", "id", $from_id);
     step('home', $from_id);
     return;
-} elseif ($datain == "aboutbot" || $text === "/about") {
+} elseif ($datain == "aboutbot" || $text === "/about" || $text === ($textbotlang['users']['aboutButton'] ?? 'ℹ️ درباره ربات')) {
     $botVersion = trim((string) @file_get_contents(__DIR__ . '/version'));
     $miniVersion = trim((string) @file_get_contents(__DIR__ . '/app/version'));
     $aboutTemplate = $textbotlang['users']['aboutBot'] ?? "YAZID Bot %s\nMini App %s";
