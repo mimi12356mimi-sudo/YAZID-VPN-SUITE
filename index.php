@@ -1181,7 +1181,6 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
         if ($nameloc['name_product'] == $textbotlang['common']['labels']['testService1']) {
             unset($keyboarddate['transfor']);
             unset($keyboarddate['Extra_time']);
-            unset($keyboarddate['removeservice']);
         }
         if ($marzban['type'] == "ibsng" || $marzban['type'] == "mikrotik") {
             unset($keyboarddate['linksub']);
@@ -1204,8 +1203,6 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
             unset($keyboarddate['Extra_volume']);
             unset($keyboarddate['extend']);
         }
-        if ($statusremoveserveice == "off")
-            unset($keyboarddate['removeservice']);
         if ($statusshowconfig == "offconfig")
             unset($keyboarddate['config']);
         if ($marzban['type'] == "hiddify") {
