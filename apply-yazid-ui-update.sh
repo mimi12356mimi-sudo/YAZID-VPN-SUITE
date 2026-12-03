@@ -2,8 +2,8 @@
 set -Eeuo pipefail
 
 APP_DIR="${YAZID_APP_DIR:-/var/www/html/mirzaprobotconfig}"
-BRANCH="dev/yazid-customization"
-BASE="https://raw.githubusercontent.com/mimi12356mimi-sudo/YAZID-VPN-MIRZA/${BRANCH}"
+BRANCH="main"
+BASE="https://raw.githubusercontent.com/mimi12356mimi-sudo/YAZID-VPN-SUITE/${BRANCH}"
 FILES=(
   "index.php"
   "api/miniapp.php"
