@@ -1794,6 +1794,10 @@ function finishAddPanel()
         'on_hold_test' => "1",
         'version_panel' => $userdata['type'] == "pasarguard" ? "1" : "0",
     ];
+    if ($userdata['type'] === 'vpn_ui') {
+        $panelData['config'] = 'onconfig';
+        $panelData['sublink'] = 'offsub';
+    }
     $stmt = $pdo->prepare("INSERT INTO marzban_panel (" . implode(',', array_keys($panelData)) . ") VALUES (:" . implode(', :', array_keys($panelData)) . ")");
     $stmt->execute($panelData);
     $pdo->prepare("UPDATE marzban_panel SET display_order = id WHERE id = ?")->execute([$pdo->lastInsertId()]);
@@ -1806,6 +1810,7 @@ function finishAddPanel()
         "ibsng" => "noteSetGroupNameIbsng",
         "mikrotik" => "noteMikrotikAccounting",
         "hiddify" => "noteSetAdminUuid",
+        "vpn_ui" => "noteVpnUiInbound",
     ];
     if (isset($panelNotes[$panelData['type']])) {
         sendmessage($from_id, $textbotlang['Admin']['managepanel'][$panelNotes[$panelData['type']]], null, 'HTML');
@@ -2818,7 +2823,7 @@ function isBase64($string)
     }
     return false;
 }
-function sendMessageService($panel_info, $config, $sub_link, $username_service, $reply_markup, $caption, $invoice_id, $user_id = null, $image = 'images.jpg', $wireguard = [])
+function sendMessageService($panel_info, $config, $sub_link, $username_service, $reply_markup, $caption, $invoice_id, $user_id = null, $image = 'images.jpg', $wireguard = [], $openvpn = [])
 {
     global $from_id, $textbotlang;
     $user_id = $user_id == null ? $from_id : $user_id;
@@ -2858,8 +2863,38 @@ function sendMessageService($panel_info, $config, $sub_link, $username_service, 
 
     sendmessage($user_id, $caption, $cleanMarkup, 'HTML');
 
-    // WireGuard .conf files are real downloadable files and remain separate.
+    // Native tunnel files are delivered as files, not pasted as text or QR data.
     sendWireguardFiles($user_id, $wireguard, $username_service);
+    sendOpenVpnFile($user_id, $openvpn);
+}
+function sendOpenVpnFile($user_id, $openvpn)
+{
+    if (!is_array($openvpn) || empty($openvpn['content']) || !is_string($openvpn['content'])) {
+        return false;
+    }
+    $username = (string) ($openvpn['username'] ?? '');
+    $password = (string) ($openvpn['password'] ?? '');
+    $safeName = preg_replace('/[^A-Za-z0-9_-]/', '', $username);
+    $fileName = (substr($safeName, 0, 32) ?: 'YAZID-OpenVPN') . '.ovpn';
+    $filePath = qrTempPath(bin2hex(random_bytes(8)) . '.ovpn');
+    if (@file_put_contents($filePath, $openvpn['content'], LOCK_EX) === false) {
+        return false;
+    }
+    $caption = "فایل اتصال OpenVPN آماده است.\n";
+    if ($username !== '') {
+        $caption .= "نام کاربری: <code>" . htmlspecialchars($username, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</code>\n";
+    }
+    if ($password !== '') {
+        $caption .= "رمز عبور: <code>" . htmlspecialchars($password, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</code>\n";
+    }
+    $result = telegram('sendDocument', [
+        'chat_id' => $user_id,
+        'document' => new CURLFile($filePath, 'application/x-openvpn-profile', $fileName),
+        'caption' => trim($caption),
+        'parse_mode' => 'HTML',
+    ]);
+    @unlink($filePath);
+    return $result;
 }
 function sendWireguardFiles($user_id, $links, $username)
 {
