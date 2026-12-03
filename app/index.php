@@ -7,8 +7,8 @@
   <meta name="description" content="YAZID — خرید و مدیریت هوشمند سرویس">
   <title>YAZID</title>
   <script src="./js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="./yazid-theme.css?v=2.0.0">
-  <script defer src="./js/yazid-app.js?v=2.0.0"></script>
+  <link rel="stylesheet" href="./yazid-theme.css?v=2.0.1">
+  <script defer src="./js/yazid-app.js?v=2.0.1"></script>
 </head>
 <body>
   <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
