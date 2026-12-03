@@ -299,8 +299,8 @@ function mini_service(array $data, string $method): void
                 'online_at' => $lastonline,
                 'service_output' => $config,
                 'openvpn_profiles' => ($panel['type'] === 'vpn_ui' && ($panel['config'] ?? '') === 'onconfig' ? ($DataUserOut['openvpn']['profiles'] ?? []) : []),
-                'openvpn_username' => ($panel['type'] === 'vpn_ui' ? ($DataUserOut['openvpn']['username'] ?? '') : ''),
-                'openvpn_password' => ($panel['type'] === 'vpn_ui' ? ($DataUserOut['openvpn']['password'] ?? '') : '')
+                'openvpn_username' => ($panel['type'] === 'vpn_ui' && ($panel['config'] ?? '') === 'onconfig' ? ($DataUserOut['openvpn']['username'] ?? '') : ''),
+                'openvpn_password' => ($panel['type'] === 'vpn_ui' && ($panel['config'] ?? '') === 'onconfig' ? ($DataUserOut['openvpn']['password'] ?? '') : '')
             ),
         ]);
     } else {
