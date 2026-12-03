@@ -759,7 +759,7 @@ if ($datain == "paygwback") {
 } elseif ($text == $textbotlang['Admin']['btnKeyboard']['addPanel'] && $adminrulecheck['rule'] == "administrator") {
     sendmessage($from_id, $textbotlang['Admin']['managepanel']['Inbound']['getPanelType'], $keyboardtypepanel, 'HTML');
 } elseif (preg_match('/^typepanel#(.+)$/', $datain, $dataget) && $adminrulecheck['rule'] == "administrator") {
-    if (!in_array($dataget[1], ["marzban", "marzneshin", "pasarguard", "mirza_agent", "x-ui_single", "Manualsale", "hiddify", "WGDashboard", "ibsng", "mikrotik", "rebecca", "nexora", "wg_mate"], true)) {
+    if (!in_array($dataget[1], ["marzban", "marzneshin", "pasarguard", "x-ui_single", "vpn_ui", "Manualsale", "hiddify", "WGDashboard", "ibsng", "mikrotik", "rebecca", "nexora", "wg_mate"], true)) {
         return;
     }
     deletemessage($from_id, $message_id);
@@ -788,7 +788,11 @@ if ($datain == "paygwback") {
         finishAddPanel();
         return;
     }
-    sendmessage($from_id, $textbotlang['Admin']['managepanel']['addPanelUrl'], $backadmin, 'HTML');
+    $panelTypeForUrl = json_decode($user['Processing_value'], true)['type'] ?? '';
+    $urlPrompt = $panelTypeForUrl === 'vpn_ui'
+        ? ($textbotlang['Admin']['managepanel']['vpnUiBaseUrl'] ?? $textbotlang['Admin']['managepanel']['addPanelUrl'])
+        : $textbotlang['Admin']['managepanel']['addPanelUrl'];
+    sendmessage($from_id, $urlPrompt, $backadmin, 'HTML');
     step('add_link_panel', $from_id);
 } elseif ($user['step'] == "add_link_panel") {
     $text = normalizePanelUrl($text);
@@ -2834,8 +2838,13 @@ elseif ($datain == "systemsms") {
     sendmessage($from_id, $textbotlang['Admin']['managepanel']['askInboundId'], $backadmin, 'HTML');
     step('getinboundiid', $from_id);
 } elseif ($user['step'] == "getinboundiid") {
-    sendmessage($from_id, $textbotlang['Admin']['managepanel']['inboundIdSaved'], $panelOptions['x-ui_single'], 'HTML');
-    update("marzban_panel", "inboundid", $text, "name_panel", $user['Processing_value']);
+    if (!ctype_digit(trim($text)) || (int) $text < 1) {
+        sendmessage($from_id, $textbotlang['Admin']['managepanel']['askInboundId'], $backadmin, 'HTML');
+        return;
+    }
+    $selectedPanel = select("marzban_panel", "*", "name_panel", $user['Processing_value'], "select");
+    update("marzban_panel", "inboundid", (int) $text, "name_panel", $user['Processing_value']);
+    outtypepanel($selectedPanel['type'] ?? '', $textbotlang['Admin']['managepanel']['inboundIdSaved']);
     step('home', $from_id);
 } elseif ($text == $textbotlang['keyboard']['editUsername'] && $adminrulecheck['rule'] == "administrator") {
     sendmessage($from_id, $textbotlang['Admin']['managepanel']['getUsernameNew'], $backadmin, 'HTML');
