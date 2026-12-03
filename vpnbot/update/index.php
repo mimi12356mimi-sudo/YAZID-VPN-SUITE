@@ -1331,8 +1331,8 @@ $textonebuy
     $Confirm_pay = json_encode([
         'inline_keyboard' => [
             [
-                ['text' => $textbotlang['users']['Balance']['confirmPaying'], 'callback_data' => "Confirm_pay_{$userdate['id_order']}"],
-                ['text' => $textbotlang['users']['Balance']['rejectPay'], 'callback_data' => "reject_pay_{$userdate['id_order']}"],
+                ['text' => 'تأیید پرداخت', 'callback_data' => "Confirm_pay_{$userdate['id_order']}", 'style' => 'success'],
+                ['text' => 'رد پرداخت', 'callback_data' => "reject_pay_{$userdate['id_order']}", 'style' => 'danger'],
             ]
         ]
     ]);
