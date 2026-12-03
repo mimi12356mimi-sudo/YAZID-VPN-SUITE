@@ -1240,24 +1240,34 @@ $keyboardtypepanel = json_encode([
 
 $panelechekc = count(array_filter($allPanelRows, fn($panel) => $panel['MethodUsername'] == "agentCustomTextSequential"));
 if ($useInlineMain) {
+    if ($useInlineMain) {
     $keyboardagent = [
-    'inline_keyboard' => [
-        [
-            ['text' => 'خرید عمده سرویس', 'callback_data' => "kharidanbuh", 'style' => 'primary'],
-            ['text' => 'تنظیم نام کاربری', 'callback_data' => "selectname", 'style' => 'primary']
+        'inline_keyboard' => [
+            [
+                ['text' => 'خرید عمده سرویس', 'callback_data' => "kharidanbuh", 'style' => 'primary'],
+                ['text' => 'تنظیم نام کاربری', 'callback_data' => "selectname", 'style' => 'primary']
+            ],
+            [
+                ['text' => 'آمار فروش', 'callback_data' => "agentstats", 'style' => 'primary'],
+                ['text' => 'سوابق فروش', 'callback_data' => "agentsales", 'style' => 'primary']
+            ],
+            [
+                ['text' => $textbotlang['users']['backbtn'], 'callback_data' => "backuser", 'style' => 'primary']
+            ]
         ],
-        [
-            ['text' => 'آمار فروش', 'callback_data' => "agentstats", 'style' => 'primary'],
-            ['text' => 'سوابق فروش', 'callback_data' => "agentsales", 'style' => 'primary']
+        'resize_keyboard' => true
+    ];
+    if ($panelechekc == 0) {
+        unset($keyboardagent['inline_keyboard'][0][1]);
+    }
+} else {
+    $keyboardagent = [
+        'keyboard' => [
+            [['text' => 'خرید عمده سرویس']],
+            [['text' => $textbotlang['users']['backbtn']]]
         ],
-        [
-            ['text' => $textbotlang['users']['backbtn'], 'callback_data' => "backuser", 'style' => 'primary']
-        ]
-    ],
-    'resize_keyboard' => true
-];
-if ($panelechekc == 0) {
-    unset($keyboardagent['inline_keyboard'][0][1]);
+        'resize_keyboard' => true
+    ];
 }
 $keyboardagent = json_encode($keyboardagent);
 $Swapinokey = json_encode([
