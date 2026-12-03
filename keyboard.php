@@ -38,8 +38,7 @@ $replacements = [
     'text_wheel_luck' => $textbotlang['textbot']['wheelLuck'],
     'text_extend' => $textbotlang['textbot']['extend'],
     'text_agentpanel' => $textbotlang['textbot']['agentPanel'],
-    'text_requestagent' => $textbotlang['textbot']['requestAgent'],
-    'text_about' => ($textbotlang['users']['aboutButton'] ?? 'ℹ️ درباره ربات')
+    'text_requestagent' => $textbotlang['textbot']['requestAgent']
 ];
 $temp_addtional_key = [];
 $keyboardLayout = json_decode($setting['keyboardmain'], true);
@@ -54,7 +53,7 @@ $inlineMainReady = true;
 $inlineMainActions = [
     'text_sell', 'accountwallet', 'text_Tariff_list', 'text_wheel_luck',
     'text_affiliates', 'text_extend', 'text_support', 'text_Purchased_services',
-    'text_help', 'text_usertest', 'text_agentpanel', 'text_requestagent', 'text_about',
+    'text_help', 'text_usertest', 'text_agentpanel', 'text_requestagent',
 ];
 foreach ($keyboardRows as $inlineRow) {
     foreach (is_array($inlineRow) ? $inlineRow : [] as $inlineButton) {
@@ -79,6 +78,10 @@ if (!empty($keyboardRows)) {
                 unset($keyboardRows[$kb_r][$kb_c]['style']);
             }
             $kb_text = isset($kb_btn['text']) ? $kb_btn['text'] : '';
+            if ($kb_text === "text_about") {
+                unset($keyboardRows[$kb_r][$kb_c]);
+                continue;
+            }
             if (($kb_text === "text_agentpanel" && !$agentPanelAllowed) || ($kb_text === "text_requestagent" && !$agentRequestAllowed)) {
                 unset($keyboardRows[$kb_r][$kb_c]);
             }
@@ -203,6 +206,7 @@ if ($adminrulecheck['rule'] == "administrator") {
             $adminButton($textbotlang['keyboard']['cronStatus'], 'cron'),
         ],
         [$adminButton($textbotlang['bottext']['open_button'], 'texts')],
+        [$adminButton($textbotlang['users']['aboutButton'] ?? 'ℹ️ درباره ربات', 'about')],
     ];
     if (!isset($factory_parent_dbname) || (string) $factory_parent_dbname === (string) $dbname) {
         $adminRows[] = [$adminButton($textbotlang['bottext']['factory_button'], 'factory')];
