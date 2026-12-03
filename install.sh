@@ -309,7 +309,7 @@ _link_yazid() {
 function self_update_script() {
     local MASTER_PATH="/root/install.sh"
     local BIN_LINK="/usr/local/bin/yazid"
-    local URL="https://raw.githubusercontent.com/mimi12356mimi-sudo/YAZID-VPN-MIRZA/dev/yazid-customization/install.sh"
+    local URL="https://raw.githubusercontent.com/mimi12356mimi-sudo/YAZID-VPN-SUITE/main/install.sh"
     local TEMP_FILE="/tmp/yazid_update.sh"
 
     # Ensure network access before reaching the YAZID repository
@@ -375,7 +375,7 @@ self_update_script "$@"
 # ── Repo / paths ─────────────────────────────────────────────
 BOT_DIR_DEFAULT="/var/www/html/mirzaprobotconfig"
 CONFIG_FILE_DEFAULT="$BOT_DIR_DEFAULT/config.php"
-GIT_REPO="mimi12356mimi-sudo/YAZID-VPN-MIRZA"
+GIT_REPO="mimi12356mimi-sudo/YAZID-VPN-SUITE"
 LATEST_CACHE="/tmp/.mirza_latest_version"
 IP_CACHE="/tmp/.mirza_server_ip"
 
@@ -3305,7 +3305,7 @@ function migrate_to_pro() {
     NEW_BOT_DIR="/var/www/html/mirzaprobotconfig"
     rm -rf "$OLD_BOT_DIR"
     mkdir -p "$NEW_BOT_DIR"
-    ZIP_URL="https://github.com/mimi12356mimi-sudo/YAZID-VPN-MIRZA/archive/refs/heads/dev/yazid-customization.zip"
+    ZIP_URL="https://github.com/mimi12356mimi-sudo/YAZID-VPN-SUITE/archive/refs/heads/main.zip"
     TEMP_DIR="/tmp/mirzabot_mig"
     mkdir -p "$TEMP_DIR"
     run_step "Downloading YAZID VPN source" "wget -q -O '$TEMP_DIR/bot.zip' '$ZIP_URL'" \
