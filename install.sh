@@ -551,9 +551,11 @@ setup_php_repo() {
 }
 export -f setup_php_repo
 
+# The bot's Composer platform is PHP 8.2.0. Prefer the newest supported
+# series available from this server's configured repositories, but do not
+# hard-fail just because PHP 8.5/8.4 is absent on an older distro.
 export PHP_TARGET_VER="8.5"
-export PHP_MIN_VERSION="8.5.12"
-[ "$(php -r 'echo PHP_MAJOR_VERSION, ".", PHP_MINOR_VERSION;' 2>/dev/null)" = "8.4" ] && export PHP_TARGET_VER="8.4" PHP_MIN_VERSION="8.4.27"
+export PHP_MIN_VERSION="8.5.0"
 
 # 0 when apt has an installable candidate for this package.
 _apt_has_candidate() {
@@ -574,11 +576,18 @@ php_candidate_ok() {
 export -f php_candidate_ok
 
 select_php_target() {
-    if PHP_TARGET_VER=8.5 PHP_MIN_VERSION=8.5.12 php_candidate_ok >/dev/null; then
-        export PHP_TARGET_VER=8.5 PHP_MIN_VERSION=8.5.12
-    elif PHP_TARGET_VER=8.4 PHP_MIN_VERSION=8.4.27 php_candidate_ok >/dev/null; then
-        export PHP_TARGET_VER=8.4 PHP_MIN_VERSION=8.4.27
-    fi
+    local ver min
+    # Match composer.json (>=8.2) while preferring the newest available PHP.
+    # apt-cache candidate checks both the CLI package and Apache module.
+    for ver in 8.5 8.4 8.3 8.2; do
+        min="${ver}.0"
+        if PHP_TARGET_VER="$ver" PHP_MIN_VERSION="$min" php_candidate_ok >/dev/null 2>&1; then
+            export PHP_TARGET_VER="$ver" PHP_MIN_VERSION="$min"
+            return 0
+        fi
+    done
+    echo "No supported PHP package set (8.5, 8.4, 8.3 or 8.2) is available from the configured APT repositories."
+    return 1
 }
 
 php_version_ok() {
@@ -611,7 +620,10 @@ upgrade_php_if_needed() {
     run_step "Adding PHP repository" \
         "setup_php_repo && apt-get update --allow-releaseinfo-change -o DPkg::Lock::Timeout=180" \
         || { show_step_error; return 1; }
-    select_php_target
+    select_php_target || {
+        echo "No supported PHP version is available after refreshing APT repositories."
+        return 1
+    }
     V="$PHP_TARGET_VER"
     cand=$(apt-cache policy "php$V" 2>/dev/null | awk '/Candidate:/{print $2; exit}')
     [ "$cand" = "(none)" ] && cand=""
@@ -2254,7 +2266,10 @@ function install_bot() {
             "apt-get install -y $_base_tools" \
             || { show_step_error; install_pause "Installing base tools"; }
 
-        select_php_target
+        if ! select_php_target; then
+            echo -e " ${C_BAD}●${CR} No compatible PHP version (8.2+) is available from the configured APT repositories.${CR}"
+            install_pause "No compatible PHP package available"
+        fi
         PHP_VER="$PHP_TARGET_VER"
         state_set PHP_VER "$PHP_VER"
         echo -e " ${C_DIM}Selected PHP version:${CR} ${C_KEY}${PHP_VER} (>= ${PHP_MIN_VERSION})${CR}"
