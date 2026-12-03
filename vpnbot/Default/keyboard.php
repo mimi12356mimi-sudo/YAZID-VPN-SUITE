@@ -5,14 +5,14 @@ $userbot = select("user", "*", "id", $botinfo['id_user'], "select");
 $hide_panel = json_decode($botinfo['hide_panel'], true);
 $text_bot_var =  json_decode(file_get_contents('text.json'), true);
 // keyboard bot 
-$keyboarddate = array(
-    'text_sell' => $text_bot_var['btn_keyboard']['buy'],
-    'text_usertest' => $text_bot_var['btn_keyboard']['test'],
-    'text_Purchased_services' => $text_bot_var['btn_keyboard']['my_service'],
-    'accountwallet' => $text_bot_var['btn_keyboard']['wallet'],
-    'text_support' => $text_bot_var['btn_keyboard']['support'],
-    'text_Admin' => "👨‍💼 پنل مدیریت",
-);
+$keyboarddate = [
+    'text_sell' => ['text' => 'خرید اشتراک', 'callback_data' => 'buy', 'style' => 'primary'],
+    'text_usertest' => ['text' => 'سرویس تست', 'callback_data' => 'test', 'style' => 'primary'],
+    'text_Purchased_services' => ['text' => 'سرویس‌های من', 'callback_data' => 'backorder', 'style' => 'primary'],
+    'accountwallet' => ['text' => 'حساب کاربری و کیف پول', 'callback_data' => 'account', 'style' => 'primary'],
+    'text_support' => ['text' => 'پشتیبانی', 'callback_data' => 'support', 'style' => 'primary'],
+    'text_Admin' => ['text' => 'پنل مدیریت', 'callback_data' => 'admin', 'style' => 'primary'],
+];
 $list_admin = select("botsaz", "*", "bot_token", $ApiToken, "select");
 $admin_idsmain = select("admin", "id_admin", "rule", "administrator", "FETCH_COLUMN");
 $admin_ids_decoded = json_decode($list_admin['admin_ids'] ?? '[]', true);
@@ -27,20 +27,19 @@ if (!is_array($admin_idsmain)) {
 if (!in_array($from_id, $admin_ids_decoded) && !in_array($from_id, $admin_idsmain)) {
     unset($keyboarddate['text_Admin']);
 }
-$keyboard = ['keyboard' => [], 'resize_keyboard' => true];
+$keyboard = ['inline_keyboard' => []];
 $tempArray = [];
-
-foreach ($keyboarddate as $keyboardtext) {
-    $tempArray[] = ['text' => $keyboardtext];
-    if (count($tempArray) == 2) {
-        $keyboard['keyboard'][] = $tempArray;
+foreach ($keyboarddate as $button) {
+    $tempArray[] = $button;
+    if (count($tempArray) === 2) {
+        $keyboard['inline_keyboard'][] = $tempArray;
         $tempArray = [];
     }
 }
-if (count($tempArray) > 0) {
-    $keyboard['keyboard'][] = $tempArray;
+if ($tempArray) {
+    $keyboard['inline_keyboard'][] = $tempArray;
 }
-$keyboard  = json_encode($keyboard);
+$keyboard = json_encode($keyboard, JSON_UNESCAPED_UNICODE);
 
 $backuser = json_encode([
     'keyboard' => [
