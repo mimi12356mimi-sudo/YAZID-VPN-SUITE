@@ -2344,6 +2344,18 @@ function install_bot() {
         phase_header FILES "Files"
         ZIP_URL="$(state_get SRC_ZIP_URL)"; [ -z "$ZIP_URL" ] && ZIP_URL="$SRC_ZIP_URL"
         SRC_LABEL_RESUME="$(state_get SRC_LABEL)"; [ -z "$SRC_LABEL_RESUME" ] && SRC_LABEL_RESUME="$SRC_LABEL"
+
+        # Normalize legacy YAZID branch selections and incomplete saved state.
+        # The standalone suite now ships from main; never retry the removed dev branch.
+        if [[ "$SRC_LABEL_RESUME" == "YAZID customization"* ]] || \
+           [[ -z "$ZIP_URL" ]] || \
+           [[ "$ZIP_URL" == *"/dev/yazid-customization"* ]]; then
+            ZIP_URL="https://github.com/mimi12356mimi-sudo/YAZID-VPN-SUITE/archive/refs/heads/main.zip"
+            SRC_LABEL_RESUME="YAZID customization (latest main branch)"
+            state_set SRC_ZIP_URL "$ZIP_URL"
+            state_set SRC_LABEL "$SRC_LABEL_RESUME"
+        fi
+
         if [ -d "$BOT_DIR" ]; then
             sudo rm -rf "$BOT_DIR" || {
                 echo -e "\e[91mError: Failed to remove existing directory $BOT_DIR.\033[0m"
