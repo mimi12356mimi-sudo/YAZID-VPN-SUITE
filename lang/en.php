@@ -253,6 +253,7 @@ To enable it, the bot owner needs a Telegram Premium subscription, or the bot mu
 ✅ Valid usernames: ali12 | mahdi | ws1_ksdf
 ❌ Invalid usernames: ali_ | tele@ | _mahdi | محسن',
                 'text_start' => 'Hello, welcome',
+                'aboutBot' => 'ℹ️ <b>About this bot</b>\n\n⚙️ The original bot core was created by the Mirza team and has been redesigned and refactored by YAZID VPN.\n\n💎 | Version Bot : <code>%s</code>\n📌 | Version Mini App: <code>%s</code>\n\n🔹 | This bot is completely free and has been refactored by YAZID VPN.\n🔹 | Selling this bot or charging money for it is prohibited.\n🔹 | If you see it being sold or charged for, please follow up and request a refund.\n🐞 | Report bugs or issues to @YazidSup.',
                 'Balance' => [
                         'addBalanceUser' => '⭕️ Manually add balance',
                         'blockedfake' => '⭕️ Block user',
@@ -1891,9 +1892,7 @@ Current value: %s Toman',
                         'askDailyLimit' => "⏳ Send the daily cap for <b>successful</b> AbanGateway payments.\n\n<b>0</b> means no cap.",
                         'off' => 'Turned off',
                         'on' => 'Turned on',
-                        'intro' => '📌 From the list below you can manage the gateways.
-
-⚙️ This Mirza bot build has been refactored and is maintained by the YAZID team. Deployment and operation remain the operator’s responsibility. Selling, collecting payments, or offering services under the YAZID name without official authorization is prohibited.',
+                        'intro' => 'Manage gateways',
                         'askPlisioApi' => '⚙️ Please send your Plisio API Key.
 
 🔑 To get your API key, visit the following site:
