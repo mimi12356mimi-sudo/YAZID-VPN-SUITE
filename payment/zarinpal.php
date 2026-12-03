@@ -81,7 +81,7 @@ $payment_status = $textbotlang['paymentGateway']['zarinpalErrors'][$response['er
         $text_report = sprintf($textbotlang['paymentGateway']['giftReport'], $result);
         sendmessage($Balance_id['id'], $text_report, null, 'HTML');
     }
-    $paymentreports = config_get('topic', "paymentreport");
+    $paymentreports = config_get('topic', "depositreport");
     $refcode = $response['data']['ref_id'];
     $cart_number = $response['data']['card_pan'];
     $price = number_format($price);
