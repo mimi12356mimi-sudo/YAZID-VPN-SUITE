@@ -8,7 +8,13 @@
  * requests that happen to generate the same candidate.
  */
 return static function (PDO $pdo, Schema $schema): void {
-    if (!$schema->tableExists('payment_report') || $schema->hasIndex('payment_report', 'uniq_payreport_id_order')) {
+    if (!$schema->tableExists('payment_report')) {
+        return;
+    }
+
+    $index = $pdo->prepare("SELECT 1 FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'payment_report' AND INDEX_NAME = 'uniq_payreport_id_order' LIMIT 1");
+    $index->execute();
+    if ($index->fetchColumn()) {
         return;
     }
 
