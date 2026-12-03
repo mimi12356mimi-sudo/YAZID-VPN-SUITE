@@ -5059,6 +5059,7 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
         $textcart = strtr($textbotlang['textbot']['cart'], $replacements);
         $dateacc = date('Y/m/d H:i:s');
         $randomString = generatePaymentOrderId();
+        $textcart .= "\\n\\n🧾 کد فاکتور: <code>{$randomString}</code>";
         $stmt = $pdo->prepare("INSERT INTO payment_report (id_user,id_order,time,price,payment_Status,Payment_Method) VALUES (?,?,?,?,?,?)");
         $payment_Status = "Unpaid";
         $Payment_Method = "cart to cart";
