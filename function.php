@@ -2867,20 +2867,28 @@ function sendMessageService($panel_info, $config, $sub_link, $username_service, 
     sendWireguardFiles($user_id, $wireguard, $username_service);
     sendOpenVpnFile($user_id, $openvpn);
 }
-function sendOpenVpnFile($user_id, $openvpn)
+function sendOpenVpnFile($user_id, $openvpn, $protocol = null)
 {
-    if (!is_array($openvpn) || empty($openvpn['content']) || !is_string($openvpn['content'])) {
+    if (!is_array($openvpn)) {
+        return false;
+    }
+    $protocol = $protocol === null ? (string) ($openvpn['protocol'] ?? 'udp') : strtolower((string) $protocol);
+    if (!in_array($protocol, ['udp', 'tcp'], true)) {
+        return false;
+    }
+    $content = $openvpn['profiles'][$protocol] ?? ($openvpn['content'] ?? '');
+    if (!is_string($content) || trim($content) === '') {
         return false;
     }
     $username = (string) ($openvpn['username'] ?? '');
     $password = (string) ($openvpn['password'] ?? '');
     $safeName = preg_replace('/[^A-Za-z0-9_-]/', '', $username);
-    $fileName = (substr($safeName, 0, 32) ?: 'YAZID-OpenVPN') . '.ovpn';
+    $fileName = (substr($safeName, 0, 32) ?: 'YAZID-OpenVPN') . '-' . strtoupper($protocol) . '.ovpn';
     $filePath = qrTempPath(bin2hex(random_bytes(8)) . '.ovpn');
-    if (@file_put_contents($filePath, $openvpn['content'], LOCK_EX) === false) {
+    if (@file_put_contents($filePath, $content, LOCK_EX) === false) {
         return false;
     }
-    $caption = "فایل اتصال OpenVPN آماده است.\n";
+    $caption = "فایل اتصال OpenVPN (" . strtoupper($protocol) . ") آماده است.\n";
     if ($username !== '') {
         $caption .= "نام کاربری: <code>" . htmlspecialchars($username, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</code>\n";
     }

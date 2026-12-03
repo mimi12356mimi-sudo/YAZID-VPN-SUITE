@@ -28,6 +28,32 @@ class VpnUiPanelDriver extends BasePanelDriver
         return $result;
     }
 
+    private function profiles(array $session, array $inbound): array
+    {
+        $settings = $inbound['settings'] ?? [];
+        $profiles = [];
+        foreach (['udp', 'tcp'] as $protocol) {
+            $enabledKey = $protocol . 'Enable';
+            if (array_key_exists($enabledKey, $settings) && empty($settings[$enabledKey])) {
+                continue;
+            }
+            $profile = yazidVpnUiOpenVpnProfile($session, $inbound, $protocol);
+            if (!empty($profile['ok']) && !empty($profile['raw'])) {
+                $profiles[$protocol] = $profile['raw'];
+            }
+        }
+        return $profiles;
+    }
+
+    private function subscriptionUrl(array $panel, string $subId): string
+    {
+        $base = trim((string) ($panel['linksubx'] ?? ''));
+        if ($base === '' || $subId === '') {
+            return '';
+        }
+        return rtrim($base, '/') . '/' . rawurlencode($subId);
+    }
+
     private function clientStats(array $inbound, string $email): array
     {
         foreach (($inbound['clientStats'] ?? []) as $stats) {
@@ -81,11 +107,12 @@ class VpnUiPanelDriver extends BasePanelDriver
                 return ['status' => 'Unsuccessful', 'msg' => $added['msg'] ?? 'VPN-UI could not create the OpenVPN account'];
             }
 
-            $profile = yazidVpnUiOpenVpnProfile($session, $inbound);
-            if (empty($profile['ok'])) {
+            $profiles = $this->profiles($session, $inbound);
+            if (empty($profiles)) {
                 yazidVpnUiRequest($session, 'POST', '/panel/api/inbounds/' . $this->inboundId($panel) . '/delClientByEmail/' . rawurlencode($username));
-                return ['status' => 'Unsuccessful', 'msg' => $profile['msg'] ?? 'OpenVPN profile generation failed; the new account was rolled back'];
+                return ['status' => 'Unsuccessful', 'msg' => 'هیچ‌کدام از پروفایل‌های UDP/TCP از VPN-UI دریافت نشد؛ حساب ساخته‌شده حذف و Rollback شد.'];
             }
+            $defaultProtocol = isset($profiles['udp']) ? 'udp' : 'tcp';
 
             return [
                 'status' => 'successful',
@@ -94,9 +121,11 @@ class VpnUiPanelDriver extends BasePanelDriver
                 'configs' => ['OpenVPN'],
                 'links' => [],
                 'wireguard' => [],
-                'subscription_url' => '',
+                'subscription_url' => $this->subscriptionUrl($panel, (string) $client['subId']),
                 'openvpn' => [
-                    'content' => $profile['raw'],
+                    'content' => $profiles[$defaultProtocol],
+                    'protocol' => $defaultProtocol,
+                    'profiles' => $profiles,
                     'username' => $username,
                     'password' => $password,
                 ],
@@ -139,10 +168,11 @@ class VpnUiPanelDriver extends BasePanelDriver
                 $status = 'expired';
             }
 
-            $profile = yazidVpnUiOpenVpnProfile($session, $inbound);
-            if (empty($profile['ok'])) {
-                return ['status' => 'Unsuccessful', 'msg' => $profile['msg'] ?? 'Could not download OpenVPN profile'];
+            $profiles = $this->profiles($session, $inbound);
+            if (empty($profiles)) {
+                return ['status' => 'Unsuccessful', 'msg' => 'Could not download UDP or TCP OpenVPN profile from VPN-UI'];
             }
+            $defaultProtocol = isset($profiles['udp']) ? 'udp' : 'tcp';
 
             $lastOnline = (int) ($stats['lastOnline'] ?? 0);
             if ($lastOnline > 1000000000000) {
@@ -162,9 +192,11 @@ class VpnUiPanelDriver extends BasePanelDriver
                 'links' => [],
                 'configs' => ['OpenVPN'],
                 'wireguard' => [],
-                'subscription_url' => '',
+                'subscription_url' => $this->subscriptionUrl($panel, (string) ($client['subId'] ?? '')),
                 'openvpn' => [
-                    'content' => $profile['raw'],
+                    'content' => $profiles[$defaultProtocol],
+                    'protocol' => $defaultProtocol,
+                    'profiles' => $profiles,
                     'username' => (string) ($client['id'] ?? $username),
                     'password' => (string) ($client['password'] ?? ''),
                 ],

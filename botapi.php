@@ -403,6 +403,14 @@ function applyDefaultButtonStyleToMarkup($replyMarkup)
                     }
                 } elseif ($style === 'default') {
                     unset($button['style']);
+                } elseif ($keyboardType === 'inline' && in_array((string) ($button['callback_data'] ?? ''), [
+                    'buy', 'account', 'Tariff_list', 'wheel_luck', 'affiliatesbtn',
+                    'extendbtn', 'supportbtns', 'backorder', 'helpbtns', 'usertestbtn',
+                    'agentpanel', 'requestagent'
+                ], true)) {
+                    // YAZID's primary navigation is blue by default; web button-style
+                    // settings can still override or reset each button independently.
+                    $button['style'] = 'primary';
                 }
                 if ($button !== ($wasString ? ['text' => $markup[$markupKey][$rowKey][$buttonKey]] : $markup[$markupKey][$rowKey][$buttonKey])) {
                     $markup[$markupKey][$rowKey][$buttonKey] = $button;

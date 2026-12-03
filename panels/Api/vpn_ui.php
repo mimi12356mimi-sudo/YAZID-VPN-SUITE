@@ -158,22 +158,28 @@ function yazidVpnUiFindClient(array $inbound, string $username): array
     return [];
 }
 
-function yazidVpnUiOpenVpnProfile(array $session, array $inbound): array
+function yazidVpnUiOpenVpnProfile(array $session, array $inbound, ?string $preferredProtocol = null): array
 {
     $inboundId = (int) ($inbound['id'] ?? 0);
     $settings = $inbound['settings'] ?? [];
-    $protocols = [];
-    if (!array_key_exists('udpEnable', $settings) || !empty($settings['udpEnable'])) {
-        $protocols[] = 'udp';
+    $enabled = [];
+    if (!array_key_exists('udpEnable', $settings) || !empty($settings['udpEnable'])) $enabled[] = 'udp';
+    if (!array_key_exists('tcpEnable', $settings) || !empty($settings['tcpEnable'])) $enabled[] = 'tcp';
+    if ($preferredProtocol !== null) {
+        $preferredProtocol = strtolower($preferredProtocol);
+        if (!in_array($preferredProtocol, ['udp', 'tcp'], true) || !in_array($preferredProtocol, $enabled, true)) {
+            return ['ok' => false, 'msg' => 'در این Inbound پروتکل انتخاب‌شده فعال نیست.'];
+        }
+        $protocols = [$preferredProtocol];
+    } else {
+        $protocols = $enabled;
     }
-    if (!array_key_exists('tcpEnable', $settings) || !empty($settings['tcpEnable'])) {
-        $protocols[] = 'tcp';
-    }
-    foreach (array_unique(array_merge($protocols, ['udp', 'tcp'])) as $protocol) {
+    foreach ($protocols as $protocol) {
         $result = yazidVpnUiRequest($session, 'GET', '/panel/api/inbounds/' . $inboundId . '/ovpn/' . $protocol, [], true);
         if (!empty($result['ok'])) {
+            $result['protocol'] = $protocol;
             return $result;
         }
     }
-    return ['ok' => false, 'msg' => 'Could not download the OpenVPN profile from VPN-UI'];
+    return ['ok' => false, 'msg' => 'Could not download the requested OpenVPN profile from VPN-UI'];
 }

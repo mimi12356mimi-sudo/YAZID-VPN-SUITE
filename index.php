@@ -1147,7 +1147,7 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
             ),
             'removeservice' => array(
                 'text' => $textbotlang['users']['status']['removeservice'],
-                'callback_data' => "removeserviceuser_"
+                'callback_data' => "removeauto-"
             ),
             'changenameconfig' => array(
                 'text' => $textbotlang['users']['status']['btnEditNote'],
@@ -1181,7 +1181,6 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
         if ($nameloc['name_product'] == $textbotlang['common']['labels']['testService1']) {
             unset($keyboarddate['transfor']);
             unset($keyboarddate['Extra_time']);
-            unset($keyboarddate['removeservice']);
         }
         if ($marzban['type'] == "ibsng" || $marzban['type'] == "mikrotik") {
             unset($keyboarddate['linksub']);
@@ -1204,8 +1203,6 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
             unset($keyboarddate['Extra_volume']);
             unset($keyboarddate['extend']);
         }
-        if ($statusremoveserveice == "off")
-            unset($keyboarddate['removeservice']);
         if ($statusshowconfig == "offconfig")
             unset($keyboarddate['config']);
         if ($marzban['type'] == "hiddify") {
@@ -1374,7 +1371,21 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
             'parse_mode' => "HTML"
         ]);
     }
-    sendmessage($from_id, $textbotlang['users']['status']['deletedSuccess'], null, 'HTML');} elseif (preg_match('/config_(\w+)/', $datain, $dataget) || strpos($text, "/link ") !== false) {
+    sendmessage($from_id, $textbotlang['users']['status']['deletedSuccess'], null, 'HTML');} elseif (preg_match('/vpnui_config_(\w+)_(udp|tcp)/', $datain, $dataget)) {
+    $id_invoice = $dataget[1];
+    $protocol = strtolower($dataget[2]);
+    $nameloc = select("invoice", "*", "id_invoice", $id_invoice, "select");
+    if (!invoiceBelongsToUser($nameloc, $from_id)) return;
+    $marzban_list_get = select("marzban_panel", "*", "name_panel", $nameloc['Service_location'], "select");
+    if (!$marzban_list_get || $marzban_list_get['type'] !== 'vpn_ui') return;
+    $DataUserOut = $ManagePanel->DataUser($nameloc['Service_location'], $nameloc['username']);
+    if (($DataUserOut['status'] ?? '') === 'Unsuccessful' || empty($DataUserOut['openvpn']['profiles'][$protocol])) {
+        sendmessage($from_id, 'پروفایل انتخاب‌شده در حال حاضر در پنل در دسترس نیست.', null, 'HTML');
+        return;
+    }
+    sendOpenVpnFile($from_id, $DataUserOut['openvpn'], $protocol);
+    return;
+} elseif (preg_match('/config_(\w+)/', $datain, $dataget) || strpos($text, "/link ") !== false) {
     if (!empty($text) && $text[0] == "/") {
         $id_invoice = explode(' ', $text)[1];
         $nameloc = select("invoice", "*", "username", $id_invoice, "select");
@@ -1398,7 +1409,26 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
         return;
     }
     if (!empty($DataUserOut['openvpn']['content'])) {
-        sendOpenVpnFile($from_id, $DataUserOut['openvpn']);
+        $profiles = $DataUserOut['openvpn']['profiles'] ?? [];
+        if ($marzban_list_get['type'] === 'vpn_ui' && count($profiles) > 1) {
+            $rows = [];
+            foreach (['udp', 'tcp'] as $protocol) {
+                if (!empty($profiles[$protocol])) {
+                    $rows[] = [[
+                        'text' => '📥 دریافت کانفیگ ' . strtoupper($protocol),
+                        'callback_data' => 'vpnui_config_' . $nameloc['id_invoice'] . '_' . $protocol,
+                        'style' => 'primary',
+                    ]];
+                }
+            }
+            $rows[] = [[
+                'text' => $textbotlang['users']['status']['backinfo'],
+                'callback_data' => 'product_' . $nameloc['id_invoice'],
+            ]];
+            sendmessage($from_id, 'نوع کانفیگ OpenVPN را انتخاب کن:', json_encode(['inline_keyboard' => $rows], JSON_UNESCAPED_UNICODE), 'HTML');
+        } else {
+            sendOpenVpnFile($from_id, $DataUserOut['openvpn']);
+        }
         return;
     }
     if (!is_array($DataUserOut['links']) || empty($DataUserOut['links'])) {

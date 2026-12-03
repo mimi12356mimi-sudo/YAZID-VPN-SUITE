@@ -240,6 +240,13 @@ function mini_service(array $data, string $method): void
                     'value' => $DataUserOut['links']
                 ];
             }
+        } elseif ($panel['type'] == "vpn_ui") {
+            if ($panel['sublink'] === "onsublink" && !empty($DataUserOut['subscription_url'])) {
+                $config[] = [
+                    'type' => "link",
+                    'value' => $DataUserOut['subscription_url']
+                ];
+            }
         } elseif ($panel['type'] == "WGDashboard") {
             $config[] = [
                 'type' => "file",
@@ -290,7 +297,10 @@ function mini_service(array $data, string $method): void
                 'expiration_time' => $expirationDate,
                 'last_subscription_update' => $lastupdate,
                 'online_at' => $lastonline,
-                'service_output' => $config
+                'service_output' => $config,
+                'openvpn_profiles' => ($panel['type'] === 'vpn_ui' && ($panel['config'] ?? '') === 'onconfig' ? ($DataUserOut['openvpn']['profiles'] ?? []) : []),
+                'openvpn_username' => ($panel['type'] === 'vpn_ui' && ($panel['config'] ?? '') === 'onconfig' ? ($DataUserOut['openvpn']['username'] ?? '') : ''),
+                'openvpn_password' => ($panel['type'] === 'vpn_ui' && ($panel['config'] ?? '') === 'onconfig' ? ($DataUserOut['openvpn']['password'] ?? '') : '')
             ),
         ]);
     } else {
