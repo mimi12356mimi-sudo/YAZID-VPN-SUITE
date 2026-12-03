@@ -66,3 +66,22 @@ The purchase summary is sent independently. When direct-config delivery is enabl
 - [x] Keep separate subscription-link and individual-config delivery buttons after successful test-account creation and purchase where the selected server supports each item.
 
 The global emoji map requires a real Telegram custom-emoji ID and applies to messages/captions sent with HTML parse mode. Plain-text/Markdown messages and Telegram's native button labels are not rewritten by this map. The web appearance editor changes the web panel palette; it cannot assign arbitrary HEX colors to Telegram buttons.
+
+
+## Next release: Mini App, invoice IDs, and Telegram UI
+
+- [x] Mini App document title and visible brand are exactly **YAZID**; its independent version is read from `app/version`.
+- [x] The bot About screen reads the bot version from the root `version` file and Mini App version from `app/version`, and includes the Mirza upstream attribution and YAZID notice/support text.
+- [x] The Persian payment-gateway management intro is `مدیریت درگاه ها`; the YAZID legal/about notice remains in the About screen, not the gateway settings page.
+- [x] The default customer inline menu and YAZID administrator control center use Telegram's supported blue `primary` button style. Telegram does not support custom background colors on native reply-keyboard buttons.
+- [x] Payment order IDs are generated as random numeric invoice codes and linked to the corresponding user/order. Migration `018_payment_order_unique.php` adds a database-enforced unique index to close concurrent allocation races without rewriting legacy payment IDs. If duplicate legacy IDs are detected, the migration logs and skips the index rather than modifying historical payment records.
+- [x] Add a one-command wrapper for fresh VPS installation at `scripts/install-new-vps.sh`; it downloads and syntax-checks the official suite installer before launching it.
+
+Fresh VPS command:
+
+```bash
+curl -fsSL "https://raw.githubusercontent.com/mimi12356mimi-sudo/YAZID-VPN-SUITE/main/scripts/install-new-vps.sh" -o /root/yazid-vps.sh
+bash -n /root/yazid-vps.sh && bash /root/yazid-vps.sh
+```
+
+A live Telegram payment/Mini App regression still requires a real bot token and configured payment provider. The new payment uniqueness migration is applied by the existing `table.php` database initialization step during installation.
