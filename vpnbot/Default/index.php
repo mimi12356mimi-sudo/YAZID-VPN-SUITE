@@ -352,7 +352,7 @@ if ($text == "/start") {
     $keyboard_json = json_encode($keyboardlists);
     update("user", "pagenumber", $previous_page, "id", $from_id);
     Editmessagetext($from_id, $message_id, "🛍 برای مشاهده اطلاعات سرویس خود از لیست زیر سرویس خود را انتخاب نمایید", $keyboard_json);
-} elseif ($text == $text_bot_var['btn_keyboard']['support']) {
+} elseif ($text == $text_bot_var['btn_keyboard']['support'] || $datain == 'support') {
     $textsupport = (string) ($text_bot_var['messages']['support_prompt'] ?? "🎧 برای ارتباط با پشتیبانی از دکمه زیر استفاده کن.");
     $Keyboardsupport = json_encode([
         'inline_keyboard' => [
@@ -362,7 +362,7 @@ if ($text == "/start") {
         ]
     ]);
     sendmessage($from_id, $textsupport, $Keyboardsupport, 'html');
-} elseif ($text == $text_bot_var['btn_keyboard']['test']) {
+} elseif ($text == $text_bot_var['btn_keyboard']['test'] || $datain == 'test') {
     $locationproduct = select("marzban_panel", "*", "TestAccount", "ONTestAccount", "count");
     if ($locationproduct == 0) {
         sendmessage($from_id, (string) ($text_bot_var['messages']['test_disabled'] ?? "🧪 سرویس تست در حال حاضر غیرفعال است."), null, 'HTML');
@@ -376,7 +376,7 @@ if ($text == "/start") {
         sendmessage($from_id, "📌 موقعیت سرویس خود را انتخاب کنید.", $list_marzban_usertest, 'html');
     }
 }
-if ($user['step'] == "createusertest" || preg_match('/locationtest_(.*)/', $datain, $dataget) || ($text == $text_bot_var['btn_keyboard']['test'])) {
+if ($user['step'] == "createusertest" || preg_match('/locationtest_(.*)/', $datain, $dataget) || ($text == $text_bot_var['btn_keyboard']['test']) || $datain == 'test') {
     $userlimit = select("user", "*", "id", $from_id, "select");
     if ($userlimit['limit_usertest'] <= 0) {
         sendmessage($from_id, "⚠️ محدودیت دریافت اکانت تست شما به پایان رسیده است .", $keyboard, 'html');
@@ -611,11 +611,11 @@ if ($user['step'] == "createusertest" || preg_match('/locationtest_(.*)/', $data
         ], $APIKEY);
     }
 }
-if ($text == $text_bot_var['btn_keyboard']['buy'] && $setting['active_step_note']) {
+if (($text == $text_bot_var['btn_keyboard']['buy'] || $datain == 'buy') && $setting['active_step_note']) {
     sendmessage($from_id, $textbotlang['users']['sell']['notestep'], $backuser, 'HTML');
     step("statusnamecustom", $from_id);
     return;
-} elseif ($text == $text_bot_var['btn_keyboard']['buy'] || $user['step'] == "statusnamecustom") {
+} elseif ($text == $text_bot_var['btn_keyboard']['buy'] || $datain == 'buy' || $user['step'] == "statusnamecustom") {
     $locationproduct = $pdo->prepare("SELECT * FROM marzban_panel  WHERE status = 'active' AND (agent = ? OR agent = 'all') ORDER BY display_order, id");
     $locationproduct->bindValue(1, $userbot['agent'], PDO::PARAM_STR);
     $locationproduct->execute();
@@ -1331,8 +1331,8 @@ $textonebuy
     $Confirm_pay = json_encode([
         'inline_keyboard' => [
             [
-                ['text' => $textbotlang['users']['Balance']['confirmPaying'], 'callback_data' => "Confirm_pay_{$userdate['id_order']}"],
-                ['text' => $textbotlang['users']['Balance']['rejectPay'], 'callback_data' => "reject_pay_{$userdate['id_order']}"],
+                ['text' => 'تأیید پرداخت', 'callback_data' => "Confirm_pay_{$userdate['id_order']}", 'style' => 'success'],
+                ['text' => 'رد پرداخت', 'callback_data' => "reject_pay_{$userdate['id_order']}", 'style' => 'danger'],
             ]
         ]
     ]);
