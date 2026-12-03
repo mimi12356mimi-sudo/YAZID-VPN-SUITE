@@ -78,7 +78,7 @@ if (is_object($result) && $result->code == "1") {
         $text_report = sprintf($textbotlang['paymentGateway']['giftReport'], $result);
         sendmessage($Balance_id['id'], $text_report, null, 'HTML');
     }
-    $paymentreports = config_get('topic', "paymentreport");
+    $paymentreports = config_get('topic', "depositreport");
 
 $text_report = sprintf($textbotlang['paymentGateway']['reportAqayepardakht'], $Payment_report['id_user'], $Balance_id['username'], $price);
     if (strlen($setting['Channel_Report']) > 0) {
