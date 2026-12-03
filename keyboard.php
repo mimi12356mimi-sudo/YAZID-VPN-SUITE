@@ -1240,7 +1240,6 @@ $keyboardtypepanel = json_encode([
 
 $panelechekc = count(array_filter($allPanelRows, fn($panel) => $panel['MethodUsername'] == "agentCustomTextSequential"));
 if ($useInlineMain) {
-    if ($useInlineMain) {
     $keyboardagent = [
         'inline_keyboard' => [
             [
