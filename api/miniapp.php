@@ -240,6 +240,15 @@ function mini_service(array $data, string $method): void
                     'value' => $DataUserOut['links']
                 ];
             }
+        } elseif ($panel['type'] == "vpn_ui") {
+            $profile = $DataUserOut['openvpn']['content'] ?? '';
+            if (is_string($profile) && trim($profile) !== '') {
+                $config[] = [
+                    'type' => "config",
+                    'value' => $profile,
+                    'filename' => ($invoice['username'] ?? 'openvpn') . '.ovpn'
+                ];
+            }
         } elseif ($panel['type'] == "WGDashboard") {
             $config[] = [
                 'type' => "file",
