@@ -1,0 +1,72 @@
+name: YAZID PHP syntax checks
+
+on:
+  push:
+    branches:
+      - '**'
+  pull_request:
+    branches:
+      - main
+      - dev/yazid-customization
+
+jobs:
+  php-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+      - name: Lint PHP files
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r -d '' file; do
+            php -l "$file"
+          done < <(find . -type f -name '*.php' -not -path './vendor/*' -print0)
+
+      - name: Validate installer and helper shell syntax
+        run: |
+          bash -n install.sh
+          bash -n panel/install_factory_db_helper.sh
+      - name: Validate root helper Python syntax
+        run: python3 -m py_compile panel/yazid-db-helper.py
+      - name: Verify PHP CLI is executable
+        shell: bash
+        run: |
+          php -r '$p = PHP_BINDIR . "/php"; if (!is_executable($p)) { fwrite(STDERR, "PHP CLI not executable: $p\\n"); exit(1); }'
+
+  factory-child-schema:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up PHP with MySQL extensions
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: curl, gd, mbstring, pdo_mysql
+          coverage: none
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Initialize a clean child database and verify schema
+        env:
+          YAZID_TEST_DB_HOST: 127.0.0.1
+          YAZID_TEST_DB_NAME: yazid_factory_ci
+          YAZID_TEST_DB_USER: root
+          YAZID_TEST_DB_PASS: root
+        run: php tests/factory_child_schema_integration.php

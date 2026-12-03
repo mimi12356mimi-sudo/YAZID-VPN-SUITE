@@ -1,0 +1,34 @@
+name: YAZID fresh-install validation
+
+on:
+  pull_request:
+    branches:
+      - dev/yazid-customization
+  push:
+    branches:
+      - dev/yazid-customization
+      - fix/webhook-startup-order-and-install-verification
+
+jobs:
+  installer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate installer shell syntax
+        run: bash -n install.sh
+      - name: Verify webhook startup ordering
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          s = Path("install.sh").read_text()
+          start = s.index('run_step "Starting Apache" "systemctl enable apache2 && systemctl restart apache2"')
+          tables = s.index('run_step "Initializing database tables"', start)
+          helper = s.index('Installing YAZID factory database helper', tables)
+          endpoint = s.index('Checking HTTPS webhook endpoint', helper)
+          verify = s.index('Verifying Telegram webhook', endpoint)
+          success = s.index('MESSAGE="✅ YAZID VPN bot is installed!', verify)
+          mark = s.index('mark_phase WEBHOOK', success)
+          assert start < tables < helper < endpoint < verify < success < mark
+          assert 'setWebhook' not in s[start:tables]
+          print("Fresh-install order OK")
+          PY
