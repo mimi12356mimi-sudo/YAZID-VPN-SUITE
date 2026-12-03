@@ -103,12 +103,21 @@ $legacyYazidKeyboard = [
     [['text' => 'text_support'], ['text' => 'text_help']],
     [['text' => 'text_agentpanel'], ['text' => 'text_requestagent']],
 ];
-$newYazidKeyboard = '{"keyboard":[[{"text":"text_sell"},{"text":"text_usertest"}],[{"text":"text_Purchased_services"},{"text":"accountwallet"}],[{"text":"text_extend"},{"text":"text_Tariff_list"}],[{"text":"text_wheel_luck"},{"text":"text_affiliates"}],[{"text":"text_support"},{"text":"text_help"}],[{"text":"text_agentpanel"},{"text":"text_requestagent"}]]}';
+$currentYazidKeyboard = [
+    [['text' => 'text_sell'], ['text' => 'text_usertest']],
+    [['text' => 'text_Purchased_services'], ['text' => 'accountwallet']],
+    [['text' => 'text_extend'], ['text' => 'text_Tariff_list']],
+    [['text' => 'text_wheel_luck'], ['text' => 'text_affiliates']],
+    [['text' => 'text_support'], ['text' => 'text_help']],
+    [['text' => 'text_agentpanel'], ['text' => 'text_requestagent']],
+];
+$newYazidKeyboard = '{"keyboard":[[{"text":"text_sell"},{"text":"text_usertest"}],[{"text":"text_Purchased_services"},{"text":"accountwallet"}],[{"text":"text_extend"},{"text":"text_Tariff_list"}],[{"text":"text_wheel_luck"},{"text":"text_affiliates"}],[{"text":"text_support"},{"text":"text_help"}],[{"text":"text_agentpanel"},{"text":"text_requestagent"}],[{"text":"text_about"}]]}';
 $keyboardIsLegacyDefault = is_array($keyboard_check) && ($keyboard_check['keyboard'] ?? null) === $legacyYazidKeyboard;
+$keyboardIsCurrentDefault = is_array($keyboard_check) && ($keyboard_check['keyboard'] ?? null) === $currentYazidKeyboard;
 $keyboardHasOldLocalizedDefault = is_array($keyboard_check)
     && isset($keyboard_check['keyboard'][0][0]['text'])
     && preg_match('/[\x{600}-\x{6FF}\x{FB50}-\x{FDFF}]/u', (string) $keyboard_check['keyboard'][0][0]['text']);
-if ($keyboardIsLegacyDefault || $keyboardHasOldLocalizedDefault) {
+if ($keyboardIsLegacyDefault || $keyboardIsCurrentDefault || $keyboardHasOldLocalizedDefault) {
     $keyboardmain = $newYazidKeyboard;
     config_set('setting', "keyboardmain", $keyboardmain);
 }
@@ -490,6 +499,13 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
     update("user", "Processing_value_tow", "0", "id", $from_id);
     update("user", "Processing_value_four", "0", "id", $from_id);
     step('home', $from_id);
+    return;
+} elseif ($datain == "aboutbot" || $text === "/about") {
+    $botVersion = trim((string) @file_get_contents(__DIR__ . '/version'));
+    $miniVersion = trim((string) @file_get_contents(__DIR__ . '/app/version'));
+    $aboutTemplate = $textbotlang['users']['aboutBot'] ?? "YAZID Bot %s\\nMini App %s";
+    $aboutText = sprintf($aboutTemplate, htmlspecialchars($botVersion, ENT_QUOTES, 'UTF-8'), htmlspecialchars($miniVersion, ENT_QUOTES, 'UTF-8'));
+    sendmessage($from_id, $aboutText, null, 'HTML');
     return;
 } elseif ($text == "version") {
     sendmessage($from_id, file_get_contents('version'), null, 'html');
@@ -5042,7 +5058,7 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
         $price_copy = intval(round(floatval($user['Processing_value']) * 10));
         $textcart = strtr($textbotlang['textbot']['cart'], $replacements);
         $dateacc = date('Y/m/d H:i:s');
-        $randomString = bin2hex(random_bytes(5));
+        $randomString = generatePaymentOrderId();
         $stmt = $pdo->prepare("INSERT INTO payment_report (id_user,id_order,time,price,payment_Status,Payment_Method) VALUES (?,?,?,?,?,?)");
         $payment_Status = "Unpaid";
         $Payment_Method = "cart to cart";
@@ -5104,7 +5120,7 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
         deletemessage($from_id, $message_id);
         sendmessage($from_id, $textbotlang['users']['Balance']['linkpayments'], $keyboard, 'HTML');
         $dateacc = date('Y/m/d H:i:s');
-        $randomString = bin2hex(random_bytes(5));
+        $randomString = generatePaymentOrderId();
         $pay = createPayaqayepardakht($user['Processing_value'], $randomString);
         if ($pay['status'] != "success") {
             $text_error = json_encode($pay);
@@ -5163,7 +5179,7 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
         }
         deletemessage($from_id, $message_id);
         sendmessage($from_id, $textbotlang['users']['Balance']['linkpayments'], $keyboard, 'HTML');
-        $randomString = bin2hex(random_bytes(5));
+        $randomString = generatePaymentOrderId();
         $pay = createPayZarinpal($user['Processing_value'], $randomString);
         if ($pay['data']['code'] != 100) {
             $text_error = json_encode($pay['errors']);
@@ -5223,7 +5239,7 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
         }
         deletemessage($from_id, $message_id);
         sendmessage($from_id, $textbotlang['users']['Balance']['linkpayments'], $keyboard, 'HTML');
-        $randomString = bin2hex(random_bytes(5));
+        $randomString = generatePaymentOrderId();
         $pay = createPayVariza($user['Processing_value'], $randomString);
         if (!isset($pay['pay_url']) || empty($pay['pay_url'])) {
             $text_error = isset($pay['error']) ? $pay['error'] : json_encode($pay);
@@ -5294,7 +5310,7 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
         deletemessage($from_id, $message_id);
         sendmessage($from_id, $textbotlang['users']['Balance']['linkpayments'], $keyboard, 'HTML');
         $dateacc = date('Y/m/d H:i:s');
-        $randomString = bin2hex(random_bytes(5));
+        $randomString = generatePaymentOrderId();
         $pay = plisio($randomString, $usdprice, $from_id);
         $stmt = $pdo->prepare("INSERT INTO payment_report (id_user,id_order,time,price,payment_Status,Payment_Method,dec_not_confirmed) VALUES (?,?,?,?,?,?,?)");
         $payment_Status = "Unpaid";
@@ -5361,7 +5377,7 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
         deletemessage($from_id, $message_id);
         sendmessage($from_id, $textbotlang['users']['Balance']['linkpayments'], $keyboard, 'HTML');
         $dateacc = date('Y/m/d H:i:s');
-        $randomString = bin2hex(random_bytes(5));
+        $randomString = generatePaymentOrderId();
         $pay = nowPayments('invoice', $usdprice, $randomString, 'TopUp - ' . $from_id);
         $stmt = $pdo->prepare("INSERT INTO payment_report (id_user,id_order,time,price,payment_Status,Payment_Method,dec_not_confirmed) VALUES (?,?,?,?,?,?,?)");
         $payment_Status = "Unpaid";
@@ -5428,7 +5444,7 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
         deletemessage($from_id, $message_id);
         sendmessage($from_id, $textbotlang['users']['Balance']['linkpayments'], $keyboard, 'HTML');
         $dateacc = date('Y/m/d H:i:s');
-        $randomString = bin2hex(random_bytes(5));
+        $randomString = generatePaymentOrderId();
         $stmt = $pdo->prepare("INSERT INTO payment_report (id_user,id_order,time,price,payment_Status,Payment_Method) VALUES (?,?,?,?,?,?)");
         $payment_Status = "Unpaid";
         $Payment_Method = "Currency Rial 1";
@@ -5485,7 +5501,7 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
         deletemessage($from_id, $message_id);
         sendmessage($from_id, $textbotlang['users']['Balance']['linkpayments'], $keyboard, 'HTML');
         $dateacc = date('Y/m/d H:i:s');
-        $randomString = bin2hex(random_bytes(5));
+        $randomString = generatePaymentOrderId();
         $stmt = $pdo->prepare("INSERT INTO payment_report (id_user,id_order,time,price,payment_Status,Payment_Method) VALUES (?,?,?,?,?,?)");
         $payment_Status = "Unpaid";
         $Payment_Method = "Currency Rial 2";
@@ -5558,7 +5574,7 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
         deletemessage($from_id, $message_id);
         sendmessage($from_id, $textbotlang['users']['Balance']['linkpayments'], $keyboard, 'HTML');
         $dateacc = date('Y/m/d H:i:s');
-        $randomString = bin2hex(random_bytes(5));
+        $randomString = generatePaymentOrderId();
 
         // The row is written before the link is asked for. A confirmation that
         // arrives while the gateway is still answering finds an order to attach
@@ -5632,7 +5648,7 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
         deletemessage($from_id, $message_id);
         sendmessage($from_id, $textbotlang['users']['Balance']['linkpayments'], null, 'HTML');
         $dateacc = date('Y/m/d H:i:s');
-        $randomString = bin2hex(random_bytes(5));
+        $randomString = generatePaymentOrderId();
         $stmt = $pdo->prepare("INSERT INTO payment_report (id_user,id_order,time,price,payment_Status,Payment_Method) VALUES (?,?,?,?,?,?)");
         $payment_Status = "Unpaid";
         $Payment_Method = "Currency Rial 3";
@@ -5704,7 +5720,7 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
         deletemessage($from_id, $message_id);
         sendmessage($from_id, $textbotlang['users']['Balance']['linkpayments'], $keyboard, 'HTML');
         $dateacc = date('Y/m/d H:i:s');
-        $randomString = bin2hex(random_bytes(5));
+        $randomString = generatePaymentOrderId();
         $stmt = $pdo->prepare("INSERT INTO payment_report (id_user,id_order,time,price,payment_Status,Payment_Method) VALUES (?,?,?,?,?,?)");
         $payment_Status = "Unpaid";
         $Payment_Method = "arze digital offline";
@@ -5755,7 +5771,7 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
         deletemessage($from_id, $message_id);
         sendmessage($from_id, $textbotlang['users']['Balance']['linkpayments'], $keyboard, 'HTML');
         $dateacc = date('Y/m/d H:i:s');
-        $randomString = bin2hex(random_bytes(5));
+        $randomString = generatePaymentOrderId();
         $stmt = $pdo->prepare("INSERT INTO payment_report (id_user,id_order,time,price,payment_Status,Payment_Method) VALUES (?,?,?,?,?,?)");
         $payment_Status = "Unpaid";
         $Payment_Method = "Star Telegram";
