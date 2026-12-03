@@ -8,6 +8,7 @@ use Endroid\QrCode\Writer\PngWriter;
 #----------------[  admin section  ]------------------#
 
 $textadmin = ["panel", "/panel", "پنل مدیریت", "ادمین", "👨‍💼 پنل مدیریت"];
+if ($datain === "admin") $text = "پنل مدیریت";
 if (!in_array($from_id, $admin_idsmain) and !in_array($from_id, $admin_ids)) {
     return;
 }
@@ -808,23 +809,38 @@ if ($text == "📞 تنظیم نام کاربری پشتیبانی") {
         '1' => $textbotlang['Admin']['Status']['statuson'],
         '0' => $textbotlang['Admin']['Status']['statusoff']
     ][$setting['active_step_note']];
+    $activePanels = (int) $pdo->query("SELECT COUNT(*) FROM marzban_panel WHERE status = 'active'")->fetchColumn();
+    $activeProducts = (int) $pdo->query("SELECT COUNT(*) FROM product WHERE status_product != 'disable'")->fetchColumn();
+    $testPanels = (int) $pdo->query("SELECT COUNT(*) FROM marzban_panel WHERE TestAccount = 'ONTestAccount' AND status = 'active'")->fetchColumn();
+    $supportReady = trim((string) ($setting['support_username'] ?? '')) !== '';
+    $cardReady = trim((string) ($setting['cart_info'] ?? '')) !== '';
+    $channelReady = trim((string) ($setting['channel'] ?? '')) !== '';
+    $featureText = "وضعیت زنده قابلیت‌های این ربات\n\n"
+        . "پنل‌های فعال: {$activePanels}\n"
+        . "محصولات قابل فروش: {$activeProducts}\n"
+        . "پنل‌های سرویس تست: {$testPanels}\n"
+        . "پشتیبانی: " . ($supportReady ? "تنظیم شده" : "تنظیم نشده") . "\n"
+        . "کارت دریافت وجه اختصاصی: " . ($cardReady ? "تنظیم شده" : "تنظیم نشده") . "\n"
+        . "عضویت اجباری: " . ($channelReady ? "فعال" : "غیرفعال") . "\n"
+        . "نمایش محصولات: " . ($setting['show_product'] ? "فعال" : "غیرفعال") . "\n"
+        . "یادداشت قبل از خرید: " . ($setting['active_step_note'] ? "فعال" : "غیرفعال");
     $Bot_Status = json_encode([
         'inline_keyboard' => [
             [
-                ['text' => $textbotlang['Admin']['Status']['statusSubject'], 'callback_data' => "subjectde"],
-                ['text' => $textbotlang['Admin']['Status']['subject'], 'callback_data' => "subject"],
+                ['text' => $textbotlang['Admin']['Status']['statusSubject'], 'callback_data' => "subjectde", 'style' => 'primary'],
+                ['text' => $textbotlang['Admin']['Status']['subject'], 'callback_data' => "subject", 'style' => 'primary'],
             ],
             [
-                ['text' => $status_custom, 'callback_data' => "editstsuts-statusvolume-{$setting['show_product']}"],
-                ['text' => "🛍 فروش  حجم دلخواه", 'callback_data' => "statuscustomvolume"],
+                ['text' => $status_custom, 'callback_data' => "editstsuts-statusvolume-{$setting['show_product']}", 'style' => 'primary'],
+                ['text' => "فروش حجم دلخواه", 'callback_data' => "statuscustomvolume", 'style' => 'primary'],
             ],
             [
-                ['text' => $status_note, 'callback_data' => "editstsuts-statusnote-{$setting['active_step_note']}"],
-                ['text' => "✏️ یادداشت ", 'callback_data' => "statusnote"],
+                ['text' => $status_note, 'callback_data' => "editstsuts-statusnote-{$setting['active_step_note']}", 'style' => 'primary'],
+                ['text' => "تنظیم یادداشت", 'callback_data' => "statusnote", 'style' => 'primary'],
             ]
         ]
     ]);
-    sendmessage($from_id, "در این بخش می توانید قابلیت های زیر را خاموش یا روشن کنید", $Bot_Status, 'HTML');
+    sendmessage($from_id, $featureText, $Bot_Status, 'HTML');
 } elseif (preg_match('/^editstsuts-(.*)-(.*)/', $datain, $dataget)) {
     $type = $dataget[1];
     $value = $dataget[2];
@@ -874,8 +890,8 @@ if ($text == "📞 تنظیم نام کاربری پشتیبانی") {
     Editmessagetext($from_id, $message_id, "در این بخش می توانید قابلیت های زیر را خاموش یا روشن کنید", $Bot_Status);
 } elseif ($text == "📝 تنظیم متون") {
     sendmessage($from_id, "📌 برای تغییر متن یکی از گزینه های زیر را انتخاب نمایید", $keyboard_change_price, 'HTML');
-} elseif ($text == "💎 متن کارت") {
-    sendmessage($from_id, "📌 جهت تنظیم متن شماره کارت متن جدید را ارسال نمایید. توضیحات فعلی :", $backadmin, 'HTML');
+} elseif ($text == "تنظیم کارت دریافت وجه") {
+    sendmessage($from_id, "اطلاعات کارت دریافت وجه همین ربات را ارسال کن. این اطلاعات برای پرداخت مشتریان همین نمایندگی نمایش داده می‌شود.\n\nشماره کارت، نام صاحب کارت و توضیحات لازم را در یک پیام وارد کن.\n\nاطلاعات فعلی:", $backadmin, 'HTML');
     sendmessage($from_id, $setting['cart_info'], $backadmin, 'HTML');
     step("getcartinfo", $from_id);
 } elseif ($user['step'] == "getcartinfo") {
