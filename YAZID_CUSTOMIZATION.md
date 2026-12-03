@@ -85,3 +85,10 @@ bash -n /root/yazid-vps.sh && bash /root/yazid-vps.sh
 ```
 
 A live Telegram payment/Mini App regression still requires a real bot token and configured payment provider. The new payment uniqueness migration is applied by the existing `table.php` database initialization step during installation.
+
+
+## Wallet deposits forum topic
+
+- [x] Create and persist a dedicated main report-group forum topic named exactly `واریزی ها` using the existing `syncReportTopics()` setup flow. Existing topic IDs are retained; missing topics are created automatically when `table.php` runs.
+- [x] Route successful wallet top-up reports (Telegram Stars, Zarinpal, Aqayepardakht, IranPay, AbanGateway, NowPayments, Plisio, and Variza callbacks) to the `depositreport` topic instead of mixing them into the general financial topic.
+- [x] Keep the existing general financial topic and its stored ID intact for compatibility.
