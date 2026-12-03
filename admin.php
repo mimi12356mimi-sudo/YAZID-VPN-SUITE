@@ -3590,7 +3590,7 @@ elseif ($datain == "systemsms") {
         return;
     }
     $dateacc = date('Y/m/d H:i:s');
-    $randomString = bin2hex(random_bytes(5));
+    $randomString = generatePaymentOrderId();
     $stmt = $pdo->prepare("INSERT INTO payment_report (id_user,id_order,time,price,payment_Status,Payment_Method,id_invoice) VALUES (?,?,?,?,?,?,?)");
     $payment_Status = "paid";
     $Payment_Method = "add balance by admin";
@@ -3634,7 +3634,7 @@ elseif ($datain == "systemsms") {
         return;
     }
     $dateacc = date('Y/m/d H:i:s');
-    $randomString = bin2hex(random_bytes(5));
+    $randomString = generatePaymentOrderId();
     $stmt = $pdo->prepare("INSERT INTO payment_report (id_user,id_order,time,price,payment_Status,Payment_Method,id_invoice) VALUES (?,?,?,?,?,?,?)");
     $payment_Status = "paid";
     $Payment_Method = "low balance by admin";
@@ -5477,7 +5477,7 @@ if ($datain == "settimecornremove" && $adminrulecheck['rule'] == "administrator"
             }
             return;
         }
-        $randomString = bin2hex(random_bytes(5));
+        $randomString = generatePaymentOrderId();
         $output_config_link = $panel['sublink'] == "onsublink" ? $dataoutput['subscription_url'] : "";
         $config = "";
         if ($panel['config'] == "onconfig" && is_array($dataoutput['configs'])) {
