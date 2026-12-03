@@ -5971,6 +5971,7 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
         }
         sendmessage($id_admin, $textsendrasid, $Confirm_pay, 'HTML');
     }
+    sendReceiptToReportTopic($textsendrasid, (string) $photoid, $textbotlang['users']['Balance']['receiptimage']);
     if ($get_invoice) {
         sendmessage($from_id, $textbotlang['users']['Balance']['sendReceiptAndConfig'], $keyboard, 'HTML');
     } else {
@@ -6082,6 +6083,7 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
         ]);
         sendmessage($id_admin, $textsendrasid, $Confirm_pay, 'HTML');
     }
+    sendReceiptToReportTopic($textsendrasid, (string) $photoid, $textbotlang['users']['Balance']['receiptimage']);
     update("payment_report", "payment_Status", "waiting", "id_order", $PaymentReport['id_order']);
     $dateacc = date('Y/m/d H:i:s');
     update("payment_report", "at_updated", $dateacc, "id_order", $PaymentReport['id_order']);
