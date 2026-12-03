@@ -253,7 +253,7 @@ To enable it, the bot owner needs a Telegram Premium subscription, or the bot mu
 ✅ Valid usernames: ali12 | mahdi | ws1_ksdf
 ❌ Invalid usernames: ali_ | tele@ | _mahdi | محسن',
                 'text_start' => 'Hello, welcome',
-                'aboutBot' => 'ℹ️ <b>About this bot</b>\n\n⚙️ The original bot core was created by the Mirza team and has been redesigned and refactored by YAZID VPN.\n\n💎 | Version Bot : <code>%s</code>\n📌 | Version Mini App: <code>%s</code>\n\n🔹 | This bot is completely free and has been refactored by YAZID VPN.\n🔹 | Selling this bot or charging money for it is prohibited.\n🔹 | If you see it being sold or charged for, please follow up and request a refund.\n🐞 | Report bugs or issues to @YazidSup.',
+                'aboutBot' => "ℹ️ <b>About this bot</b>\n\n⚙️ The original bot core was created by the Mirza team and has been redesigned and refactored by YAZID VPN.\n\n💎 | Version Bot : <code>%s</code>\n📌 | Version Mini App: <code>%s</code>\n\n🔹 | This bot is completely free and has been refactored by YAZID VPN.\n🔹 | Selling this bot or charging money for it is prohibited.\n🔹 | If you see it being sold or charged for, please follow up and request a refund.\n🐞 | Report bugs or issues to @YazidSup.",
                 'Balance' => [
                         'addBalanceUser' => '⭕️ Manually add balance',
                         'blockedfake' => '⭕️ Block user',
