@@ -105,11 +105,32 @@ async function servicesView(){
 async function showService(username){
  if(!username){activateTab('services');return}
  openModal(loading('در حال دریافت اطلاعات سرویس…'));
- try{const r=await get('service',{username});const o=r.obj||{};const configs=o.service_output||[];let links=Array.isArray(configs)?configs.map(c=>'<div class="config-item"><span>'+esc(c.type==='link'?'لینک اشتراک':c.type==='config'?'کانفیگ':'اطلاعات اتصال')+'</span><button class="copy-btn" data-copy="'+esc(c.value)+'">کپی</button><code>'+esc(c.value)+'</code></div>').join(''):'';
- $('#modalBody').innerHTML='<span class="eyebrow">SERVICE DETAILS</span><h2>'+esc(o.product_name||username)+'</h2><div class="order-summary"><div><span>کاربر</span><b>'+esc(o.username||username)+'</b></div><div><span>وضعیت</span><b>'+esc(o.status||'—')+'</b></div><div><span>مصرف</span><b>'+esc(o.used_traffic_gb||0)+' / '+esc(o.total_traffic_gb||0)+' GB</b></div><div><span>اعتبار تا</span><b>'+esc(o.expiration_time||'—')+'</b></div></div>'+ (links||'<p class="tiny-note">لینک اتصال در دسترس نیست.</p>')+'<button class="outline-wide" id="serviceDelete" style="border-color:#b94b60;color:#e58b9b;margin-top:12px">🗑️ حذف سرویس</button><button class="outline-wide" id="serviceDone">بستن</button>';
- $('[data-copy]').forEach(b=>b.addEventListener('click',()=>copyText(b.dataset.copy)));
- $('#serviceDone').addEventListener('click',closeModal);
- $('#serviceDelete').addEventListener('click',async()=>{if(!confirm('سرویس به‌صورت دائمی از پنل حذف شود؟ این عملیات قابل بازگشت نیست.'))return;const btn=$('#serviceDelete');btn.disabled=true;btn.textContent='در حال حذف…';try{const result=await post('delete_service',{username});toast(result.msg||'سرویس حذف شد');closeModal();await loadProfile();await servicesView()}catch(e){toast(e.message);btn.disabled=false;btn.textContent='🗑️ حذف سرویس'}});
+ try{
+  const r=await get('service',{username});
+  const o=r.obj||{};
+  const configs=o.service_output||[];
+  const profiles=o.openvpn_profiles||{};
+  const profileKeys=Object.keys(profiles).filter(k=>['udp','tcp'].includes(k)&&typeof profiles[k]==='string'&&profiles[k].trim()!=='');
+  const links=Array.isArray(configs)?configs.map(c=>'<div class="config-item"><span>'+esc(c.type==='link'?'لینک سابسکریپشن':c.type==='config'?'کانفیگ':'اطلاعات اتصال')+'</span><button class="copy-btn" data-copy="'+esc(c.value)+'">کپی</button><code>'+esc(c.value)+'</code></div>').join(''):'';
+  const profilesHtml=profileKeys.length?'<div class="config-item"><b>دانلود کانفیگ OpenVPN</b><div class="chips">'+profileKeys.map(k=>'<button class="chip" data-profile="'+k+'">دانلود '+k.toUpperCase()+'</button>').join('')+'</div></div>':'';
+  const credentials=o.openvpn_username?'<div class="config-item"><b>نام کاربری OpenVPN</b><code>'+esc(o.openvpn_username)+'</code><button class="copy-btn" data-copy="'+esc(o.openvpn_username)+'">کپی</button><b>رمز عبور</b><code>'+esc(o.openvpn_password||'')+'</code><button class="copy-btn" data-copy="'+esc(o.openvpn_password||'')+'">کپی</button></div>':'';
+  $('#modalBody').innerHTML='<span class="eyebrow">SERVICE DETAILS</span><h2>'+esc(o.product_name||username)+'</h2><div class="order-summary"><div><span>کاربر</span><b>'+esc(o.username||username)+'</b></div><div><span>وضعیت</span><b>'+esc(o.status||'—')+'</b></div><div><span>مصرف</span><b>'+esc(o.used_traffic_gb||0)+' / '+esc(o.total_traffic_gb||0)+' GB</b></div><div><span>اعتبار تا</span><b>'+esc(o.expiration_time||'—')+'</b></div></div>'+credentials+profilesHtml+(links||'<p class="tiny-note">لینک اتصال در دسترس نیست.</p>')+'<button class="outline-wide" id="serviceDelete" style="border-color:#b94b60;color:#e58b9b;margin-top:12px">🗑️ حذف سرویس</button><button class="outline-wide" id="serviceDone">بستن</button>';
+  $('[data-copy]').forEach(b=>b.addEventListener('click',()=>copyText(b.dataset.copy)));
+  $$('[data-profile]').forEach(b=>b.addEventListener('click',()=>{
+   const proto=b.dataset.profile, content=profiles[proto];
+   if(!content)return;
+   const blob=new Blob([content],{type:'application/x-openvpn-profile'});
+   const url=URL.createObjectURL(blob);
+   const a=document.createElement('a');a.href=url;a.download=(o.openvpn_username||username)+'-'+proto.toUpperCase()+'.ovpn';
+   document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+  }));
+  $('#serviceDone').addEventListener('click',closeModal);
+  $('#serviceDelete').addEventListener('click',async()=>{
+   if(!confirm('سرویس به‌صورت دائمی از پنل حذف شود؟ این عملیات قابل بازگشت نیست.'))return;
+   const btn=$('#serviceDelete');btn.disabled=true;btn.textContent='در حال حذف…';
+   try{const result=await post('delete_service',{username});toast(result.msg||'سرویس حذف شد');closeModal();await loadProfile();await servicesView()}
+   catch(e){toast(e.message);btn.disabled=false;btn.textContent='🗑️ حذف سرویس'}
+  });
  }catch(e){$('#modalBody').innerHTML='<h3>خطا در دریافت سرویس</h3><p>'+esc(e.message)+'</p>'}
 }
 function accountView(){
