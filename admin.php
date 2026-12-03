@@ -5477,7 +5477,7 @@ if ($datain == "settimecornremove" && $adminrulecheck['rule'] == "administrator"
             }
             return;
         }
-        $randomString = generatePaymentOrderId();
+        $randomString = bin2hex(random_bytes(5));
         $output_config_link = $panel['sublink'] == "onsublink" ? $dataoutput['subscription_url'] : "";
         $config = "";
         if ($panel['config'] == "onconfig" && is_array($dataoutput['configs'])) {
