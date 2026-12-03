@@ -166,7 +166,7 @@ The full manual is at **[mirzabot.com/docs](https://mirzabot.com/docs/)**: 61 pa
 Run this as **root** on a fresh supported server:
 
 ```bash
-curl -fL "https://raw.githubusercontent.com/mimi12356mimi-sudo/YAZID-VPN-MIRZA/dev/yazid-customization/install.sh" -o /root/yazid-install.sh
+curl -fL "https://raw.githubusercontent.com/mimi12356mimi-sudo/YAZID-VPN-SUITE/main/install.sh" -o /root/yazid-install.sh
 bash -n /root/yazid-install.sh && bash /root/yazid-install.sh
 ```
 
