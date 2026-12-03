@@ -1147,7 +1147,7 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
             ),
             'removeservice' => array(
                 'text' => $textbotlang['users']['status']['removeservice'],
-                'callback_data' => "removeserviceuser_"
+                'callback_data' => "removeauto-"
             ),
             'changenameconfig' => array(
                 'text' => $textbotlang['users']['status']['btnEditNote'],
