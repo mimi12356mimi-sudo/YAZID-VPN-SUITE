@@ -503,7 +503,7 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
 } elseif ($datain == "aboutbot" || $text === "/about") {
     $botVersion = trim((string) @file_get_contents(__DIR__ . '/version'));
     $miniVersion = trim((string) @file_get_contents(__DIR__ . '/app/version'));
-    $aboutTemplate = $textbotlang['users']['aboutBot'] ?? "YAZID Bot %s\\nMini App %s";
+    $aboutTemplate = $textbotlang['users']['aboutBot'] ?? "YAZID Bot %s\nMini App %s";
     $aboutText = sprintf($aboutTemplate, htmlspecialchars($botVersion, ENT_QUOTES, 'UTF-8'), htmlspecialchars($miniVersion, ENT_QUOTES, 'UTF-8'));
     sendmessage($from_id, $aboutText, null, 'HTML');
     return;
@@ -5059,7 +5059,7 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
         $textcart = strtr($textbotlang['textbot']['cart'], $replacements);
         $dateacc = date('Y/m/d H:i:s');
         $randomString = generatePaymentOrderId();
-        $textcart .= "\\n\\n🧾 کد فاکتور: <code>{$randomString}</code>";
+        $textcart .= "\n\n🧾 کد فاکتور: <code>{$randomString}</code>";
         $stmt = $pdo->prepare("INSERT INTO payment_report (id_user,id_order,time,price,payment_Status,Payment_Method) VALUES (?,?,?,?,?,?)");
         $payment_Status = "Unpaid";
         $Payment_Method = "cart to cart";
