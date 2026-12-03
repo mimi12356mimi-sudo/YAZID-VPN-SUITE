@@ -6430,12 +6430,27 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
     }
     step('home', $from_id);
 } elseif (($text == $textbotlang['textbot']['agentPanel'] || $datain == "agentpanel") && $user['agent'] != "f") {
-    if ($setting['inlinebtnmain'] == "oninline") {
-        Editmessagetext($from_id, $message_id, $textbotlang['users']['agent']['welcome'], $keyboardagent, 'HTML');
+    $agentDisplayName = htmlspecialchars((string) ($first_name ?: 'همکار نمایندگی'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $agentBalance = number_format((float) ($user['Balance'] ?? 0));
+    $agentCustomName = trim((string) ($user['namecustom'] ?? ''));
+    $agentCustomNameText = $agentCustomName !== ''
+        ? '<code>' . htmlspecialchars($agentCustomName, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</code>'
+        : 'تنظیم نشده';
+    $agentWelcome = yazidPremiumEmojiTag('💼') . " <b>مرکز اختصاصی نمایندگی YAZID</b>\n\n"
+        . "سلام <b>{$agentDisplayName}</b>، خوش اومدی.\n"
+        . "━━━━━━━━━━━━━━━━━━\n"
+        . yazidPremiumEmojiTag('💳') . " <b>اعتبار قابل استفاده:</b> {$agentBalance} تومان\n"
+        . yazidPremiumEmojiTag('👤') . " <b>نام کاربری اختصاصی:</b> {$agentCustomNameText}\n"
+        . yazidPremiumEmojiTag('🆔') . " <b>شناسه نماینده:</b> <code>{$from_id}</code>\n"
+        . "━━━━━━━━━━━━━━━━━━\n"
+        . "از منوی اختصاصی زیر برای خرید عمده، بررسی فروش‌ها و مدیریت حساب نمایندگی استفاده کن.";
+    step('home', $from_id);
+    if ($datain == "agentpanel" && $message_id) {
+        Editmessagetext($from_id, $message_id, $agentWelcome, $keyboardagent, 'HTML');
     } else {
-        sendmessage($from_id, $textbotlang['users']['agent']['welcome'], $keyboardagent, 'HTML');
+        sendmessage($from_id, $agentWelcome, $keyboardagent, 'HTML');
     }
-} elseif (($text == "📊 آمار فروش من" || $datain == "agentstats") && $user['agent'] != "f") {
+} elseif (($text == "📊 آمار فروش من" || $text == "آمار و عملکرد فروش" || $datain == "agentstats") && $user['agent'] != "f") {
     $testServiceName = $textbotlang['common']['labels']['testServiceName'];
     $stmt = $pdo->prepare("SELECT COUNT(*) AS total, COALESCE(SUM(price_product), 0) AS total_sales FROM invoice WHERE id_user = :uid AND bottype = :bot AND LOWER(Status) NOT IN ('unpaid','unsuccessful') AND name_product != :test_name");
     $stmt->execute([':uid' => $from_id, ':bot' => $APIKEY, ':test_name' => $testServiceName]);
@@ -6447,19 +6462,19 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
     $stmt = $pdo->prepare("SELECT COUNT(*) AS total, COALESCE(SUM(price_product), 0) AS amount FROM invoice WHERE id_user = :uid AND bottype = :bot AND LOWER(Status) NOT IN ('unpaid','unsuccessful') AND name_product != :test_name AND CAST(time_sell AS UNSIGNED) >= :today");
     $stmt->execute([':uid' => $from_id, ':bot' => $APIKEY, ':test_name' => $testServiceName, ':today' => $todayStart]);
     $todaySales = $stmt->fetch(PDO::FETCH_ASSOC) ?: ['total' => 0, 'amount' => 0];
-    $agentStatsText = "📊 <b>داشبورد نمایندگی YAZID</b>\n\n"
-        . "🧾 کل سرویس‌های فروخته‌شده: <b>" . number_format((int) $sales['total']) . "</b>\n"
-        . "🟢 سرویس‌های فعال: <b>" . number_format($activeSales) . "</b>\n"
-        . "💰 مجموع مبلغ فروش: <b>" . number_format((float) $sales['total_sales']) . " تومان</b>\n"
-        . "📅 فروش امروز: <b>" . number_format((int) $todaySales['total']) . "</b> سرویس\n"
-        . "💵 مبلغ فروش امروز: <b>" . number_format((float) $todaySales['amount']) . " تومان</b>";
+    $agentStatsText = yazidPremiumEmojiTag('📊') . " <b>گزارش عملکرد نمایندگی</b>\n\n"
+        . yazidPremiumEmojiTag('🧾') . " کل سرویس‌های فروخته‌شده: <b>" . number_format((int) $sales['total']) . "</b>\n"
+        . yazidPremiumEmojiTag('🟢') . " سرویس‌های فعال: <b>" . number_format($activeSales) . "</b>\n"
+        . yazidPremiumEmojiTag('💰') . " مجموع مبلغ فروش: <b>" . number_format((float) $sales['total_sales']) . " تومان</b>\n"
+        . yazidPremiumEmojiTag('📅') . " فروش امروز: <b>" . number_format((int) $todaySales['total']) . "</b> سرویس\n"
+        . yazidPremiumEmojiTag('💵') . " مبلغ فروش امروز: <b>" . number_format((float) $todaySales['amount']) . " تومان</b>";
     sendmessage($from_id, $agentStatsText, $keyboardagent, 'HTML');
 } elseif (($text == "🧾 سوابق فروش" || $datain == "agentsales") && $user['agent'] != "f") {
     $testServiceName = $textbotlang['common']['labels']['testServiceName'];
     $stmt = $pdo->prepare("SELECT username, name_product, price_product, time_sell, Status FROM invoice WHERE id_user = :uid AND bottype = :bot AND LOWER(Status) NOT IN ('unpaid','unsuccessful') AND name_product != :test_name ORDER BY time_sell DESC LIMIT 10");
     $stmt->execute([':uid' => $from_id, ':bot' => $APIKEY, ':test_name' => $testServiceName]);
     $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
-    $salesText = "🧾 <b>۱۰ فروش اخیر نمایندگی</b>\n\n";
+    $salesText = yazidPremiumEmojiTag('🧾') . " <b>۱۰ فروش اخیر نمایندگی</b>\n\n";
     if (!$rows) {
         $salesText .= "هنوز فروشی برای نمایش ثبت نشده است.";
     } else {
@@ -6468,8 +6483,8 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
             $saleProduct = htmlspecialchars((string) $sale['name_product'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
             $saleDate = is_numeric($sale['time_sell']) ? jdate('Y/m/d H:i', (int) $sale['time_sell']) : (string) $sale['time_sell'];
             $salesText .= ($index + 1) . ". <code>{$saleUser}</code>\n"
-                . "📦 {$saleProduct}\n"
-                . "💵 " . number_format((float) $sale['price_product']) . " تومان · " . htmlspecialchars($saleDate, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "\n\n";
+                . yazidPremiumEmojiTag('📦') . " {$saleProduct}\n"
+                . yazidPremiumEmojiTag('💵') . " " . number_format((float) $sale['price_product']) . " تومان · " . htmlspecialchars($saleDate, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "\n\n";
         }
     }
     sendmessage($from_id, $salesText, $keyboardagent, 'HTML');
