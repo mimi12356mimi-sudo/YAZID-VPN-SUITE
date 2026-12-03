@@ -6,6 +6,8 @@ BRANCH="main"
 BASE="https://raw.githubusercontent.com/mimi12356mimi-sudo/YAZID-VPN-SUITE/${BRANCH}"
 FILES=(
   "index.php"
+  "admin.php"
+  "app/index.php"
   "api/miniapp.php"
   "app/js/yazid-app.js"
   "function.php"
