@@ -89,6 +89,8 @@ A live Telegram payment/Mini App regression still requires a real bot token and 
 
 ## Wallet deposits forum topic
 
-- [x] Create and persist a dedicated main report-group forum topic named exactly `واریزی ها` using the existing `syncReportTopics()` setup flow. Existing topic IDs are retained; missing topics are created automatically when `table.php` runs.
-- [x] Route successful wallet top-up reports (Telegram Stars, Zarinpal, Aqayepardakht, IranPay, AbanGateway, NowPayments, Plisio, and Variza callbacks) to the `depositreport` topic instead of mixing them into the general financial topic.
+- [x] Create and persist a dedicated main report-group forum topic named exactly `گزارش رسید` using the existing `syncReportTopics()` setup flow. Existing topic IDs are retained and renamed; missing topics are created automatically when `table.php` runs.
+- [x] Route pending manual payment receipts (card-to-card and offline/crypto receipt submissions) to `depositreport` in the report group while retaining the private admin messages and their approve/reject controls.
+- [x] Route receipt approval/rejection outcome reports and successful wallet top-up reports (Telegram Stars, Zarinpal, Aqayepardakht, IranPay, AbanGateway, NowPayments, Plisio, and Variza callbacks) to the `گزارش رسید` topic instead of mixing them into the general financial topic.
+- [x] Give internal admin navigation buttons distinct YAZID-branded labels for the management home and previous-step actions.
 - [x] Keep the existing general financial topic and its stored ID intact for compatibility.
