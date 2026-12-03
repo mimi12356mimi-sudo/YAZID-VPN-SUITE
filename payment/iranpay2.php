@@ -196,7 +196,7 @@ if ($pricecashback != "0") {
     $text_report = sprintf($textbotlang['paymentGateway']['giftReport'], $result_cashback);
     sendmessage($Balance_id['id'], $text_report, null, 'HTML');
 }
-$paymentreports = config_get('topic', "paymentreport");
+$paymentreports = config_get('topic', "depositreport");
 $text_reportpayment = sprintf($textbotlang['paymentGateway']['reportTronado'], $Balance_id['username'], $Balance_id['id'], $price);
 $database = json_encode($response);
 $statement = $pdo->prepare("UPDATE payment_report SET dec_not_confirmed = :dec_not_confirmed WHERE id_order = :id_order");
