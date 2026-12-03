@@ -175,7 +175,7 @@ if (isset($update['message']['successful_payment'])) {
     if (strlen($setting['Channel_Report']) > 0) {
         telegram('sendmessage', [
             'chat_id' => $setting['Channel_Report'],
-            'message_thread_id' => config_get('topic', "paymentreport"),
+            'message_thread_id' => config_get('topic', "depositreport"),
             'text' => sprintf($textbotlang['Admin']['reportgroup']['newPaymentStar'], $Balance_id['username'], $Balance_id['id'], $Payment_report['price'], $update['message']['successful_payment']['total_amount']),
             'parse_mode' => "HTML"
         ]);
