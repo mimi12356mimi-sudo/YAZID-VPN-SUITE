@@ -1239,36 +1239,33 @@ $keyboardtypepanel = json_encode([
 ]);
 
 $panelechekc = count(array_filter($allPanelRows, fn($panel) => $panel['MethodUsername'] == "agentCustomTextSequential"));
-if ($useInlineMain) {
-    $keyboardagent = [
-        'inline_keyboard' => [
-            [
-                ['text' => 'خرید عمده سرویس', 'callback_data' => "kharidanbuh", 'style' => 'primary'],
-                ['text' => 'تنظیم نام کاربری', 'callback_data' => "selectname", 'style' => 'primary']
-            ],
-            [
-                ['text' => 'آمار فروش', 'callback_data' => "agentstats", 'style' => 'primary'],
-                ['text' => 'سوابق فروش', 'callback_data' => "agentsales", 'style' => 'primary']
-            ],
-            [
-                ['text' => $textbotlang['users']['backbtn'], 'callback_data' => "backuser", 'style' => 'primary']
-            ]
+$agentBackLabel = yazidPremiumEmojiTag('🏠') . ' بازگشت به منوی اصلی';
+$keyboardagent = [
+    'inline_keyboard' => [
+        [
+            ['text' => yazidPremiumEmojiTag('🛒') . ' خرید عمده سرویس', 'callback_data' => 'kharidanbuh', 'style' => 'primary'],
         ],
-        'resize_keyboard' => true
-    ];
-    if ($panelechekc == 0) {
-        unset($keyboardagent['inline_keyboard'][0][1]);
-    }
-} else {
-    $keyboardagent = [
-        'keyboard' => [
-            [['text' => 'خرید عمده سرویس']],
-            [['text' => $textbotlang['users']['backbtn']]]
+        [
+            ['text' => yazidPremiumEmojiTag('📊') . ' آمار و عملکرد فروش', 'callback_data' => 'agentstats', 'style' => 'primary'],
+            ['text' => yazidPremiumEmojiTag('🧾') . ' سوابق فروش', 'callback_data' => 'agentsales', 'style' => 'primary'],
         ],
-        'resize_keyboard' => true
-    ];
+        [
+            ['text' => yazidPremiumEmojiTag('👤') . ' تنظیم نام کاربری', 'callback_data' => 'selectname', 'style' => 'primary'],
+            ['text' => yazidPremiumEmojiTag('💳') . ' کیف پول و موجودی', 'callback_data' => 'account', 'style' => 'primary'],
+        ],
+        [
+            ['text' => yazidPremiumEmojiTag('☎️') . ' ارتباط با پشتیبانی', 'callback_data' => 'support', 'style' => 'primary'],
+        ],
+        [
+            ['text' => $agentBackLabel, 'callback_data' => 'backuser', 'style' => 'primary'],
+        ],
+    ],
+];
+if ($panelechekc === 0) {
+    unset($keyboardagent['inline_keyboard'][2][0]);
+    $keyboardagent['inline_keyboard'][2] = array_values($keyboardagent['inline_keyboard'][2]);
 }
-$keyboardagent = json_encode($keyboardagent);
+$keyboardagent = json_encode($keyboardagent, JSON_UNESCAPED_UNICODE);
 $Swapinokey = json_encode([
     'inline_keyboard' => [
         [['text' => $textbotlang['keyboard']['setApi'], 'callback_data' => "paygwopt-setApi"]],
