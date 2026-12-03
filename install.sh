@@ -1074,7 +1074,7 @@ list_tags_desc() {
 # Returns: 0 = chosen, 1 = error, 2 = back to menu
 choose_source() {
     SRC_ZIP_URL=""; SRC_LABEL=""
-    local beta="https://github.com/${GIT_REPO}/archive/refs/heads/dev/yazid-customization.zip"
+    local beta="https://github.com/${GIT_REPO}/archive/refs/heads/main.zip"
     local tagbase="https://github.com/${GIT_REPO}/archive/refs/tags"
 
     # ── Non-interactive (flags) ──────────────────────────────
@@ -1091,7 +1091,7 @@ choose_source() {
     if [ -n "$ARG_CHANNEL" ]; then
         case "$ARG_CHANNEL" in
             beta|main|auto|latest)
-                SRC_ZIP_URL="$beta"; SRC_LABEL="YAZID customization (latest dev branch)"; return 0 ;;
+                SRC_ZIP_URL="$beta"; SRC_LABEL="YAZID customization (latest main branch)"; return 0 ;;
             release|stable)
                 local l; l=$(get_latest_version)
                 if [ -n "$l" ]; then SRC_ZIP_URL="${tagbase}/${l}.zip"; SRC_LABEL="Release ${l}";
@@ -1115,7 +1115,7 @@ choose_source() {
         0) return 2 ;;
         1)
             SRC_ZIP_URL="$beta"
-            SRC_LABEL="YAZID customization (latest dev branch)"
+            SRC_LABEL="YAZID customization (latest main branch)"
             return 0 ;;
         2)
             local l; l=$(get_latest_version)
