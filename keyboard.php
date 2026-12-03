@@ -39,7 +39,7 @@ $replacements = [
     'text_extend' => $textbotlang['textbot']['extend'],
     'text_agentpanel' => $textbotlang['textbot']['agentPanel'],
     'text_requestagent' => $textbotlang['textbot']['requestAgent'],
-    'text_about' => 'ℹ️ درباره ربات'
+    'text_about' => ($textbotlang['users']['aboutButton'] ?? 'ℹ️ درباره ربات')
 ];
 $temp_addtional_key = [];
 $keyboardLayout = json_decode($setting['keyboardmain'], true);
