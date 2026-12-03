@@ -63,6 +63,32 @@ function yazid_button_icon_map(): array
     return is_array($map) ? $map : [];
 }
 
+function yazidPremiumEmojiTag(string $emoji): string
+{
+    if ($emoji === '' || !function_exists('config_get')) {
+        return '';
+    }
+    $raw = config_get('setting', 'premium_emoji_map', '[]');
+    $rules = is_array($raw) ? $raw : json_decode((string) $raw, true);
+    if (!is_array($rules)) {
+        return '';
+    }
+    foreach ($rules as $rule) {
+        if (!is_array($rule)) {
+            continue;
+        }
+        $mappedEmoji = (string) ($rule['emoji'] ?? '');
+        $emojiId = (string) ($rule['id'] ?? '');
+        if ($mappedEmoji === $emoji && preg_match('/^[0-9]{5,30}$/', $emojiId)) {
+            return '<tg-emoji emoji-id="' . $emojiId . '">' .
+                htmlspecialchars($emoji, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') .
+                '</tg-emoji>';
+        }
+    }
+    // Never fall back to a regular emoji in reseller UI.
+    return '';
+}
+
 function yazid_apply_global_premium_emoji_map(array $datas): array
 {
     if (strtolower((string) ($datas['parse_mode'] ?? '')) !== 'html') {
