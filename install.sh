@@ -513,6 +513,18 @@ export -f php_repo_disable
 setup_php_repo() {
     detect_os
     export DEBIAN_FRONTEND=noninteractive
+
+    # Prefer the distro's own PHP packages whenever they satisfy the app.
+    # This avoids blocking fresh VPS installs on Launchpad / packages.sury.org
+    # when Ubuntu/Debian already ships PHP 8.2 or newer.
+    local native_ver
+    for native_ver in 8.5 8.4 8.3 8.2; do
+        if _apt_has_candidate "php$native_ver" && _apt_has_candidate "libapache2-mod-php$native_ver"; then
+            echo "Using distribution PHP $native_ver packages; no external PHP repository is needed."
+            return 0
+        fi
+    done
+
     if [ "$OS_ID" = "debian" ]; then
         # On Debian: packages.sury.org (same maintainer as the Ubuntu PPA,
         # which builds PHP 8.5 for bookworm + trixie). PPAs don't exist there.
