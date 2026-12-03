@@ -1241,35 +1241,23 @@ $keyboardtypepanel = json_encode([
 $panelechekc = count(array_filter($allPanelRows, fn($panel) => $panel['MethodUsername'] == "agentCustomTextSequential"));
 if ($useInlineMain) {
     $keyboardagent = [
-        'inline_keyboard' => [
-            [
-                ['text' => $textbotlang['keyboard']['bulkPurchase'], 'callback_data' => "kharidanbuh"],
-                ['text' => $textbotlang['keyboard']['selectCustomName'], 'callback_data' => "selectname"]
-            ],
-            [
-                ['text' => "📊 آمار فروش من", 'callback_data' => "agentstats"],
-                ['text' => "🧾 سوابق فروش", 'callback_data' => "agentsales"]
-            ],
-            [
-                ['text' => $textbotlang['users']['backbtn'], 'callback_data' => "backuser"]
-            ]
+    'inline_keyboard' => [
+        [
+            ['text' => 'خرید عمده سرویس', 'callback_data' => "kharidanbuh", 'style' => 'primary'],
+            ['text' => 'تنظیم نام کاربری', 'callback_data' => "selectname", 'style' => 'primary']
         ],
-        'resize_keyboard' => true
-    ];
-    if ($panelechekc == 0) {
-        unset($keyboardagent['inline_keyboard'][0][1]);
-    }
-} else {
-    $keyboardagent = [
-        'keyboard' => [
-            [['text' => $textbotlang['keyboard']['bulkPurchase']], ['text' => $textbotlang['keyboard']['selectCustomName']]],
-            [['text' => $textbotlang['users']['backbtn']]]
+        [
+            ['text' => 'آمار فروش', 'callback_data' => "agentstats", 'style' => 'primary'],
+            ['text' => 'سوابق فروش', 'callback_data' => "agentsales", 'style' => 'primary']
         ],
-        'resize_keyboard' => true
-    ];
-    if ($panelechekc == 0) {
-        unset($keyboardagent['keyboard'][0][1]);
-    }
+        [
+            ['text' => $textbotlang['users']['backbtn'], 'callback_data' => "backuser", 'style' => 'primary']
+        ]
+    ],
+    'resize_keyboard' => true
+];
+if ($panelechekc == 0) {
+    unset($keyboardagent['inline_keyboard'][0][1]);
 }
 $keyboardagent = json_encode($keyboardagent);
 $Swapinokey = json_encode([
