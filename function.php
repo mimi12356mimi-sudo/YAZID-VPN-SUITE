@@ -314,7 +314,7 @@ function syncReportTopics($chatId, $textbotlang)
     }
     return true;
 }
-function sendReceiptToReportTopic(string $messageText, string $photoId = '', string $photoCaption = ''): bool
+function sendReceiptToReportTopic(string $messageText, string $photoId = '', string $photoCaption = '', string $replyMarkup = ''): bool
 {
     $setting = config_all('setting');
     $chatId = (string) ($setting['Channel_Report'] ?? '');
@@ -344,6 +344,9 @@ function sendReceiptToReportTopic(string $messageText, string $photoId = '', str
             'text' => $messageText,
             'parse_mode' => 'HTML',
         ];
+        if ($replyMarkup !== '') {
+            $messagePayload['reply_markup'] = $replyMarkup;
+        }
         $messageResult = telegram('sendmessage', $messagePayload);
         $ok = $ok && !empty($messageResult['ok']);
     }
@@ -1162,9 +1165,14 @@ function generatePaymentOrderId(): string
 {
     global $pdo;
 
-    // Numeric, human-readable invoice code; globally unique across all users.
-    for ($attempt = 0; $attempt < 25; $attempt++) {
-        $orderId = (string) random_int(100000000000, 999999999999);
+    // Mixed-case alphanumeric invoice code; globally unique across all users.
+    $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+    $maxIndex = strlen($alphabet) - 1;
+    for ($attempt = 0; $attempt < 40; $attempt++) {
+        $orderId = '';
+        for ($i = 0; $i < 12; $i++) {
+            $orderId .= $alphabet[random_int(0, $maxIndex)];
+        }
         $stmt = $pdo->prepare("SELECT 1 FROM payment_report WHERE id_order = ? LIMIT 1");
         $stmt->execute([$orderId]);
         if ($stmt->fetchColumn() === false) {
@@ -1174,7 +1182,6 @@ function generatePaymentOrderId(): string
 
     throw new RuntimeException('Unable to allocate a unique payment invoice code.');
 }
-
 function linkPaymentToOrder(string $order_id, $user): void
 {
     if ($user['step'] == "get_step_payment_buy") {
