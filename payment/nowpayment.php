@@ -9,7 +9,7 @@ require_once __DIR__ . '/../jdf.php';
 require __DIR__ . '/../vendor/autoload.php';
 $ManagePanel = new ManagePanel();
 $setting = config_all('setting');
-$paymentreports = config_get('topic', "paymentreport");
+$paymentreports = config_get('topic', "depositreport");
 $textbotlang = languagechange();
 $data = json_decode(file_get_contents("php://input"), true);
 if (isset($data['payment_status']) && $data['payment_status'] == "finished") {
