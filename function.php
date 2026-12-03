@@ -314,6 +314,42 @@ function syncReportTopics($chatId, $textbotlang)
     }
     return true;
 }
+function sendReceiptToReportTopic(string $messageText, string $photoId = '', string $photoCaption = ''): bool
+{
+    $setting = config_all('setting');
+    $chatId = (string) ($setting['Channel_Report'] ?? '');
+    if (isTelegramChatIdEmpty($chatId)) {
+        return false;
+    }
+
+    $payloadBase = ['chat_id' => $chatId];
+    $topicId = (int) (config_get('topic', 'depositreport') ?? 0);
+    if ($topicId > 0) {
+        $payloadBase['message_thread_id'] = $topicId;
+    }
+
+    $ok = true;
+    if ($photoId !== '') {
+        $photoPayload = $payloadBase + [
+            'photo' => $photoId,
+            'caption' => $photoCaption !== '' ? $photoCaption : '🧾 رسید پرداخت کاربر',
+            'parse_mode' => 'HTML',
+        ];
+        $photoResult = telegram('sendphoto', $photoPayload);
+        $ok = $ok && !empty($photoResult['ok']);
+    }
+
+    if (trim($messageText) !== '') {
+        $messagePayload = $payloadBase + [
+            'text' => $messageText,
+            'parse_mode' => 'HTML',
+        ];
+        $messageResult = telegram('sendmessage', $messagePayload);
+        $ok = $ok && !empty($messageResult['ok']);
+    }
+
+    return $ok;
+}
 function sendAgentReport(string $message): bool
 {
     $setting = config_all('setting');
