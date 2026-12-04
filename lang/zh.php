@@ -1028,6 +1028,15 @@ https://t.me/%s?start=%s',
 🗜 服务流量：{volume} 兆字节
 
 🧑‍🦯 您可以通过按下方按钮并选择您的操作系统来获取连接方法',
+                        'managementTitle' => '🤖 <b>代理机器人管理</b>\\n\\n机器人：@%s\\n代理 ID：<code>%s</code>\\n状态：%s',
+                        'notInstalled' => '代理 <code>%s</code> 尚未安装销售机器人。',
+                        'notInstalledShort' => '未找到该代理的销售机器人。',
+                        'statusActive' => '🟢 正常运行并已连接',
+                        'statusFailed' => '🔴 需要检查令牌或 webhook',
+                        'askNewToken' => '请发送从 BotFather 获取的新令牌。现有机器人数据和用户将被保留。',
+                        'tokenUpdated' => '✅ 机器人令牌已成功更换。\\n新机器人用户名：@%s',
+                        'tokenUpdateFailed' => '❌ 令牌更换失败，原设置已保留。请检查令牌和服务器访问权限。',
+                        'deleteConfirm' => '⚠️ 确定删除此代理的销售机器人吗？删除前将尝试发送紧急备份。',
                         'created2' => '✅ 服务创建成功
 
 👤 服务用户名：{username}
@@ -3969,6 +3978,10 @@ f,n.n2',
                 'deletePanel' => '❌ 删除面板',
                 'deleteProduct' => '❌ 删除产品',
                 'deleteSalesBot' => '❌ 删除销售机器人',
+                'manageSalesBot' => '🤖 管理代理机器人',
+                'changeSalesBotToken' => '🔑 更换机器人令牌',
+                'confirmDeleteSalesBot' => '🗑 确认删除',
+                'cancelSalesBot' => '↩️ 取消',
                 'deleteService' => '❌ 删除服务',
                 'deleteServiceAlt' => '❌删除服务',
                 'deleteServiceFull' => '🗑 彻底删除服务',
