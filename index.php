@@ -274,6 +274,59 @@ if ($user == false) {
         'limitchangeloc' => ''
     );
 }
+
+// Handle the agent-bot management screen directly in the webhook entrypoint.
+// This intentionally bypasses the large admin.php elseif chain: callback buttons
+// must not be swallowed by an unfinished wizard or another generic admin branch.
+if ($callback_query_id && preg_match('/^managebotsell_([0-9]+)$/', (string) $datain, $agentManageMatch)) {
+    $callbackAdmin = select("admin", "*", "id_admin", $from_id, "select", ["cache" => false]);
+    if (is_array($callbackAdmin) && ($callbackAdmin['rule'] ?? '') === 'administrator') {
+        telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id]);
+        step('home', $from_id);
+
+        $agentId = $agentManageMatch[1];
+        $agentUser = select("user", "*", "id", $agentId, "select", ["cache" => false]);
+        $agentBot = select("botsaz", "*", "id_user", $agentId, "select", ["cache" => false]);
+
+        if (!is_array($agentUser) || ($agentUser['agent'] ?? 'f') === 'f') {
+            $screenText = $textbotlang['Admin']['agentbot']['noneFound'] ?? 'برای این کاربر نماینده‌ای ثبت نشده است.';
+            $screenKeyboard = $keyboardadmin ?? null;
+        } elseif (is_array($agentBot) && !empty($agentBot['bot_token'])) {
+            $botUsername = trim((string) ($agentBot['username'] ?? ''));
+            $safeBotUsername = htmlspecialchars($botUsername !== '' ? '@' . ltrim($botUsername, '@') : 'نامشخص', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $safeAgentId = htmlspecialchars($agentId, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $screenText = "مدیریت ربات نمایندگی\n\nنام ربات: {$safeBotUsername}\nشناسه نماینده: <code>{$safeAgentId}</code>\nوضعیت: ربات در سیستم ثبت شده است.";
+            $screenKeyboard = [
+                'inline_keyboard' => [
+                    [['text' => $textbotlang['keyboard']['changeSalesBotToken'] ?? 'تغییر توکن ربات', 'callback_data' => "changebotselltok_" . $agentId]],
+                    [['text' => $textbotlang['keyboard']['deleteSalesBot'] ?? 'حذف ربات نمایندگی', 'callback_data' => "removebotsell_" . $agentId]],
+                    [['text' => $textbotlang['Admin']['backAdminBtn'] ?? 'بازگشت', 'callback_data' => "manageuser_" . $agentId]],
+                ],
+            ];
+        } else {
+            $screenText = sprintf($textbotlang['Admin']['agentbot']['notInstalled'] ?? 'برای نماینده %s هنوز رباتی ساخته نشده است.', $agentId);
+            $screenKeyboard = [
+                'inline_keyboard' => [
+                    [['text' => $textbotlang['keyboard']['activateSalesBot'] ?? 'فعال‌سازی ربات نمایندگی', 'callback_data' => "createbot_" . $agentId]],
+                    [['text' => $textbotlang['Admin']['backAdminBtn'] ?? 'بازگشت', 'callback_data' => "manageuser_" . $agentId]],
+                ],
+            ];
+        }
+
+        $markupJson = is_string($screenKeyboard) ? $screenKeyboard : json_encode($screenKeyboard, JSON_UNESCAPED_UNICODE);
+        $editResult = !empty($message_id)
+            ? Editmessagetext($from_id, $message_id, $screenText, $markupJson, 'HTML')
+            : ['ok' => false];
+        if (empty($editResult['ok'])) {
+            $sendResult = sendmessage($from_id, $screenText, $markupJson, 'HTML');
+            if (empty($sendResult['ok'])) {
+                error_log('YAZID agent-bot management screen failed: ' . json_encode($editResult, JSON_UNESCAPED_UNICODE) . ' / ' . json_encode($sendResult, JSON_UNESCAPED_UNICODE));
+            }
+        }
+        return;
+    }
+}
+
 $channels_id = select("channels", "link", null, null, "FETCH_COLUMN");
 $statusnote = false;
 foreach (config_all('topic') as $report => $idreport) {
