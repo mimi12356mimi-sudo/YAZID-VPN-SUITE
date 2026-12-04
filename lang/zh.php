@@ -1695,23 +1695,19 @@ n2',
 状态：已批准 (%s)',
                 ],
                 'agentbot' => [
-                        'askToken' => '📌 请发送令牌（token）',
-                        'limitReached' => '❌ 目前您仅限为您的代理创建 15 个机器人。',
-                        'alreadyInstalled' => '❌ 此机器人已安装；无法重新安装。',
-                        'intro' => '📌 通过此部分，您可以为您的代理创建一个销售机器人，使代理能够使用自己的专属机器人进行销售
-
-- 要创建机器人，请发送机器人令牌。',
-                        'invalidToken' => '❌ 令牌无效',
-                        'tokenExists' => '📌 此令牌已注册',
-                        'deleted' => '❌ 代理的销售机器人删除成功。',
-                        'noneFound' => '❌ 没有机器人',
-                        'webhookRunning' => '📌 正在执行 webhook ...',
-                        'webhookDone' => '✅ webhook 执行成功。',
-                        'activatedUrlAlt' => 'https://api.telegram.org/bot%s/sendmessage?chat_id=%s&text=✅ 尊敬的用户，您的机器人已成功安装。',
-                        'created' => '✅ 代理机器人创建成功。
-⚙️ 机器人用户名：@%s
-🤠 机器人令牌：<code>%s</code>',
-                        'activatedUrl' => 'https://api.telegram.org/bot%s/sendmessage?chat_id=%s&text=✅ 尊敬的用户，您的机器人已成功安装。',
+                        'askToken' => '请发送机器人令牌。',
+                        'limitReached' => '代理机器人创建数量已达上限（最多 15 个）。',
+                        'alreadyInstalled' => '此机器人已安装，无法重复安装。',
+                        'intro' => '如需为代理创建独立销售机器人，请发送机器人令牌。',
+                        'invalidToken' => '令牌无效，请检查后重试。',
+                        'tokenExists' => '此令牌已登记。',
+                        'deleted' => '代理销售机器人已删除。',
+                        'noneFound' => '未找到代理机器人。',
+                        'webhookRunning' => '正在配置机器人 webhook...',
+                        'webhookDone' => '机器人 webhook 配置成功。',
+                        'activatedUrlAlt' => 'https://api.telegram.org/bot%s/sendmessage?chat_id=%s&text=您的机器人已成功安装。',
+                        'created' => '代理机器人创建成功。\n机器人用户名：@%s',
+                        'activatedUrl' => 'https://api.telegram.org/bot%s/sendmessage?chat_id=%s&text=您的机器人已成功安装。',
                 ],
                 'algorithmExtend' => [
                         'methodsHelp' => '📌 请选择续费方式：
