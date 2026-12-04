@@ -50,6 +50,11 @@ function yazidRunAgentBotMonitor(): void
             }
         } else {
             $secret = (string) ($bot['webhook_secret'] ?? '');
+            if ($secret === '') {
+                $secretInfo = ensureAgentWebhookSecret($bot);
+                $secret = (string) ($secretInfo['secret'] ?? '');
+                $bot['webhook_secret'] = $secret;
+            }
             $expectedUrl = "https://{$domainhosts}/vpnbot/{$idUser}{$username}/index.php?secret={$secret}";
             $webhook = telegram('getWebhookInfo', [], $token);
             if (empty($webhook['ok'])) {
