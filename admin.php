@@ -8182,7 +8182,7 @@ if (isset($update["inline_query"])) {
     step("home", $from_id);
     $successKeyboard = ['inline_keyboard' => [[['text' => $textbotlang['keyboard']['manageSalesBot'], 'callback_data' => "managebotsell_" . $id_user]]]];
     sendmessage($from_id, sprintf($textbotlang['Admin']['agentbot']['tokenUpdated'], $newUsername), json_encode($successKeyboard, JSON_UNESCAPED_UNICODE), 'HTML');
-}} elseif (preg_match('/createbot_(\w+)/', $datain, $datagetr) && $adminrulecheck['rule'] == "administrator") {
+} elseif (preg_match('/createbot_(\w+)/', $datain, $datagetr) && $adminrulecheck['rule'] == "administrator") {
     $id_user = $datagetr[1];
     $checkbot = select("botsaz", "*", "id_user", $id_user, "count");
     if ($checkbot != 0) {
