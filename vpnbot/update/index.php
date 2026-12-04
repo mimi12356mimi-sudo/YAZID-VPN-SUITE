@@ -170,6 +170,9 @@ if ($isAgentBotAdmin && $Chat_type === 'private') {
             return;
         }
         $messageKey = (string) ($user['Processing_value'] ?? '');
+        if (str_starts_with($messageKey, 'messages.')) {
+            $messageKey = substr($messageKey, strlen('messages.'));
+        }
         if (!in_array($messageKey, ['welcome', 'back_home', 'no_services', 'support_prompt', 'test_disabled', 'test_limit'], true)) {
             update('user', 'Processing_value', '0', 'id', $from_id);
             step('home', $from_id);
