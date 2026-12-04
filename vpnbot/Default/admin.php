@@ -218,45 +218,55 @@ if ($text === "📣 گروه گزارشات") {
 }
 
 $agentBotEditableTextOptions = [
-    "👋 متن خوش‌آمدگویی" => ["welcome", "messages", "👋 متن خوش‌آمدگویی", "متغیر قابل استفاده: {first_name}"],
-    "🏠 متن بازگشت به خانه" => ["back_home", "messages", "🏠 متن بازگشت به خانه", ""],
-    "📭 متن سرویس‌های من" => ["no_services", "messages", "📭 متن سرویس‌های من", ""],
-    "🎧 متن راهنمای پشتیبانی" => ["support_prompt", "messages", "🎧 متن راهنمای پشتیبانی", ""],
-    "🧪 متن تست غیرفعال" => ["test_disabled", "messages", "🧪 متن تست غیرفعال", ""],
-    "⏳ متن پایان سهمیه تست" => ["test_limit", "messages", "⏳ متن پایان سهمیه تست", ""],
+    "متن خوش‌آمدگویی" => ["welcome", "messages", "👋 متن خوش‌آمدگویی", "متغیر قابل استفاده: {first_name}"],
+    "متن بازگشت به خانه" => ["back_home", "messages", "🏠 متن بازگشت به خانه", ""],
+    "متن سرویس‌های من" => ["no_services", "messages", "📭 متن سرویس‌های من", ""],
+    "متن راهنمای پشتیبانی" => ["support_prompt", "messages", "🎧 متن راهنمای پشتیبانی", ""],
+    "متن تست غیرفعال" => ["test_disabled", "messages", "🧪 متن تست غیرفعال", ""],
+    "متن پایان سهمیه تست" => ["test_limit", "messages", "⏳ متن پایان سهمیه تست", ""],
 ];
-if (isset($agentBotEditableTextOptions[$text])) {
+// اول وضعیت ویرایش بررسی می‌شود تا متن ارسالی کاربر با عنوان یکی از دکمه‌ها اشتباه نشود.
+if (($user['step'] ?? '') === "edit_agent_bot_text") {
+    $textPath = explode(".", (string) ($user['Processing_value'] ?? ''), 2);
+    if (count($textPath) !== 2 || $textPath[0] !== 'messages'
+        || !in_array($textPath[1], ['welcome', 'back_home', 'no_services', 'support_prompt', 'test_disabled', 'test_limit'], true)) {
+        update("user", "Processing_value", "0", "id", $from_id);
+        step("home", $from_id);
+        sendmessage($from_id, "❌ مسیر متن نامعتبر است. دوباره از منوی تنظیم متون انتخاب کن.", $keyboard_change_price, 'HTML');
+        return;
+    }
+    $text_bot_var['messages'] = is_array($text_bot_var['messages'] ?? null) ? $text_bot_var['messages'] : [];
+    $text_bot_var['messages'][$textPath[1]] = (string) $text;
+    try {
+        $json = json_encode($text_bot_var, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR);
+        $saved = file_put_contents(__DIR__ . '/text.json', $json, LOCK_EX);
+    } catch (Throwable $e) {
+        error_log('YAZID agent text save failed: ' . $e->getMessage());
+        $saved = false;
+    }
+    if ($saved === false) {
+        sendmessage($from_id, "❌ ذخیره متن انجام نشد. دوباره متن را ارسال کن.", $backadmin, 'HTML');
+        return;
+    }
+    update("user", "Processing_value", "0", "id", $from_id);
+    step("home", $from_id);
+    sendmessage($from_id, "✅ متن با موفقیت ذخیره شد.", $keyboard_change_price, 'HTML');
+    return;
+} elseif (isset($agentBotEditableTextOptions[$text])) {
     [$textKey, $textGroup, $label, $hint] = $agentBotEditableTextOptions[$text];
+    $text_bot_var[$textGroup] = is_array($text_bot_var[$textGroup] ?? null) ? $text_bot_var[$textGroup] : [];
     $currentText = (string) ($text_bot_var[$textGroup][$textKey] ?? '');
     $prompt = "✏️ <b>{$label}</b>\n\n";
     if ($hint !== '') {
         $prompt .= "📌 {$hint}\n\n";
     }
-    $prompt .= "متن فعلی:\n" . ($currentText !== '' ? $currentText : "—");
+    $prompt .= "متن فعلی:\n" . htmlspecialchars($currentText !== '' ? $currentText : "—", ENT_QUOTES, 'UTF-8');
     update("user", "Processing_value", $textGroup . "." . $textKey, "id", $from_id);
     step("edit_agent_bot_text", $from_id);
     sendmessage($from_id, $prompt, $backadmin, 'HTML');
     return;
-} elseif (($user['step'] ?? '') === "edit_agent_bot_text") {
-    $textPath = explode(".", (string) ($user['Processing_value'] ?? ''), 2);
-    if (count($textPath) !== 2 || !in_array($textPath[0], ['messages'], true)
-        || !in_array($textPath[1], ['welcome', 'back_home', 'no_services', 'support_prompt', 'test_disabled', 'test_limit'], true)) {
-        step("home", $from_id);
-        sendmessage($from_id, "❌ مسیر متن نامعتبر است. دوباره از منوی تنظیم متون انتخاب کن.", $keyboardadmin, 'HTML');
-        return;
-    }
-    $text_bot_var[$textPath[0]][$textPath[1]] = $text;
-    $saved = file_put_contents('text.json', json_encode($text_bot_var, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR), LOCK_EX);
-    if ($saved === false) {
-        sendmessage($from_id, "❌ ذخیره متن انجام نشد. مجوز نوشتن فایل را بررسی کن.", $keyboard_change_price, 'HTML');
-        step("home", $from_id);
-        return;
-    }
-    update("user", "Processing_value", "0", "id", $from_id);
-    step("home", $from_id);
-    sendmessage($from_id, "✅ متن با موفقیت ذخیره شد. ایموجی‌های پریمیوم هم در صورت مجاز بودن ربات پشتیبانی می‌شوند.", $keyboard_change_price, 'HTML');
-    return;
 }
+
 if (in_array($text, $textadmin) || $datain == "admin") {
     $text_admin = "Version Bot : $version
 Panel Admin";
