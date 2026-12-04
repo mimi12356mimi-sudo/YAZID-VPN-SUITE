@@ -26,7 +26,8 @@ foreach ($appearance as $key => $value) {
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title><?= $textbotlang['panel']['layoutBrandName'] ?></title>
   <link rel="stylesheet" href="css/<?= $panelLang === 'fa' ? 'style' : 'style-ltr' ?>.css">
-  <link rel="stylesheet" href="css/yazid.css?v=3">
+  <link rel="stylesheet" href="css/yazid.css?v=4">
+  <link rel="icon" type="image/svg+xml" href="../assets/yazid-logo.svg">
   <style>
     [data-theme]{
       --bg:<?= htmlspecialchars($appearance['bg'], ENT_QUOTES, 'UTF-8') ?>;
@@ -116,7 +117,7 @@ foreach ($appearance as $key => $value) {
 
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-brand">
-        <div class="brand-mark">Y</div>
+        <div class="brand-mark"><img src="../assets/yazid-logo.svg" alt="YAZID VPN"></div>
         <div class="brand-name">YAZID<span>VPN MANAGEMENT</span></div>
       </div>
       <nav class="sidebar-nav">
