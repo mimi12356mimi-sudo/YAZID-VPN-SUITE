@@ -100,7 +100,10 @@ function yazidRunAgentBotMonitor(): void
         $stateStmt->execute([':id_user' => $idUser]);
         $state = $stateStmt->fetch(PDO::FETCH_ASSOC) ?: [];
     
-        if ((int) ($state['failure_count'] ?? 0) < 3) {
+        // A definitive Telegram 401 means the bot token is revoked: back up immediately.
+        // Transient webhook/network errors still require three consecutive failed checks.
+        $definitiveTokenFailure = mb_strpos($failure, 'توکن') !== false;
+        if ((int) ($state['failure_count'] ?? 0) < 3 && !$definitiveTokenFailure) {
             continue;
         }
 
