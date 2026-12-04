@@ -66,7 +66,7 @@ include __DIR__ . '/inc/layout_head.php';
     <p class="field-hint">
       <?= $isFa
         ? 'دکمه‌های Inline و کیبورد معمولی هنگام ارسال شناسایی می‌شوند. منوی موردنظر را در ربات باز کن و صفحه را تازه‌سازی کن؛ سپس برای هر دکمه رنگ آبی، سبز یا قرمز را جداگانه ذخیره کن. رنگ HEX دلخواه در تلگرام قابل اعمال نیست.'
-        : 'Inline buttons are discovered automatically when sent. Open the relevant bot menu, then refresh this page. Each inline button style is saved independently. Telegram does not provide custom colors for reply keyboards.' ?>
+        : 'Inline buttons are discovered automatically when sent. Open the relevant bot menu, then refresh this page. Each inline button style is saved independently. Telegram supports preset colors, not arbitrary HEX values.' ?>
     </p>
     <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:.85rem;align-items:center">
       <span class="tag tag-info"><?= count($catalog) ?> <?= $isFa ? 'دکمه شناسایی‌شده' : 'discovered buttons' ?></span>
