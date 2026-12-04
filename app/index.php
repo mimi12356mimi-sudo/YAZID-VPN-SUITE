@@ -7,9 +7,9 @@
   <meta name="description" content="Dedicated Mini App — خرید و مدیریت هوشمند سرویس">
   <title>Dedicated Mini App</title>
   <script src="./js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="./yazid-theme.css?v=2.0.3">
+  <link rel="stylesheet" href="./yazid-theme.css?v=2.0.4">
   <link rel="icon" type="image/svg+xml" href="../assets/dedicated-mini-app.svg">
-  <script defer src="./js/yazid-app.js?v=2.0.2"></script>
+  <script defer src="./js/yazid-app.js?v=2.0.4"></script>
 </head>
 <body>
   <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
