@@ -20,8 +20,9 @@ function mirza_cron_jobs(): array
         ['job' => 'uptime_node', 'schedule' => '*/15 * * * *', 'title' => 'پایش وضعیت نودها'],
         ['job' => 'uptime_panel', 'schedule' => '*/15 * * * *', 'title' => 'پایش وضعیت پنل‌ها'],
         ['job' => 'expireagent', 'schedule' => '*/30 * * * *', 'title' => 'انقضای اشتراک نمایندگان'],
-        ['job' => 'backupbot', 'schedule' => '0 */5 * * *', 'title' => 'پشتیبان‌گیری ربات‌ساز'],
-        ['job' => 'agentbot_monitor', 'schedule' => '*/5 * * * *', 'title' => 'پایش سلامت ربات‌های نماینده'],
+        ['job' => 'backupbot', 'schedule' => '0 3 * * *', 'title' => 'بکاپ کامل رمزگذاری‌شده هر ۲۴ ساعت'],
+        ['job' => 'mainbot_monitor', 'schedule' => '*/5 * * * *', 'title' => 'پایش سلامت ربات اصلی و بکاپ اضطراری'],
+        ['job' => 'agentbot_monitor', 'schedule' => '*/5 * * * *', 'title' => 'پایش سلامت ربات‌های نماینده و بکاپ اضطراری'],
         ['job' => 'lottery', 'schedule' => '*/1 * * * *', 'title' => 'قرعه‌کشی و امتیازات'],
     ];
 }
