@@ -28,4 +28,5 @@ jobs:
           grep -q 'local BIN_LINK="/usr/local/bin/yazid"' install.sh
           grep -q 'yazid \[command\] \[options\]' install.sh
           grep -q 'YAZID-VPN-SUITE/main/install.sh' install.sh
-          grep -q 'YAZID-VPN-SUITE/main/install.sh' scripts/install-new-vps.sh
+          grep -q 'REPO="mimi12356mimi-sudo/YAZID-VPN-SUITE"' scripts/install-new-vps.sh
+          grep -q 'INSTALL_URL="https://raw.githubusercontent.com/\$\{REPO\}/main/install.sh"' scripts/install-new-vps.sh
