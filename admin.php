@@ -8282,7 +8282,11 @@ if (isset($update["inline_query"])) {
     }
     $stmt = $pdo->prepare("DELETE FROM botsaz WHERE id_user = :id_user");
     $stmt->execute([':id_user' => $id_user]);
-    $pdo->prepare("DELETE FROM yazid_agentbot_health WHERE id_user = :id_user")->execute([':id_user' => $id_user]);
+    try {
+        $pdo->prepare("DELETE FROM yazid_agentbot_health WHERE id_user = :id_user")->execute([':id_user' => $id_user]);
+    } catch (Throwable $e) {
+        // The monitor table is created automatically on its first scheduled run.
+    }
     sendmessage($from_id, $textbotlang['Admin']['agentbot']['deleted'], $keyboardadmin, 'HTML');
 } elseif (preg_match('/setvolumesrc_(\w+)/', $datain, $datagetr)) {
     $id_user = $datagetr[1];
