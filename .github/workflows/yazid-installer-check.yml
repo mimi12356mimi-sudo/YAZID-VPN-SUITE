@@ -3,13 +3,15 @@ name: YAZID installer checks
 on:
   push:
     branches:
-      - dev/yazid-customization
+      - main
     paths:
       - "install.sh"
+      - "scripts/install-new-vps.sh"
       - ".github/workflows/yazid-installer-check.yml"
   pull_request:
     paths:
       - "install.sh"
+      - "scripts/install-new-vps.sh"
       - ".github/workflows/yazid-installer-check.yml"
 
 jobs:
@@ -18,9 +20,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Validate installer Bash syntax
-        run: bash -n install.sh
-      - name: Verify YAZID command and self-update URL
+        run: |
+          bash -n install.sh
+          bash -n scripts/install-new-vps.sh
+      - name: Verify installer URLs and YAZID command
         run: |
           grep -q 'local BIN_LINK="/usr/local/bin/yazid"' install.sh
           grep -q 'yazid \[command\] \[options\]' install.sh
-          grep -q 'YAZID-VPN-MIRZA/dev/yazid-customization/install.sh' install.sh
+          grep -q 'YAZID-VPN-SUITE/main/install.sh' install.sh
+          grep -q 'YAZID-VPN-SUITE/main/install.sh' scripts/install-new-vps.sh
