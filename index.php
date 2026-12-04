@@ -235,7 +235,7 @@ $user = select("user", "*", "id", $from_id, "select");
 // an empty text message and answer with the generic "invalid input" text.
 if (
     $callback_query_id
-    && in_array($from_id, $admin_ids, true)
+    && in_array((string) $from_id, array_map('strval', $admin_ids), true)
     && preg_match('/^(managebotsell_|removebotsell_|confirmremovebotsell_|changebotselltok_|createbot_)/', (string) $datain)
 ) {
     step('home', $from_id);
