@@ -1039,6 +1039,7 @@ Support account : @%s',
                         'tokenUpdated' => '✅ Bot token updated successfully.\\nNew bot username: @%s',
                         'tokenUpdateFailed' => '❌ Token update failed. Previous settings were kept; check the token and server access.',
                         'deleteConfirm' => '⚠️ Delete this agent\'s sales bot? An emergency backup will be attempted before deletion.',
+                        'backupFailed' => '❌ The backup could not be delivered, so the bot was not deleted. Check the report destination and file-upload permissions.',
                         'created2' => '✅ Service was created successfully
 
 👤 Service username : {username}
