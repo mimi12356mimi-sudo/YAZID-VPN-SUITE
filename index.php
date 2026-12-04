@@ -571,6 +571,9 @@ if ($user['joinchannel'] != "active") {
     }
 }
 if ($text == "/start" || $datain == "start" || $text == "start") {
+    if (intval($from_id) > 0 && $Chat_type === 'private') {
+        telegram('setMessageReaction', ['chat_id' => $from_id, 'message_id' => $message_id, 'reaction' => json_encode([['type' => 'emoji', 'emoji' => '❤']], JSON_UNESCAPED_UNICODE)]);
+    }
     sendmessage($from_id, $textbotlang['users']['text_start'], $keyboard, "html");
     update("user", "Processing_value", "0", "id", $from_id);
     update("user", "Processing_value_one", "0", "id", $from_id);
