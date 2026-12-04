@@ -94,7 +94,7 @@ function yazid_secure_backup_send(string $label = 'YAZID full backup', string $r
     $ok = false;
     try {
         $tar = new PharData($tarPath);
-        yazid_backup_add_tree($tar, $root, 'application', ['.git', 'node_modules', 'storage', 'cache', 'logs']);
+        yazid_backup_add_tree($tar, $root, 'application', ['.git', 'node_modules', 'cache', 'logs', 'tmp']);
         $mainDump = $tmp . '/primary.sql';
         if (!yazid_backup_dump_pdo($pdo, $mainDump)) throw new RuntimeException('Primary database dump failed');
         $tar->addFile($mainDump, 'databases/' . preg_replace('/[^A-Za-z0-9_]/', '_', (string)$dbname) . '.sql');
