@@ -1240,25 +1240,24 @@ $keyboardtypepanel = json_encode([
 ]);
 
 $panelechekc = count(array_filter($allPanelRows, fn($panel) => $panel['MethodUsername'] == "agentCustomTextSequential"));
-$agentBackLabel = yazidPremiumEmojiTag('🏠') . ' بازگشت به منوی اصلی';
 $keyboardagent = [
     'inline_keyboard' => [
         [
-            ['text' => yazidPremiumEmojiTag('🛒') . ' خرید عمده سرویس', 'callback_data' => 'kharidanbuh', 'style' => 'primary'],
+            ['text' => 'خرید عمده سرویس', 'callback_data' => 'kharidanbuh', 'style' => 'primary'],
         ],
         [
-            ['text' => yazidPremiumEmojiTag('📊') . ' آمار و عملکرد فروش', 'callback_data' => 'agentstats', 'style' => 'primary'],
-            ['text' => yazidPremiumEmojiTag('🧾') . ' سوابق فروش', 'callback_data' => 'agentsales', 'style' => 'primary'],
+            ['text' => 'آمار و عملکرد فروش', 'callback_data' => 'agentstats', 'style' => 'primary'],
+            ['text' => 'سوابق فروش', 'callback_data' => 'agentsales', 'style' => 'primary'],
         ],
         [
-            ['text' => yazidPremiumEmojiTag('👤') . ' تنظیم نام کاربری', 'callback_data' => 'selectname', 'style' => 'primary'],
-            ['text' => yazidPremiumEmojiTag('💳') . ' کیف پول و موجودی', 'callback_data' => 'account', 'style' => 'primary'],
+            ['text' => 'تنظیم نام کاربری', 'callback_data' => 'selectname', 'style' => 'primary'],
+            ['text' => 'کیف پول و موجودی', 'callback_data' => 'account', 'style' => 'primary'],
         ],
         [
-            ['text' => yazidPremiumEmojiTag('☎️') . ' ارتباط با پشتیبانی', 'callback_data' => 'support', 'style' => 'primary'],
+            ['text' => 'ارتباط با پشتیبانی', 'callback_data' => 'support', 'style' => 'primary'],
         ],
         [
-            ['text' => $agentBackLabel, 'callback_data' => 'backuser', 'style' => 'primary'],
+            ['text' => 'بازگشت به منوی اصلی', 'callback_data' => 'backuser', 'style' => 'primary'],
         ],
     ],
 ];
