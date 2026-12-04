@@ -1697,23 +1697,19 @@ Description:  %s ',
 Status: approved (%s)',
                 ],
                 'agentbot' => [
-                        'askToken' => '📌 Send the token',
-                        'limitReached' => '❌ Currently you are limited to creating only 15 bots for your agents.',
-                        'alreadyInstalled' => '❌ This bot is already installed; it cannot be reinstalled.',
-                        'intro' => '📌 Through this section you can create a sales bot for your agent so that the agent can sell with their own dedicated bot
-
-- To create a bot, send the bot token.',
-                        'invalidToken' => '❌ The token is invalid',
-                        'tokenExists' => '📌 This token is already registered',
-                        'deleted' => '❌ The agent\'s sales bot was deleted successfully.',
-                        'noneFound' => '❌ There is no bot',
-                        'webhookRunning' => '📌 Performing webhook ...',
-                        'webhookDone' => '✅ The webhook was performed successfully.',
-                        'activatedUrlAlt' => 'https://api.telegram.org/bot%s/sendmessage?chat_id=%s&text=✅ Dear user, your bot was installed successfully.',
-                        'created' => '✅ The agent bot was created successfully.
-⚙️ Bot username  : @%s
-🤠 Bot token : <code>%s</code>',
-                        'activatedUrl' => 'https://api.telegram.org/bot%s/sendmessage?chat_id=%s&text=✅ Dear user, your bot was installed successfully.',
+                        'askToken' => 'Send the bot token.',
+                        'limitReached' => 'The agent-bot creation limit has been reached (15 bots maximum).',
+                        'alreadyInstalled' => 'This bot is already installed and cannot be installed again.',
+                        'intro' => 'To create a dedicated sales bot for an agent, send the bot token.',
+                        'invalidToken' => 'Invalid token. Check it and try again.',
+                        'tokenExists' => 'This token is already registered.',
+                        'deleted' => 'The agent sales bot was deleted.',
+                        'noneFound' => 'No agent bot was found.',
+                        'webhookRunning' => 'Configuring the bot webhook...',
+                        'webhookDone' => 'The bot webhook was configured successfully.',
+                        'activatedUrlAlt' => 'https://api.telegram.org/bot%s/sendmessage?chat_id=%s&text=Your bot was installed successfully.',
+                        'created' => 'The agent bot was created successfully.\nBot username: @%s',
+                        'activatedUrl' => 'https://api.telegram.org/bot%s/sendmessage?chat_id=%s&text=Your bot was installed successfully.',
                 ],
                 'algorithmExtend' => [
                         'methodsHelp' => '📌 Choose a renewal method:
