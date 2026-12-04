@@ -1037,6 +1037,7 @@ https://t.me/%s?start=%s',
                         'tokenUpdated' => '✅ 机器人令牌已成功更换。\\n新机器人用户名：@%s',
                         'tokenUpdateFailed' => '❌ 令牌更换失败，原设置已保留。请检查令牌和服务器访问权限。',
                         'deleteConfirm' => '⚠️ 确定删除此代理的销售机器人吗？删除前将尝试发送紧急备份。',
+                        'backupFailed' => '❌ 备份发送失败，因此未删除机器人。请检查报告接收位置和文件发送权限。',
                         'created2' => '✅ 服务创建成功
 
 👤 服务用户名：{username}
