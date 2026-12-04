@@ -2772,26 +2772,19 @@ EOF
             "curl -fsS --connect-timeout 8 --max-time 15 'https://${YOUR_DOMAIN}/index.php' -o /dev/null" \
             || { show_step_error; install_pause "Checking HTTPS webhook endpoint"; }
 
-        # table.php registers the secret-protected webhook and pins Telegram to
-        # the current IPv4 resolved by this server (Bot API ip_address field).
-        # Verify URL, resolved IP and delivery health; URL registration alone
-        # does not mean Telegram can reach the endpoint.
-        local hook_info hook_expected expected_webhook_ip webhook_check
+        # table.php registers the secret-protected webhook without pinning an IP.
+        # Telegram resolves the hostname through DNS, so installs keep working
+        # when the domain's A record changes or DNS propagation is still settling.
+        # Verify the webhook URL and actual delivery health instead of comparing
+        # Telegram's resolved IP with this server's local DNS answer.
+        local hook_info hook_expected webhook_check
         hook_expected="https://${YOUR_DOMAIN}/index.php?secret="
-        expected_webhook_ip=$(getent ahostsv4 "${YOUR_DOMAIN}" 2>/dev/null | awk 'NR==1 {print $1}')
-        if [ -z "$expected_webhook_ip" ]; then
-            expected_webhook_ip=$(php -r 'echo gethostbyname($argv[1]);' "${YOUR_DOMAIN}" 2>/dev/null)
-        fi
-        if ! [[ "$expected_webhook_ip" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
-            echo "Could not resolve an IPv4 address for ${YOUR_DOMAIN}."
-            install_pause "Resolving webhook IPv4"
-        fi
 
         hook_info=$(curl -fsS --connect-timeout 8 --max-time 20 \
             "https://api.telegram.org/bot${YOUR_BOT_TOKEN}/getWebhookInfo") \
             || { echo "Telegram getWebhookInfo request failed."; install_pause "Verifying Telegram webhook"; }
 
-        webhook_check=$(HOOK_INFO="$hook_info" HOOK_EXPECTED="$hook_expected" EXPECTED_WEBHOOK_IP="$expected_webhook_ip" python3 - <<'PY'
+        webhook_check=$(HOOK_INFO="$hook_info" HOOK_EXPECTED="$hook_expected" python3 - <<'PY'
 import json, os, sys
 try:
     payload = json.loads(os.environ["HOOK_INFO"])
@@ -2799,15 +2792,11 @@ try:
     if not payload.get("ok"):
         raise ValueError("Telegram API did not return ok=true")
     url = result.get("url", "")
-    ip = result.get("ip_address", "")
     pending = int(result.get("pending_update_count", 0))
     error = result.get("last_error_message", "")
     expected_url = os.environ["HOOK_EXPECTED"]
-    expected_ip = os.environ["EXPECTED_WEBHOOK_IP"]
     if not url.startswith(expected_url):
         raise ValueError("registered webhook URL does not match the installation domain")
-    if ip != expected_ip:
-        raise ValueError("Telegram webhook IP %s does not match current server DNS IP %s" % (ip or "unknown", expected_ip))
     if error:
         raise ValueError("Telegram reports a webhook delivery error: " + str(error))
     if pending:
