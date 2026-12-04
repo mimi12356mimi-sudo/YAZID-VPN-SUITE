@@ -240,15 +240,9 @@ function yazidApplyAgentButtonStyles($replyMarkup)
                     $catalog[$id] = ['identity' => $identity, 'text' => $label, 'keyboard' => $type, 'seen_at' => time()];
                     $catalogChanged = true;
                 }
-                // Telegram supports button colors only on InlineKeyboardButton.
-                // ReplyKeyboardButton must never receive a "style" property.
-                if ($type === 'inline') {
-                    $style = $styles[$id] ?? 'primary';
-                    if (in_array($style, ['primary', 'success', 'danger'], true)) {
-                        $button['style'] = $style;
-                    } else {
-                        unset($button['style']);
-                    }
+                $style = $styles[$id] ?? 'primary';
+                if (in_array($style, ['primary', 'success', 'danger'], true)) {
+                    $button['style'] = $style;
                 } else {
                     unset($button['style']);
                 }
