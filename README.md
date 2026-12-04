@@ -166,11 +166,10 @@ The full manual is at **[mirzabot.com/docs](https://mirzabot.com/docs/)**: 61 pa
 Run this as **root** on a fresh supported server:
 
 ```bash
-curl -fsSL "https://raw.githubusercontent.com/mimi12356mimi-sudo/YAZID-VPN-SUITE/main/scripts/install-new-vps.sh" -o /root/yazid-vps.sh
-bash -n /root/yazid-vps.sh && bash /root/yazid-vps.sh
+bash <(curl -fsSL "https://github.com/mimi12356mimi-sudo/YAZID-VPN-SUITE/raw/refs/heads/main/install.sh")
 ```
 
-The wrapper verifies the official installer syntax, then launches the current `main` installer. Database migrations (including globally unique payment invoice numbers) run during table initialization.
+The command downloads and runs the official installer directly from the `main` branch. Database migrations (including globally unique payment invoice numbers) run during table initialization.
 
 The installer downloads its current version from the YAZID repository, then installs the management command as `yazid`. Open the YAZID menu at any time with:
 
