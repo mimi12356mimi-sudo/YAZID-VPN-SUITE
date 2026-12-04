@@ -1030,6 +1030,15 @@ Support account : @%s',
 🗜 Service volume:  {volume} megabytes
 
 🧑‍🦯 You can get the connection method by pressing the button below and selecting your operating system',
+                        'managementTitle' => '🤖 <b>Agent bot management</b>\\n\\nBot: @%s\\nAgent ID: <code>%s</code>\\nStatus: %s',
+                        'notInstalled' => 'No sales bot is installed for agent <code>%s</code>.',
+                        'notInstalledShort' => 'This agent\'s sales bot was not found.',
+                        'statusActive' => '🟢 Active and connected',
+                        'statusFailed' => '🔴 Needs attention; token or webhook issue',
+                        'askNewToken' => 'Send the new bot token from BotFather. The bot\'s existing data and users will be preserved.',
+                        'tokenUpdated' => '✅ Bot token updated successfully.\\nNew bot username: @%s',
+                        'tokenUpdateFailed' => '❌ Token update failed. Previous settings were kept; check the token and server access.',
+                        'deleteConfirm' => '⚠️ Delete this agent\'s sales bot? An emergency backup will be attempted before deletion.',
                         'created2' => '✅ Service was created successfully
 
 👤 Service username : {username}
@@ -3960,6 +3969,10 @@ We hope you had a good experience with the ease and speed of your service. If yo
                 'deletePanel' => '❌ Delete panel',
                 'deleteProduct' => '❌ Delete product',
                 'deleteSalesBot' => '❌ Delete sales bot',
+                'manageSalesBot' => '🤖 Manage agent bot',
+                'changeSalesBotToken' => '🔑 Change bot token',
+                'confirmDeleteSalesBot' => '🗑 Yes, delete',
+                'cancelSalesBot' => '↩️ Cancel',
                 'deleteService' => '❌ Delete service',
                 'deleteServiceAlt' => '❌Delete service',
                 'deleteServiceFull' => '🗑 Completely delete service',
