@@ -14,6 +14,12 @@ require_once 'vendor/autoload.php';
 require_once 'panels.php';
 $textbotlang = languagechange();
 
+// Load the current sender's admin role before any admin callback routing.
+// admin.php relies on this value for both role gates and callback handlers.
+$adminrulecheck = intval($from_id) > 0
+    ? select("admin", "*", "id_admin", $from_id, "select")
+    : false;
+
 // Route the new inline admin dashboard into the existing, proven command handlers.
 $yazidAdminCallbackAnswered = false;
 if (($adminrulecheck['rule'] ?? '') === 'administrator' && $callback_query_id && str_starts_with((string) $datain, 'yazid_admin:')) {
