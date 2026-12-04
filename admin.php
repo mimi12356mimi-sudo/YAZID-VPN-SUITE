@@ -1696,13 +1696,10 @@ elseif ($datain == "systemsms") {
     $Confirm_pay = json_encode([
         'inline_keyboard' => [
             [
-                ['text' => $textbotlang['keyboard']['confirmed'], 'callback_data' => "confirmpaid"],
-            ],
-            [
                 ['text' => $textbotlang['keyboard']['userManagementBtn'], 'callback_data' => "manageuser_" . $Payment_report['id_user']],
             ]
         ]
-    ]);
+    ], JSON_UNESCAPED_UNICODE);
     if ($Payment_report == false) {
         telegram('answerCallbackQuery', array(
             'callback_query_id' => $callback_query_id,
@@ -1808,9 +1805,15 @@ elseif ($datain == "systemsms") {
         return;
     }
 
+    $rejectedKeyboard = json_encode([
+        'inline_keyboard' => [[
+            ['text' => $textbotlang['keyboard']['userManagementBtn'], 'callback_data' => "manageuser_" . $Payment_report['id_user']]
+        ]]
+    ], JSON_UNESCAPED_UNICODE);
+    $rejectedText = "<b>رسید رد شد</b>\nشماره پیگیری: <code>" . htmlspecialchars((string) $id_order, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</code>\nعلت رد را در پیام بعدی ثبت کنید.";
+    Editmessagetext($from_id, $message_id, $rejectedText, $rejectedKeyboard, 'HTML');
     sendmessage($from_id, $textbotlang['Admin']['Payment']['reasonRejecting'], $backadmin, 'HTML');
     step('reject-dec', $from_id);
-    Editmessagetext($from_id, $message_id, $text_inline, null);
 } elseif ($user['step'] == "reject-dec") {
     $Payment_report = select("payment_report", "*", "id_order", $user['Processing_value_one'], "select");
     update("payment_report", "dec_not_confirmed", $text, "id_order", $user['Processing_value_one']);
