@@ -14,6 +14,7 @@ function yazidRunAgentBotMonitor(): void
         id_user VARCHAR(200) NOT NULL PRIMARY KEY,
         failure_count INT NOT NULL DEFAULT 0,
         alert_sent TINYINT(1) NOT NULL DEFAULT 0,
+        backup_sent TINYINT(1) NOT NULL DEFAULT 0,
         last_error TEXT NULL,
         last_checked_at DATETIME NULL,
         alerted_at DATETIME NULL
@@ -70,36 +71,40 @@ function yazidRunAgentBotMonitor(): void
     
         if ($failure === '') {
             $stmt = $pdo->prepare("INSERT INTO yazid_agentbot_health
-                (id_user, failure_count, alert_sent, last_error, last_checked_at, alerted_at)
-                VALUES (:id_user, 0, 0, NULL, NOW(), NULL)
-                ON DUPLICATE KEY UPDATE failure_count = 0, alert_sent = 0,
+                (id_user, failure_count, alert_sent, backup_sent, last_error, last_checked_at, alerted_at)
+                VALUES (:id_user, 0, 0, 0, NULL, NOW(), NULL)
+                ON DUPLICATE KEY UPDATE failure_count = 0, alert_sent = 0, backup_sent = 0,
                     last_error = NULL, last_checked_at = NOW(), alerted_at = NULL");
             $stmt->execute([':id_user' => $idUser]);
             continue;
         }
     
         $stmt = $pdo->prepare("INSERT INTO yazid_agentbot_health
-            (id_user, failure_count, alert_sent, last_error, last_checked_at)
-            VALUES (:id_user, 1, 0, :last_error, NOW())
+            (id_user, failure_count, alert_sent, backup_sent, last_error, last_checked_at)
+            VALUES (:id_user, 1, 0, 0, :last_error, NOW())
             ON DUPLICATE KEY UPDATE failure_count = failure_count + 1,
                 last_error = VALUES(last_error), last_checked_at = NOW()");
         $stmt->execute([':id_user' => $idUser, ':last_error' => $failure]);
     
-        $stateStmt = $pdo->prepare('SELECT failure_count, alert_sent FROM yazid_agentbot_health WHERE id_user = :id_user');
+        $stateStmt = $pdo->prepare('SELECT failure_count, alert_sent, backup_sent FROM yazid_agentbot_health WHERE id_user = :id_user');
         $stateStmt->execute([':id_user' => $idUser]);
         $state = $stateStmt->fetch(PDO::FETCH_ASSOC) ?: [];
     
-        if ((int) ($state['failure_count'] ?? 0) < 3 || (int) ($state['alert_sent'] ?? 0) === 1) {
+        if ((int) ($state['failure_count'] ?? 0) < 3) {
             continue;
         }
-    
-        $backupSent = yazidAgentBotSendRecoveryBackup($bot, $failure);
-        $pdo->prepare('UPDATE yazid_agentbot_health SET alert_sent = 1, alerted_at = NOW() WHERE id_user = :id_user')
-            ->execute([':id_user' => $idUser]);
-    
-        if (!$backupSent) {
-            $message = "⚠️ <b>اختلال ربات نماینده</b>\n🤖 ربات: @{$username}\n🆔 آیدی نماینده: {$idUser}\n❗ {$failure}\n\nساخت یا ارسال فایل بکاپ ناموفق بود؛ پوشه ربات را بررسی کنید.";
-            telegram('sendMessage', ['chat_id' => $adminnumber, 'text' => $message, 'parse_mode' => 'HTML']);
+
+        if ((int) ($state['backup_sent'] ?? 0) === 0) {
+            $backupSent = yazidAgentBotSendRecoveryBackup($bot, $failure);
+            if ($backupSent) {
+                $pdo->prepare('UPDATE yazid_agentbot_health SET backup_sent = 1, alert_sent = 1, alerted_at = NOW() WHERE id_user = :id_user')
+                    ->execute([':id_user' => $idUser]);
+            } elseif ((int) ($state['alert_sent'] ?? 0) === 0) {
+                $message = "⚠️ <b>اختلال ربات نماینده</b>\n🤖 ربات: @{$username}\n🆔 آیدی نماینده: {$idUser}\n❗ {$failure}\n\nارسال بکاپ ناموفق بود؛ سیستم در بررسی بعدی دوباره تلاش می‌کند.";
+                telegram('sendMessage', ['chat_id' => $adminnumber, 'text' => $message, 'parse_mode' => 'HTML']);
+                $pdo->prepare('UPDATE yazid_agentbot_health SET alert_sent = 1, alerted_at = NOW() WHERE id_user = :id_user')
+                    ->execute([':id_user' => $idUser]);
+            }
         }
     }
     
