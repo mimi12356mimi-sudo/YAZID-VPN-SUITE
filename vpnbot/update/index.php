@@ -53,6 +53,15 @@ $setting = json_decode($dataBase['setting'], true);
 if (!is_array($setting)) {
     $setting = [];
 }
+$storedAgentMessages = is_array($setting['agent_bot_messages'] ?? null) ? $setting['agent_bot_messages'] : [];
+if (!is_array($text_bot_var['messages'] ?? null)) {
+    $text_bot_var['messages'] = [];
+}
+foreach (['welcome', 'back_home', 'no_services', 'support_prompt', 'test_disabled', 'test_limit'] as $agentMessageKey) {
+    if (array_key_exists($agentMessageKey, $storedAgentMessages)) {
+        $text_bot_var['messages'][$agentMessageKey] = (string) $storedAgentMessages[$agentMessageKey];
+    }
+}
 if (!empty($setting['channel'])) {
     $channel = channel_check("@" . $setting['channel']);
     if (count($channel) != 0) {
@@ -137,6 +146,66 @@ $paymentreports = config_get('topic', "paymentreport");
 $admin_idsmain = select("admin", "id_admin", "rule", "administrator", "FETCH_COLUMN");
 $id_invoice = select("invoice", "id_invoice", null, null, "FETCH_COLUMN");
 $userbot = select("user", "*", "id", $dataBase['id_user'], "select");
+
+/*
+ * Agent bot text editor: handle before the storefront flow so no user
+ * purchase handler can consume the admin's text or reset its state.
+ * Values are stored per child-bot in botsaz.setting, not in a local file.
+ */
+$agentEditableMessages = [
+    "متن خوش‌آمدگویی" => "welcome",
+    "متن بازگشت به خانه" => "back_home",
+    "متن سرویس‌های من" => "no_services",
+    "متن راهنمای پشتیبانی" => "support_prompt",
+    "متن تست غیرفعال" => "test_disabled",
+    "متن پایان سهمیه تست" => "test_limit",
+];
+$isAgentBotAdmin = in_array($from_id, $admin_ids) || in_array($from_id, $admin_idsmain);
+if ($isAgentBotAdmin && $Chat_type === 'private') {
+    if (($user['step'] ?? '') === 'edit_agent_bot_text') {
+        $messageKey = (string) ($user['Processing_value'] ?? '');
+        if (!in_array($messageKey, ['welcome', 'back_home', 'no_services', 'support_prompt', 'test_disabled', 'test_limit'], true)) {
+            update('user', 'Processing_value', '0', 'id', $from_id);
+            step('home', $from_id);
+            sendmessage($from_id, '❌ مسیر ویرایش معتبر نیست. دوباره از تنظیم متون انتخاب کن.', $keyboard_change_price, 'HTML');
+            return;
+        }
+        if (mb_strlen((string) $text) > 4000) {
+            sendmessage($from_id, '❌ متن بیش از حد طولانی است؛ حداکثر ۴۰۰۰ کاراکتر بفرست.', $backadmin, 'HTML');
+            return;
+        }
+        if (!is_array($setting['agent_bot_messages'] ?? null)) {
+            $setting['agent_bot_messages'] = [];
+        }
+        $setting['agent_bot_messages'][$messageKey] = (string) $text;
+        $savedSetting = json_encode($setting, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        if ($savedSetting === false) {
+            sendmessage($from_id, '❌ تبدیل متن برای ذخیره‌سازی ناموفق بود. دوباره تلاش کن.', $backadmin, 'HTML');
+            return;
+        }
+        update('botsaz', 'setting', $savedSetting, 'bot_token', $ApiToken);
+        $text_bot_var['messages'][$messageKey] = (string) $text;
+        update('user', 'Processing_value', '0', 'id', $from_id);
+        step('home', $from_id);
+        sendmessage($from_id, '✅ متن در تنظیمات همین ربات ذخیره شد.', $keyboard_change_price, 'HTML');
+        return;
+    }
+    if (isset($agentEditableMessages[$text])) {
+        $messageKey = $agentEditableMessages[$text];
+        $currentText = (string) ($setting['agent_bot_messages'][$messageKey] ?? ($text_bot_var['messages'][$messageKey] ?? ''));
+        update('user', 'Processing_value', $messageKey, 'id', $from_id);
+        step('edit_agent_bot_text', $from_id);
+        sendmessage(
+            $from_id,
+            "✏️ <b>" . htmlspecialchars((string) $text, ENT_QUOTES, 'UTF-8') . "</b>\n\nمتن فعلی:\n" .
+                htmlspecialchars($currentText !== '' ? $currentText : '—', ENT_QUOTES, 'UTF-8') .
+                "\n\nمتن جدید را در یک پیام بفرست. برای لغو، «بازگشت به منوی ادمین» را بزن.",
+            $backadmin,
+            'HTML'
+        );
+        return;
+    }
+}
 if ($user['bottype'] != $ApiToken) {
     update("user", "bottype", $ApiToken, "id", $from_id);
 }
