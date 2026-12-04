@@ -161,7 +161,13 @@ $agentEditableMessages = [
     "متن پایان سهمیه تست" => "test_limit",
 ];
 $isAgentBotAdmin = in_array($from_id, $admin_ids) || in_array($from_id, $admin_idsmain);
-if ($isAgentBotAdmin && $Chat_type === 'private') {
+$agentAdminIds = array_map('strval', array_merge(
+    is_array($admin_ids ?? null) ? $admin_ids : [],
+    is_array($admin_idsmain ?? null) ? $admin_idsmain : [],
+    !empty($dataBase['id_user']) ? [(string) $dataBase['id_user']] : []
+));
+$isAgentBotAdmin = in_array((string) $from_id, $agentAdminIds, true);
+if ($isAgentBotAdmin && strtolower((string) $Chat_type) === 'private') {
     if (($user['step'] ?? '') === 'edit_agent_bot_text') {
         if (in_array((string) $text, ['/start', 'بازگشت به منوی ادمین'], true)) {
             update('user', 'Processing_value', '0', 'id', $from_id);
@@ -192,7 +198,21 @@ if ($isAgentBotAdmin && $Chat_type === 'private') {
             sendmessage($from_id, '❌ تبدیل متن برای ذخیره‌سازی ناموفق بود. دوباره تلاش کن.', $backadmin, 'HTML');
             return;
         }
-        update('botsaz', 'setting', $savedSetting, 'bot_token', $ApiToken);
+        try {
+            $saveAgentSetting = $pdo->prepare("UPDATE botsaz SET setting = :setting WHERE bot_token = :token");
+            $saveAgentSetting->execute([':setting' => $savedSetting, ':token' => $ApiToken]);
+            $verifyAgentSetting = $pdo->prepare("SELECT setting FROM botsaz WHERE bot_token = :token LIMIT 1");
+            $verifyAgentSetting->execute([':token' => $ApiToken]);
+            $verifiedSetting = json_decode((string) $verifyAgentSetting->fetchColumn(), true);
+            if (!is_array($verifiedSetting) || (string) ($verifiedSetting['agent_bot_messages'][$messageKey] ?? '') !== (string) $text) {
+                throw new RuntimeException('Saved reseller bot text could not be verified');
+            }
+            $setting = $verifiedSetting;
+        } catch (Throwable $e) {
+            error_log('YAZID reseller text database save failed: ' . $e->getMessage());
+            sendmessage($from_id, '❌ ذخیره در دیتابیس انجام نشد. خطا ثبت شد؛ دوباره تلاش کن.', $backadmin, 'HTML');
+            return;
+        }
         $text_bot_var['messages'][$messageKey] = (string) $text;
         update('user', 'Processing_value', '0', 'id', $from_id);
         step('home', $from_id);
