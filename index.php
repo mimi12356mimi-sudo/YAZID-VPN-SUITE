@@ -6465,12 +6465,11 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
     $agentCustomNameText = $agentCustomName !== ''
         ? '<code>' . htmlspecialchars($agentCustomName, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</code>'
         : 'تنظیم نشده';
-    $agentWelcome = "<b>پنل نمایندگی YAZID</b>\n\n"
-        . "سلام <b>{$agentDisplayName}</b>.\n"
-        . "اعتبار قابل استفاده: <b>{$agentBalance} تومان</b>\n"
-        . "نام کاربری اختصاصی: {$agentCustomNameText}\n"
-        . "شناسه نماینده: <code>{$from_id}</code>\n\n"
-        . "از منوی زیر برای خرید عمده، مشاهده گزارش فروش و مدیریت حساب نمایندگی استفاده کن.";
+    $agentWelcome = "<b>پنل نمایندگی YAZID</b>\n"
+        . "خوش آمدی، <b>{$agentDisplayName}</b>\n\n"
+        . "موجودی: <b>{$agentBalance} تومان</b>\n"
+        . "نام کاربری: {$agentCustomNameText}\n"
+        . "شناسه: <code>{$from_id}</code>";
     step('home', $from_id);
     if ($datain == "agentpanel" && $message_id) {
         Editmessagetext($from_id, $message_id, $agentWelcome, $keyboardagent, 'HTML');
