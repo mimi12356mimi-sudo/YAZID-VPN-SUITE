@@ -101,6 +101,7 @@ $keyboardadmin = json_encode([
         ],
     ],
     'resize_keyboard' => true,
+    'one_time_keyboard' => false,
     'is_persistent' => true
 ]);
 
@@ -118,7 +119,9 @@ $keyboardprice = json_encode([
             ['text' => "بازگشت به منوی ادمین"]
         ],
     ],
-    'resize_keyboard' =>  true
+    'resize_keyboard' => true,
+    'one_time_keyboard' => false,
+    'is_persistent' => true
 ]);
 
 $keyboard_change_price = json_encode([
