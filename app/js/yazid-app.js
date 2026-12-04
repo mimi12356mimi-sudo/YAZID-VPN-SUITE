@@ -18,7 +18,7 @@ async function request(path, opts={}) {
 const get = (action, params={}) => request('../api/miniapp?'+new URLSearchParams({actions:action,...params}));
 const post = (action, payload={}) => request('../api/miniapp',{method:'POST',body:JSON.stringify({actions:action,...payload})});
 async function authenticate(){
- if(!tg || !tg.initData){$('#view').innerHTML='<div class="empty-state"><div class="empty-icon">⌁</div><h2>مینی‌اپ را از تلگرام باز کن</h2><p>برای حفظ امنیت حساب، ورود مستقیم از مرورگر مجاز نیست. از دکمه «فروشگاه» داخل ربات YAZID استفاده کن.</p></div>';$('#helloName').textContent='ورود از تلگرام';return false}
+ if(!tg || !tg.initData){$('#view').innerHTML='<div class="empty-state"><div class="empty-icon">⌁</div><h2>مینی‌اپ را از تلگرام باز کن</h2><p>برای حفظ امنیت حساب، ورود مستقیم از مرورگر مجاز نیست. از دکمه «فروشگاه» داخل ربات Dedicated Mini App استفاده کن.</p></div>';$('#helloName').textContent='ورود از تلگرام';return false}
  tg.ready();tg.expand();tg.setHeaderColor?.('#071426');tg.setBackgroundColor?.('#071426');
  const result=await request('../api/verify',{method:'POST',headers:{'X-Telegram-Init-Data':tg.initData},body:JSON.stringify({initData:tg.initData})});
  if(!result.status||!result.token) throw new Error(result.msg||'تأیید هویت انجام نشد');
@@ -40,7 +40,7 @@ function wireView(){
 async function loadProfile(){
  const [profile,countries,invoices]=await Promise.all([get('user_info'),get('countries'),get('invoices',{page:1,limit:10})]);
  state.info=profile.obj||{};state.countries=countries.obj||[];state.invoices=invoices.obj||[];
- $('#helloName').textContent=tg?.initDataUnsafe?.user?.first_name||'کاربر YAZID';
+ $('#helloName').textContent=tg?.initDataUnsafe?.user?.first_name||'کاربر Dedicated Mini App';
  $('#balanceTop').textContent=money(state.info.balance);
 }
 function home(){
