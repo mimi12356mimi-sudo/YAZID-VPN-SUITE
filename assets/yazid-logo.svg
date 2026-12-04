@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#071b35"/><stop offset="1" stop-color="#0b6fc6"/></linearGradient>
+ <linearGradient id="ice" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#b9e8ff"/><stop offset="1" stop-color="#56baff"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="512" height="512" rx="112" fill="url(#bg)"/>
+<circle cx="256" cy="256" r="177" fill="none" stroke="#d9f3ff" stroke-width="13" opacity=".95"/>
+<circle cx="256" cy="256" r="157" fill="none" stroke="#4db8ff" stroke-width="3" opacity=".65"/>
+<path d="M151 145 L207 145 L256 306 L305 145 L361 145 L286 367 Q278 389 256 389 Q234 389 226 367 Z" fill="url(#ice)" filter="url(#glow)"/>
+<path d="M171 120 Q256 72 341 120" fill="none" stroke="#eaf9ff" stroke-width="7" stroke-linecap="round" opacity=".8"/>
+<circle cx="256" cy="256" r="7" fill="#fff"/>
+</svg>
