@@ -396,7 +396,7 @@ function applyDefaultButtonStyleToMarkup($replyMarkup)
 
                 // Telegram Bot API supports primary/success/danger styles on both
                 // inline and reply keyboard buttons. Keep per-button identity shared.
-                $style = $styles[$identity] ?? null;
+                $style = $styles[$identity] ?? 'primary';
                 if (in_array($style, ['primary', 'success', 'danger'], true)) {
                     if (($button['style'] ?? null) !== $style) {
                         $button['style'] = $style;
