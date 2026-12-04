@@ -143,11 +143,11 @@ if ($datain == "paygwback") {
         sendmessage($from_id, $miniAppInstructionText, $miniAppInstructionKeyboard, 'HTML');
     }
 } elseif ($text == $textbotlang['Admin']['backAdminBtn']) {
-    if ($buyreport == "0" || $otherservice == "0" || $otherreport == "0" || $paymentreports == "0" || $reporttest == "0" || $errorreport == "0") {
-        sendmessage($from_id, $textbotlang['Admin']['activeBotText'], $active_panell, 'HTML');
-        return;
-    }
-    sendmessage($from_id, $textbotlang['Admin']['report']['adminMenuHint'], $keyboardadmin, 'HTML');
+    $botVersion = trim((string) @file_get_contents(__DIR__ . '/version'));
+    $miniVersion = trim((string) @file_get_contents(__DIR__ . '/app/version'));
+    $aboutTemplate = $textbotlang['users']['aboutBot'] ?? "YAZID Bot %s\\nMini App %s";
+    $aboutText = sprintf($aboutTemplate, htmlspecialchars($botVersion, ENT_QUOTES, 'UTF-8'), htmlspecialchars($miniVersion, ENT_QUOTES, 'UTF-8'));
+    sendmessage($from_id, $aboutText, $keyboardadmin, 'HTML');
     step('home', $from_id);
     return;
 } elseif ($datain == "hide_mini_app_instruction") {
