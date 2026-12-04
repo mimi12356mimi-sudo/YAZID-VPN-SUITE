@@ -19,7 +19,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check_post();
     foreach ((array) ($_POST['styles'] ?? []) as $formKey => $style) {
         $key = $_POST['button_keys'][$formKey] ?? '';
-        if (!is_string($key) || !isset($catalog[$key]) || !in_array(($catalog[$key]['keyboard'] ?? ''), ['inline', 'reply'], true)) {
+        if (!is_string($key) || !isset($catalog[$key]) || ($catalog[$key]['keyboard'] ?? '') !== 'inline') {
             continue;
         }
         $style = is_string($style) ? $style : 'default';
@@ -35,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     exit;
 }
 
-$styleableKeys = array_keys(array_filter($catalog, static fn($button) => is_array($button) && in_array(($button['keyboard'] ?? ''), ['inline', 'reply'], true)));
+$styleableKeys = array_keys(array_filter($catalog, static fn($button) => is_array($button) && ($button['keyboard'] ?? '') === 'inline'));
 $styledCount = count(array_filter($styles, static fn($style, $key) => in_array($key, $styleableKeys, true) && in_array($style, ['primary', 'success', 'danger'], true), ARRAY_FILTER_USE_BOTH));
 $query = trim((string) ($_GET['q'] ?? ''));
 $visible = [];
@@ -56,7 +56,7 @@ uasort($visible, static function ($a, $b) {
 });
 
 $pageTitle = $isFa ? 'رنگ اختصاصی دکمه‌ها' : 'Individual button styles';
-$pageLede = $isFa ? 'برای هر دکمه رنگ آبی، سبز یا قرمز جداگانه انتخاب کن؛ رنگ‌های دلخواه HEX برای دکمه‌های تلگرام پشتیبانی نمی‌شوند.' : 'Choose blue, green or red for each inline or reply button. Telegram does not support arbitrary HEX colors for bot buttons.';
+$pageLede = $isFa ? 'برای هر دکمه رنگ آبی، سبز یا قرمز جداگانه انتخاب کن؛ رنگ‌های دلخواه HEX برای دکمه‌های تلگرام پشتیبانی نمی‌شوند.' : 'Choose blue, green or red for inline buttons. Telegram reply keyboards use the native bottom keyboard and cannot be individually colored.';
 $activeNav = 'button_styles';
 include __DIR__ . '/inc/layout_head.php';
 ?>
@@ -65,8 +65,8 @@ include __DIR__ . '/inc/layout_head.php';
     <h2 style="margin-top:0"><?= $isFa ? 'مدیریت رنگ تک‌تک دکمه‌ها' : 'Manage every button individually' ?></h2>
     <p class="field-hint">
       <?= $isFa
-        ? 'دکمه‌های Inline و کیبورد معمولی هنگام ارسال شناسایی می‌شوند. منوی موردنظر را در ربات باز کن و صفحه را تازه‌سازی کن؛ سپس برای هر دکمه رنگ آبی، سبز یا قرمز را جداگانه ذخیره کن. رنگ HEX دلخواه در تلگرام قابل اعمال نیست.'
-        : 'Inline buttons are discovered automatically when sent. Open the relevant bot menu, then refresh this page. Each inline button style is saved independently. Telegram does not provide custom colors for reply keyboards.' ?>
+        ? 'فقط دکمه‌های زیر پیام (Inline) قابلیت رنگ‌بندی آبی، سبز یا قرمز دارند. کیبورد معمولی تلگرام همیشه در پایین صفحه نمایش داده می‌شود و API تلگرام اجازه رنگ‌بندی جداگانه آن را نمی‌دهد.'
+        : 'Only inline buttons support blue, green or red styles. Telegram reply keyboards stay in the bottom keyboard area and cannot be individually colored.' ?>
     </p>
     <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:.85rem;align-items:center">
       <span class="tag tag-info"><?= count($catalog) ?> <?= $isFa ? 'دکمه شناسایی‌شده' : 'discovered buttons' ?></span>
@@ -125,7 +125,7 @@ include __DIR__ . '/inc/layout_head.php';
               <td><span class="tag <?= $kind === 'reply' ? 'tag-info' : 'tag-success' ?>"><?= $kind === 'reply' ? ($isFa ? 'کیبورد معمولی' : 'Reply') : 'Inline' ?></span></td>
               <td style="max-width:320px;white-space:normal"><code style="font-size:.72rem;overflow-wrap:anywhere"><?= htmlspecialchars((string) $key, ENT_QUOTES, 'UTF-8') ?></code></td>
                       <td style="min-width:190px">
-                <?php if (in_array($kind, ['inline', 'reply'], true)): ?>
+                <?php if ($kind === 'inline'): ?>
                   <input type="hidden" name="button_keys[<?= $formKey ?>]" value="<?= htmlspecialchars((string) $key, ENT_QUOTES, 'UTF-8') ?>">
                   <select class="select" name="styles[<?= $formKey ?>]">
                     <option value="default" <?= $selected === 'default' ? 'selected' : '' ?>><?= $isFa ? 'پیش‌فرض تلگرام' : 'Telegram default' ?></option>
@@ -134,7 +134,7 @@ include __DIR__ . '/inc/layout_head.php';
                     <option value="danger" <?= $selected === 'danger' ? 'selected' : '' ?>><?= $isFa ? 'قرمز' : 'Red' ?></option>
                   </select>
                 <?php else: ?>
-                  <span class="field-hint"><?= $isFa ? 'نوع دکمه پشتیبانی نمی‌شود.' : 'Unsupported button type.' ?></span>
+                  <span class="field-hint"><?= $isFa ? 'کیبورد معمولی تلگرام در پایین صفحه می‌ماند و رنگ اختصاصی ندارد.' : 'Telegram reply keyboards stay at the bottom and do not support custom colors.' ?></span>
                 <?php endif; ?>
               </td>
             </tr>
