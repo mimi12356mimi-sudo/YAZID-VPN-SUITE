@@ -117,7 +117,7 @@ include __DIR__ . '/inc/layout_head.php';
                 'callback:supportbtns', 'callback:backorder', 'callback:helpbtns',
                 'callback:usertestbtn', 'callback:agentpanel', 'callback:requestagent'
             ];
-            $selected = $styles[$key] ?? ($kind === 'inline' ? 'primary' : 'default');
+            $selected = $styles[$key] ?? 'primary';
             $formKey = substr(hash('sha256', (string) $key), 0, 24);
           ?>
             <tr>
