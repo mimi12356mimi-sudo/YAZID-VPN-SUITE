@@ -229,6 +229,21 @@ if ($from_id != 0) {
     }
 }
 $user = select("user", "*", "id", $from_id, "select");
+
+// Agent-bot management callbacks must take priority over any unfinished
+// text-input wizard. Otherwise a stale step can consume the callback as
+// an empty text message and answer with the generic "invalid input" text.
+if (
+    $callback_query_id
+    && in_array($from_id, $admin_ids, true)
+    && preg_match('/^(managebotsell_|removebotsell_|confirmremovebotsell_|changebotselltok_|createbot_)/', (string) $datain)
+) {
+    step('home', $from_id);
+    if (is_array($user)) {
+        $user['step'] = 'home';
+    }
+}
+
 if ($user == false) {
     $user = array();
     $user = array(
