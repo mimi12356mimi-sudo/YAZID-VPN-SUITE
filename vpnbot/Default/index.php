@@ -19,7 +19,7 @@ require_once 'keyboard.php';
 require_once $Pathfiles . 'vendor/autoload.php';
 $ManagePanel = new ManagePanel();
 
-$text_bot_var = json_decode(file_get_contents('text.json'), true);
+$text_bot_var = json_decode(file_get_contents(__DIR__ . '/text.json'), true);
 if (!checktelegramip())
     die("Unauthorized access");
 
