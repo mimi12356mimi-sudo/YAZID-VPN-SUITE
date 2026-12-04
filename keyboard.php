@@ -175,44 +175,47 @@ $keyboardPanel = json_encode([
     'resize_keyboard' => true
 ]);
 if ($adminrulecheck['rule'] == "administrator") {
-    // Premium inline YAZID control center; callbacks route into existing admin handlers.
-    $adminButton = static function (string $label, string $action): array {
-        return ['text' => $label, 'callback_data' => 'yazid_admin:' . $action, 'style' => 'primary'];
-    };
+    // Keep the YAZID admin dashboard in Telegram's persistent reply keyboard.
+    // These are normal text buttons, so existing admin.php text handlers remain
+    // the single source of truth for every action in both parent and child bots.
     $adminRows = [
-        [$adminButton($textbotlang['Admin']['Status']['btn'], 'status')],
+        [['text' => $textbotlang['Admin']['Status']['btn']]],
         [
-            $adminButton($textbotlang['Admin']['btnKeyboard']['managementPanel'], 'manage_panels'),
-            $adminButton($textbotlang['Admin']['btnKeyboard']['addPanel'], 'add_panel'),
+            ['text' => $textbotlang['Admin']['btnKeyboard']['managementPanel']],
+            ['text' => $textbotlang['Admin']['btnKeyboard']['addPanel']],
         ],
         [
-            $adminButton($textbotlang['Admin']['btnKeyboard']['manageUser'], 'manage_users'),
-            $adminButton($textbotlang['keyboard']['shopSettings'], 'shop'),
+            ['text' => $textbotlang['Admin']['btnKeyboard']['manageUser']],
+            ['text' => $textbotlang['keyboard']['shopSettings']],
         ],
         [
-            $adminButton($textbotlang['keyboard']['financial'], 'financial'),
-            $adminButton($textbotlang['keyboard']['pendingReceipts'], 'receipts'),
+            ['text' => $textbotlang['keyboard']['financial']],
+            ['text' => $textbotlang['keyboard']['pendingReceipts']],
         ],
         [
-            $adminButton($textbotlang['keyboard']['quickSetTimePrice'], 'time_price'),
-            $adminButton($textbotlang['keyboard']['quickSetVolumePrice'], 'volume_price'),
+            ['text' => $textbotlang['keyboard']['quickSetTimePrice']],
+            ['text' => $textbotlang['keyboard']['quickSetVolumePrice']],
         ],
         [
-            $adminButton($textbotlang['keyboard']['supportSection'], 'support'),
-            $adminButton($textbotlang['keyboard']['educationSection'], 'education'),
+            ['text' => $textbotlang['keyboard']['supportSection']],
+            ['text' => $textbotlang['keyboard']['educationSection']],
         ],
         [
-            $adminButton($textbotlang['keyboard']['generalSettings'], 'settings'),
-            $adminButton($textbotlang['keyboard']['cronStatus'], 'cron'),
+            ['text' => $textbotlang['keyboard']['generalSettings']],
+            ['text' => $textbotlang['keyboard']['cronStatus']],
         ],
-        [$adminButton($textbotlang['bottext']['open_button'], 'texts')],
-        [$adminButton($textbotlang['users']['aboutButton'] ?? 'ℹ️ درباره ربات', 'about')],
+        [['text' => $textbotlang['bottext']['open_button']]],
+        [['text' => $textbotlang['users']['aboutButton'] ?? 'ℹ️ درباره ربات']],
     ];
     if (!isset($factory_parent_dbname) || (string) $factory_parent_dbname === (string) $dbname) {
-        $adminRows[] = [$adminButton($textbotlang['bottext']['factory_button'], 'factory')];
+        $adminRows[] = [['text' => $textbotlang['bottext']['factory_button']]];
     }
-    $adminRows[] = [$adminButton('🏠 بازگشت به مدیریت', 'home')];
-    $keyboardadmin = json_encode(['inline_keyboard' => $adminRows], JSON_UNESCAPED_UNICODE);
+    $adminRows[] = [['text' => $textbotlang['Admin']['backAdminBtn']]];
+    $keyboardadmin = json_encode([
+        'keyboard' => $adminRows,
+        'resize_keyboard' => true,
+        'is_persistent' => true,
+    ], JSON_UNESCAPED_UNICODE);
 }
 if ($adminrulecheck['rule'] == "Seller") {
     $keyboardadmin = json_encode([
