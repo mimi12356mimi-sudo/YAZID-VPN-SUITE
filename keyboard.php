@@ -224,7 +224,8 @@ if ($adminrulecheck['rule'] == "Seller") {
             [['text' => $textbotlang['keyboard']['manageUser']]],
             [['text' => $textbotlang['users']['backbtn']]]
         ],
-        'resize_keyboard' => true
+        'resize_keyboard' => true,
+        'is_persistent' => true
     ]);
 }
 if ($adminrulecheck['rule'] == "support") {
@@ -233,7 +234,8 @@ if ($adminrulecheck['rule'] == "support") {
             [['text' => $textbotlang['keyboard']['manageUser']]],
             [['text' => $textbotlang['users']['backbtn']]]
         ],
-        'resize_keyboard' => true
+        'resize_keyboard' => true,
+        'is_persistent' => true
     ]);
 }
 $CartManage = json_encode([
