@@ -134,6 +134,18 @@ function yazid_secure_backup_send(string $label = 'YAZID full backup', string $r
 
         $tokens = [(string)$APIKEY];
         try { foreach (select('botsaz', 'bot_token', null, null, 'FETCH_COLUMN') ?: [] as $agentToken) $tokens[] = (string)$agentToken; } catch (Throwable $ignored) {}
+        // Factory bot tokens are encrypted in the parent DB; derive the same
+        // application key used by the factory and use healthy children as fallback senders.
+        try {
+            $factoryRows = $pdo->query("SELECT token_cipher FROM yazid_bot_instances WHERE status='active'")->fetchAll(PDO::FETCH_COLUMN);
+            $factoryKey = hash('sha256', (string)$APIKEY . '|YAZID-BOT-FACTORY-V1', true);
+            foreach ($factoryRows as $encoded) {
+                $raw = base64_decode((string)$encoded, true);
+                if ($raw === false || strlen($raw) < 29) continue;
+                $childToken = openssl_decrypt(substr($raw, 28), 'aes-256-gcm', $factoryKey, OPENSSL_RAW_DATA, substr($raw, 0, 12), substr($raw, 12, 16));
+                if (is_string($childToken) && $childToken !== '') $tokens[] = $childToken;
+            }
+        } catch (Throwable $ignored) {}
         $private = yazid_backup_send_with_token('sendMessage', [
             'chat_id' => $adminnumber,
             'text' => "🔐 رمز بازیابی بکاپ YAZID\nعنوان: {$label}\nعلت: {$reason}\nرمز: <code>{$password}</code>\n\nاین رمز را خارج از گروه بکاپ و در محل امن نگه‌دار.",
@@ -152,6 +164,16 @@ function yazid_secure_backup_send(string $label = 'YAZID full backup', string $r
         error_log('YAZID secure backup failed: ' . $e->getMessage());
         $tokens = [(string)$APIKEY];
         try { foreach (select('botsaz', 'bot_token', null, null, 'FETCH_COLUMN') ?: [] as $t) $tokens[] = (string)$t; } catch (Throwable $ignored) {}
+        try {
+            $factoryRows = $pdo->query("SELECT token_cipher FROM yazid_bot_instances WHERE status='active'")->fetchAll(PDO::FETCH_COLUMN);
+            $factoryKey = hash('sha256', (string)$APIKEY . '|YAZID-BOT-FACTORY-V1', true);
+            foreach ($factoryRows as $encoded) {
+                $raw = base64_decode((string)$encoded, true);
+                if ($raw === false || strlen($raw) < 29) continue;
+                $childToken = openssl_decrypt(substr($raw, 28), 'aes-256-gcm', $factoryKey, OPENSSL_RAW_DATA, substr($raw, 0, 12), substr($raw, 12, 16));
+                if (is_string($childToken) && $childToken !== '') $tokens[] = $childToken;
+            }
+        } catch (Throwable $ignored) {}
         yazid_backup_send_with_token('sendMessage', [
             'chat_id' => $chat, 'message_thread_id' => config_get('topic', 'backupfile'),
             'text' => '❌ بکاپ YAZID ناموفق بود: ' . mb_substr($e->getMessage(), 0, 700)
