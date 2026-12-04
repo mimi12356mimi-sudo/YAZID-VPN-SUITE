@@ -8060,6 +8060,8 @@ if (isset($update["inline_query"])) {
     }
     if ($agentBot) {
         $botName = htmlspecialchars((string) $agentBot['username'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $agentSecretInfo = ensureAgentWebhookSecret($agentBot);
+        $agentBot['webhook_secret'] = $agentSecretInfo['secret'] ?? ($agentBot['webhook_secret'] ?? '');
         $botInfo = telegram('getMe', [], $agentBot['bot_token']);
         $hookInfo = telegram('getWebhookInfo', [], $agentBot['bot_token']);
         $expectedUrl = "https://{$domainhosts}/vpnbot/{$id_user}{$agentBot['username']}/index.php?secret=" . ($agentBot['webhook_secret'] ?? '');
