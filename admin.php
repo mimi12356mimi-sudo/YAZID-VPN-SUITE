@@ -1709,6 +1709,7 @@ elseif ($datain == "systemsms") {
         ));
         return;
     }
+    $receiptChatId = (string) ($update['callback_query']['message']['chat']['id'] ?? $from_id);
     $currentOrder = paymentOrder($order_id);
     if (!$currentOrder['invoice'] && !$currentOrder['service']) {
         $stmt = $pdo->prepare("SELECT COUNT(*) FROM payment_report p WHERE p.id_user = ? AND p.payment_Status NOT IN ('paid', 'Unpaid', 'expire', 'reject') AND (EXISTS (SELECT 1 FROM invoice i WHERE i.id_payment = p.id_order) OR EXISTS (SELECT 1 FROM service_other s WHERE s.id_payment = p.id_order))");
@@ -1728,7 +1729,7 @@ elseif ($datain == "systemsms") {
             'cache_time' => 5,
         ));
         $textconfrom = sprintf($textbotlang['Admin']['Payment']['approvedByOther'], $Balance_id['id'], $Payment_report['id_order'], $Balance_id['username'], $Balance_id['Balance'], $format_price_cart);
-        Editmessagetext($from_id, $message_id, $textconfrom, $Confirm_pay);
+        Editmessagetext($receiptChatId, $message_id, $textconfrom, $Confirm_pay, 'HTML');
         return;
     }
     $claim = $pdo->prepare("UPDATE payment_report SET payment_Status = 'paid' WHERE id_order = ? AND payment_Status NOT IN ('paid', 'reject')");
@@ -1746,6 +1747,13 @@ elseif ($datain == "systemsms") {
         return;
     }
     DirectPayment($order_id);
+    $approvedKeyboard = json_encode([
+        'inline_keyboard' => [[
+            ['text' => $textbotlang['keyboard']['userManagementBtn'], 'callback_data' => "manageuser_" . $Payment_report['id_user']]
+        ]]
+    ], JSON_UNESCAPED_UNICODE);
+    $approvedText = "<b>رسید تایید شد</b>\nشماره پیگیری: <code>" . htmlspecialchars((string) $order_id, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</code>";
+    Editmessagetext($receiptChatId, $message_id, $approvedText, $approvedKeyboard, 'HTML');
     $pricecashback = config_get('pay', "chashbackcart");
     $Balance_id = select("user", "*", "id", $Payment_report['id_user'], "select");
     if ($pricecashback != "0") {
@@ -1805,13 +1813,14 @@ elseif ($datain == "systemsms") {
         return;
     }
 
+    $receiptChatId = (string) ($update['callback_query']['message']['chat']['id'] ?? $from_id);
     $rejectedKeyboard = json_encode([
         'inline_keyboard' => [[
             ['text' => $textbotlang['keyboard']['userManagementBtn'], 'callback_data' => "manageuser_" . $Payment_report['id_user']]
         ]]
     ], JSON_UNESCAPED_UNICODE);
     $rejectedText = "<b>رسید رد شد</b>\nشماره پیگیری: <code>" . htmlspecialchars((string) $id_order, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</code>\nعلت رد را در پیام بعدی ثبت کنید.";
-    Editmessagetext($from_id, $message_id, $rejectedText, $rejectedKeyboard, 'HTML');
+    Editmessagetext($receiptChatId, $message_id, $rejectedText, $rejectedKeyboard, 'HTML');
     sendmessage($from_id, $textbotlang['Admin']['Payment']['reasonRejecting'], $backadmin, 'HTML');
     step('reject-dec', $from_id);
 } elseif ($user['step'] == "reject-dec") {
