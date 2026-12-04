@@ -2258,8 +2258,7 @@ elseif ($datain == "systemsms") {
         $keyboardmanage['inline_keyboard'][] = [['text' => $textbotlang['keyboard']['agentPurchaseCap'], 'callback_data' => "maxbuyagent_" . $id_user]];
     if ($user['agent'] != "f") {
         $keyboardmanage['inline_keyboard'][] = [
-            ['text' => $textbotlang['keyboard']['activateSalesBot'], 'callback_data' => "createbot_" . $id_user],
-            ['text' => $textbotlang['keyboard']['deleteSalesBot'], 'callback_data' => "removebotsell_" . $id_user]
+            ['text' => $textbotlang['keyboard']['manageSalesBot'], 'callback_data' => "managebotsell_" . $id_user]
         ];
     }
     if ($user['agent'] != "f") {
@@ -8051,7 +8050,139 @@ if (isset($update["inline_query"])) {
     $keyboard_json = json_encode($keyboardlists);
     update("user", "pagenumber", $next_page, "id", $from_id);
     Editmessagetext($from_id, $message_id, $textbotlang['Admin']['manageUser']['manageUserBtnDesc'], $keyboard_json);
-} elseif (preg_match('/createbot_(\w+)/', $datain, $datagetr) && $adminrulecheck['rule'] == "administrator") {
+ } elseif (preg_match('/^managebotsell_(\w+)$/', $datain, $datagetr) && $adminrulecheck['rule'] == "administrator") {
+    $id_user = $datagetr[1];
+    $agentUser = select("user", "*", "id", $id_user, "select");
+    $agentBot = select("botsaz", "*", "id_user", $id_user, "select");
+    if (!$agentUser || $agentUser['agent'] == "f") {
+        sendmessage($from_id, $textbotlang['Admin']['agentbot']['noneFound'], $keyboardadmin, 'HTML');
+        return;
+    }
+    if ($agentBot) {
+        $botName = htmlspecialchars((string) $agentBot['username'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $botInfo = telegram('getMe', [], $agentBot['bot_token']);
+        $hookInfo = telegram('getWebhookInfo', [], $agentBot['bot_token']);
+        $expectedUrl = "https://{$domainhosts}/vpnbot/{$id_user}{$agentBot['username']}/index.php?secret=" . ($agentBot['webhook_secret'] ?? '');
+        $isHealthy = !empty($botInfo['ok']) && !empty($hookInfo['ok'])
+            && (($hookInfo['result']['url'] ?? '') === $expectedUrl);
+        $statusText = $isHealthy ? $textbotlang['Admin']['agentbot']['statusActive'] : $textbotlang['Admin']['agentbot']['statusFailed'];
+        $message = sprintf($textbotlang['Admin']['agentbot']['managementTitle'], $botName, $id_user, $statusText);
+        $managementKeyboard = [
+            'inline_keyboard' => [
+                [['text' => $textbotlang['keyboard']['changeSalesBotToken'], 'callback_data' => "changebotselltok_" . $id_user]],
+                [['text' => $textbotlang['keyboard']['deleteSalesBot'], 'callback_data' => "removebotsell_" . $id_user]],
+                [['text' => $textbotlang['Admin']['backAdminBtn'], 'callback_data' => "manageuser_" . $id_user]],
+            ],
+        ];
+    } else {
+        $message = sprintf($textbotlang['Admin']['agentbot']['notInstalled'], $id_user);
+        $managementKeyboard = [
+            'inline_keyboard' => [
+                [['text' => $textbotlang['keyboard']['activateSalesBot'], 'callback_data' => "createbot_" . $id_user]],
+                [['text' => $textbotlang['Admin']['backAdminBtn'], 'callback_data' => "manageuser_" . $id_user]],
+            ],
+        ];
+    }
+    Editmessagetext($from_id, $message_id, $message, json_encode($managementKeyboard, JSON_UNESCAPED_UNICODE));
+} elseif (preg_match('/^changebotselltok_(\w+)$/', $datain, $datagetr) && $adminrulecheck['rule'] == "administrator") {
+    $id_user = $datagetr[1];
+    $agentBot = select("botsaz", "*", "id_user", $id_user, "select");
+    if (!$agentBot) {
+        sendmessage($from_id, $textbotlang['Admin']['agentbot']['notInstalledShort'], $keyboardadmin, 'HTML');
+        return;
+    }
+    savedata("clear", "id_user", $id_user);
+    sendmessage($from_id, $textbotlang['Admin']['agentbot']['askNewToken'], $backadmin, 'HTML');
+    step("getnewagentbottoken", $from_id);
+} elseif ($user['step'] == "getnewagentbottoken" && $adminrulecheck['rule'] == "administrator") {
+    $newToken = trim((string) $text);
+    $userdate = json_decode($user['Processing_value'], true) ?: [];
+    $id_user = (string) ($userdate['id_user'] ?? '');
+    $agentBot = $id_user !== '' ? select("botsaz", "*", "id_user", $id_user, "select") : false;
+    if (!$agentBot || $newToken === '') {
+        step("home", $from_id);
+        sendmessage($from_id, $textbotlang['Admin']['agentbot']['notInstalledShort'], $keyboardadmin, 'HTML');
+        return;
+    }
+    $newBotInfo = telegram('getMe', [], $newToken);
+    if (empty($newBotInfo['ok']) || empty($newBotInfo['result']['username'])) {
+        sendmessage($from_id, $textbotlang['Admin']['agentbot']['invalidToken'], $backadmin, 'HTML');
+        return;
+    }
+    $duplicate = select("botsaz", "*", "bot_token", $newToken, "count");
+    if ($newToken !== $agentBot['bot_token'] && $duplicate > 0) {
+        sendmessage($from_id, $textbotlang['Admin']['agentbot']['tokenExists'], $backadmin, 'HTML');
+        return;
+    }
+    $oldToken = (string) $agentBot['bot_token'];
+    $oldUsername = (string) $agentBot['username'];
+    $newUsername = preg_replace('/[^A-Za-z0-9_]/', '', (string) $newBotInfo['result']['username']);
+    if ($newUsername === '') {
+        sendmessage($from_id, $textbotlang['Admin']['agentbot']['invalidToken'], $backadmin, 'HTML');
+        return;
+    }
+    $root = getcwd();
+    $oldDir = $root . "/vpnbot/{$id_user}{$oldUsername}";
+    $newDir = $root . "/vpnbot/{$id_user}{$newUsername}";
+    $renamedDir = false;
+    if (!is_dir($oldDir) || ($newDir !== $oldDir && file_exists($newDir))) {
+        step("home", $from_id);
+        sendmessage($from_id, $textbotlang['Admin']['agentbot']['tokenUpdateFailed'], $keyboardadmin, 'HTML');
+        return;
+    }
+    if ($newDir !== $oldDir) {
+        if (!@rename($oldDir, $newDir)) {
+            step("home", $from_id);
+            sendmessage($from_id, $textbotlang['Admin']['agentbot']['tokenUpdateFailed'], $keyboardadmin, 'HTML');
+            return;
+        }
+        $renamedDir = true;
+    }
+    $configPath = $newDir . '/config.php';
+    $oldConfig = @file_get_contents($configPath);
+    $replaceCount = 0;
+    $newConfig = is_string($oldConfig) ? preg_replace_callback(
+        '/(\$ApiToken\s*=\s*)(["\']).*?\2\s*;/s',
+        static fn($match) => $match[1] . var_export($newToken, true) . ';',
+        $oldConfig,
+        1,
+        $replaceCount
+    ) : null;
+    if (!is_string($newConfig) || $replaceCount !== 1 || @file_put_contents($configPath, $newConfig, LOCK_EX) === false) {
+        if ($renamedDir) @rename($newDir, $oldDir);
+        step("home", $from_id);
+        sendmessage($from_id, $textbotlang['Admin']['agentbot']['tokenUpdateFailed'], $keyboardadmin, 'HTML');
+        return;
+    }
+    $secret = (string) ($agentBot['webhook_secret'] ?? '');
+    if ($secret === '') $secret = bin2hex(random_bytes(24));
+    $webhookResult = setAgentWebhook($newToken, $id_user, $newUsername, $secret);
+    if (empty($webhookResult['ok'])) {
+        @file_put_contents($configPath, $oldConfig, LOCK_EX);
+        if ($renamedDir) @rename($newDir, $oldDir);
+        step("home", $from_id);
+        sendmessage($from_id, $textbotlang['Admin']['agentbot']['tokenUpdateFailed'], $keyboardadmin, 'HTML');
+        return;
+    }
+    try {
+        $stmt = $pdo->prepare("UPDATE botsaz SET bot_token = :new_token, username = :username, webhook_secret = :secret WHERE id_user = :id_user");
+        $stmt->execute([':new_token' => $newToken, ':username' => $newUsername, ':secret' => $secret, ':id_user' => $id_user]);
+        $pdo->prepare("UPDATE user SET bottype = :new_token WHERE bottype = :old_token")
+            ->execute([':new_token' => $newToken, ':old_token' => $oldToken]);
+    } catch (Throwable $e) {
+        telegram('setWebhook', ['url' => "https://{$domainhosts}/vpnbot/{$id_user}{$oldUsername}/index.php?secret=" . ($agentBot['webhook_secret'] ?? '')], $oldToken);
+        @file_put_contents($configPath, $oldConfig, LOCK_EX);
+        if ($renamedDir) @rename($newDir, $oldDir);
+        error_log('YAZID agent bot token update failed: ' . $e->getMessage());
+        step("home", $from_id);
+        sendmessage($from_id, $textbotlang['Admin']['agentbot']['tokenUpdateFailed'], $keyboardadmin, 'HTML');
+        return;
+    }
+    if ($oldToken !== $newToken) telegram('deleteWebhook', [], $oldToken);
+    step("home", $from_id);
+    $successKeyboard = ['inline_keyboard' => [[['text' => $textbotlang['keyboard']['manageSalesBot'], 'callback_data' => "managebotsell_" . $id_user]]]];
+    sendmessage($from_id, sprintf($textbotlang['Admin']['agentbot']['tokenUpdated'], $newUsername), json_encode($successKeyboard, JSON_UNESCAPED_UNICODE), 'HTML');
+}} elseif (preg_match('/createbot_(\w+)/', $datain, $datagetr) && $adminrulecheck['rule'] == "administrator") {
     $id_user = $datagetr[1];
     $checkbot = select("botsaz", "*", "id_user", $id_user, "count");
     if ($checkbot != 0) {
@@ -8125,20 +8256,33 @@ if (isset($update["inline_query"])) {
     $stmt->execute();
     $texbot = sprintf($textbotlang['Admin']['agentbot']['created'], $userdate['username']);
     sendmessage($from_id, $texbot, $keyboardadmin, 'HTML');
-} elseif (preg_match('/removebotsell_(\w+)/', $datain, $datagetr)) {
+} elseif (preg_match('/^removebotsell_(\w+)$/', $datain, $datagetr) && $adminrulecheck['rule'] == "administrator") {
+    $id_user = $datagetr[1];
+    $confirmKeyboard = [
+        'inline_keyboard' => [
+            [['text' => $textbotlang['keyboard']['confirmDeleteSalesBot'], 'callback_data' => "confirmremovebotsell_" . $id_user]],
+            [['text' => $textbotlang['keyboard']['cancelSalesBot'], 'callback_data' => "managebotsell_" . $id_user]],
+        ],
+    ];
+    Editmessagetext($from_id, $message_id, $textbotlang['Admin']['agentbot']['deleteConfirm'], json_encode($confirmKeyboard, JSON_UNESCAPED_UNICODE));
+} elseif (preg_match('/^confirmremovebotsell_(\w+)$/', $datain, $datagetr) && $adminrulecheck['rule'] == "administrator") {
     $id_user = $datagetr[1];
     $contentbto = select("botsaz", "*", "id_user", $id_user, "select");
+    if (!$contentbto) {
+        sendmessage($from_id, $textbotlang['Admin']['agentbot']['notInstalledShort'], $keyboardadmin, 'HTML');
+        return;
+    }
+    require_once __DIR__ . '/cronbot/agentbot_backup_lib.php';
+    yazidAgentBotSendRecoveryBackup($contentbto, 'manual deletion by administrator');
+    if (!empty($contentbto['bot_token'])) telegram('deleteWebhook', [], $contentbto['bot_token']);
     $destination = getcwd();
     $dirsource = "$destination/vpnbot/$id_user{$contentbto['username']}";
     if (is_dir($dirsource) && !deleteDirectory($dirsource)) {
         error_log('Failed to remove bot directory: ' . $dirsource);
     }
-    if (!empty($contentbto['bot_token'])) {
-        file_get_contents("https://api.telegram.org/bot{$contentbto['bot_token']}/deletewebhook");
-    }
     $stmt = $pdo->prepare("DELETE FROM botsaz WHERE id_user = :id_user");
-    $stmt->bindParam(':id_user', $id_user, PDO::PARAM_STR);
-    $stmt->execute();
+    $stmt->execute([':id_user' => $id_user]);
+    $pdo->prepare("DELETE FROM yazid_agentbot_health WHERE id_user = :id_user")->execute([':id_user' => $id_user]);
     sendmessage($from_id, $textbotlang['Admin']['agentbot']['deleted'], $keyboardadmin, 'HTML');
 } elseif (preg_match('/setvolumesrc_(\w+)/', $datain, $datagetr)) {
     $id_user = $datagetr[1];
