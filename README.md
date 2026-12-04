@@ -5,7 +5,7 @@
   <h3>سامانه مدیریت فروش سرویس‌های VPN از تلگرام تا پنل وب</h3>
   <p>یک پروژه مستقل با هویت بصری YAZID برای مدیریت کاربران، اشتراک‌ها، فروش، پرداخت و اتصال به پنل‌های سرویس‌دهنده</p>
   <p>
-    <a href="https://t.me/YazidV2rayBot">ربات تلگرام</a> ·
+    <a href="https://t.me/vpnyazid">کانال</a> ·
     <a href="https://t.me/YazidSup">پشتیبانی</a> ·
     <a href="https://github.com/mimi12356mimi-sudo/YAZID-VPN-SUITE">مخزن گیت‌هاب</a>
   </p>
@@ -111,7 +111,7 @@ yazid update
 
 ## ارتباط
 
-- ربات: [@vpnyazid](https://t.me/YazidV2rayBot)
+- کانال: [@vpnyazid](https://t.me/vpnyazid)
 - پشتیبانی: [@YazidSup](https://t.me/YazidSup)
 
 ## حمایت از توسعه
