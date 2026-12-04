@@ -166,7 +166,7 @@ The full manual is at **[mirzabot.com/docs](https://mirzabot.com/docs/)**: 61 pa
 Run this as **root** on a fresh supported server:
 
 ```bash
-bash <(curl -fsSL "https://github.com/mimi12356mimi-sudo/YAZID-VPN-SUITE/raw/refs/heads/main/install.sh")
+bash <(curl -fsSL "https://github.com/mimi12356mimi-sudo/YAZID-VPN-SUITE/raw/main/install.sh")
 ```
 
 The command downloads and runs the official installer directly from the `main` branch. Database migrations (including globally unique payment invoice numbers) run during table initialization.
