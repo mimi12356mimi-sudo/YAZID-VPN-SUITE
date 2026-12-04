@@ -8123,7 +8123,7 @@ if (isset($update["inline_query"])) {
     $stmt->bindParam(':hide_panel', $value, PDO::PARAM_STR);
     $stmt->bindParam(':webhook_secret', $agent_secret, PDO::PARAM_STR);
     $stmt->execute();
-    $texbot = sprintf($textbotlang['Admin']['agentbot']['created'], $userdate['username'], $userdate['token']);
+    $texbot = sprintf($textbotlang['Admin']['agentbot']['created'], $userdate['username']);
     sendmessage($from_id, $texbot, $keyboardadmin, 'HTML');
 } elseif (preg_match('/removebotsell_(\w+)/', $datain, $datagetr)) {
     $id_user = $datagetr[1];
