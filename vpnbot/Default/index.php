@@ -163,6 +163,12 @@ $agentEditableMessages = [
 $isAgentBotAdmin = in_array($from_id, $admin_ids) || in_array($from_id, $admin_idsmain);
 if ($isAgentBotAdmin && $Chat_type === 'private') {
     if (($user['step'] ?? '') === 'edit_agent_bot_text') {
+        if (in_array((string) $text, ['/start', 'بازگشت به منوی ادمین'], true)) {
+            update('user', 'Processing_value', '0', 'id', $from_id);
+            step('home', $from_id);
+            sendmessage($from_id, 'ویرایش متن لغو شد؛ به منوی مدیریت برگشتی.', $keyboardadmin, 'HTML');
+            return;
+        }
         $messageKey = (string) ($user['Processing_value'] ?? '');
         if (!in_array($messageKey, ['welcome', 'back_home', 'no_services', 'support_prompt', 'test_disabled', 'test_limit'], true)) {
             update('user', 'Processing_value', '0', 'id', $from_id);
