@@ -8273,7 +8273,10 @@ if (isset($update["inline_query"])) {
         return;
     }
     require_once __DIR__ . '/cronbot/agentbot_backup_lib.php';
-    yazidAgentBotSendRecoveryBackup($contentbto, 'manual deletion by administrator');
+    if (!yazidAgentBotSendRecoveryBackup($contentbto, 'manual deletion by administrator')) {
+        sendmessage($from_id, $textbotlang['Admin']['agentbot']['backupFailed'], $keyboardadmin, 'HTML');
+        return;
+    }
     if (!empty($contentbto['bot_token'])) telegram('deleteWebhook', [], $contentbto['bot_token']);
     $destination = getcwd();
     $dirsource = "$destination/vpnbot/$id_user{$contentbto['username']}";
