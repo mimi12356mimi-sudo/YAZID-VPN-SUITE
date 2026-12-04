@@ -9,8 +9,20 @@ use Endroid\QrCode\Writer\PngWriter;
 
 $textadmin = ["panel", "/panel", "پنل مدیریت", "ادمین", "👨‍💼 پنل مدیریت"];
 if ($datain === "admin") $text = "پنل مدیریت";
-if (!in_array($from_id, $admin_idsmain) and !in_array($from_id, $admin_ids)) {
+if (!in_array($from_id, $admin_idsmain) and !in_array($from_id, $admin_ids) and (int) $from_id !== (int) ($dataBase['id_user'] ?? 0)) {
     return;
+}
+// Remove the old inline main-menu buttons from the callback message.
+// The admin controls are provided only by the persistent reply keyboard.
+if ($datain === "admin" && !empty($message_id)) {
+    telegram('editMessageReplyMarkup', [
+        'chat_id' => $from_id,
+        'message_id' => $message_id,
+        'reply_markup' => json_encode(['inline_keyboard' => []], JSON_UNESCAPED_UNICODE)
+    ]);
+    if (!empty($callback_query_id)) {
+        telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id]);
+    }
 }
 
 $saveAgentBotSetting = static function (array $newSetting) use ($ApiToken): bool {
@@ -237,15 +249,10 @@ if (($user['step'] ?? '') === "edit_agent_bot_text") {
     }
     $text_bot_var['messages'] = is_array($text_bot_var['messages'] ?? null) ? $text_bot_var['messages'] : [];
     $text_bot_var['messages'][$textPath[1]] = (string) $text;
-    try {
-        $json = json_encode($text_bot_var, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR);
-        $saved = file_put_contents(__DIR__ . '/text.json', $json, LOCK_EX);
-    } catch (Throwable $e) {
-        error_log('YAZID agent text save failed: ' . $e->getMessage());
-        $saved = false;
-    }
-    if ($saved === false) {
-        sendmessage($from_id, "❌ ذخیره متن انجام نشد. دوباره متن را ارسال کن.", $backadmin, 'HTML');
+    $setting['agent_bot_messages'] = is_array($setting['agent_bot_messages'] ?? null) ? $setting['agent_bot_messages'] : [];
+    $setting['agent_bot_messages'][$textPath[1]] = (string) $text;
+    if (!$saveAgentBotSetting($setting)) {
+        sendmessage($from_id, "❌ ذخیره متن در تنظیمات ربات انجام نشد. دوباره متن را ارسال کن.", $backadmin, 'HTML');
         return;
     }
     update("user", "Processing_value", "0", "id", $from_id);
