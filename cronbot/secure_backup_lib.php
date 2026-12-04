@@ -153,12 +153,36 @@ function yazid_secure_backup_send(string $label = 'YAZID full backup', string $r
         ], $tokens);
         if (empty($private['ok'])) throw new RuntimeException('Could not privately deliver the archive password to the owner');
         $topic = config_get('topic', 'backupfile');
-        $sent = yazid_backup_send_with_token('sendDocument', [
-            'chat_id' => $chat, 'message_thread_id' => $topic ?: null,
-            'document' => new CURLFile($encPath),
-            'caption' => "🔐 {$label}\n🕒 " . date('Y-m-d H:i:s') . "\n⚠️ علت: {$reason}\n🔒 فایل رمزگذاری شده؛ رمز فقط خصوصی برای مالک ارسال شده است."
-        ], $tokens);
-        if (empty($sent['ok'])) throw new RuntimeException('Encrypted archive could not be delivered to backup group');
+        $caption = "🔐 {$label}\n🕒 " . date('Y-m-d H:i:s') . "\n⚠️ علت: {$reason}\n🔒 فایل رمزگذاری شده؛ رمز فقط خصوصی برای مالک ارسال شده است.";
+        $archiveSize = filesize($encPath);
+        $chunkLimit = 40 * 1024 * 1024;
+        if ($archiveSize <= $chunkLimit) {
+            $sent = yazid_backup_send_with_token('sendDocument', [
+                'chat_id' => $chat, 'message_thread_id' => $topic ?: null,
+                'document' => new CURLFile($encPath), 'caption' => $caption
+            ], $tokens);
+            if (empty($sent['ok'])) throw new RuntimeException('Encrypted archive could not be delivered to backup group');
+        } else {
+            $input = fopen($encPath, 'rb');
+            if (!$input) throw new RuntimeException('Cannot read encrypted archive for Telegram upload');
+            $part = 0;
+            while (!feof($input)) {
+                $chunk = fread($input, $chunkLimit);
+                if ($chunk === '' || $chunk === false) break;
+                $part++;
+                $partPath = $tmp . '/backup-part-' . $part . '.enc';
+                file_put_contents($partPath, $chunk);
+                $partCaption = $caption . "\n📦 بخش {$part}";
+                $sent = yazid_backup_send_with_token('sendDocument', [
+                    'chat_id' => $chat, 'message_thread_id' => $topic ?: null,
+                    'document' => new CURLFile($partPath), 'caption' => $partCaption
+                ], $tokens);
+                @unlink($partPath);
+                if (empty($sent['ok'])) { fclose($input); throw new RuntimeException('Encrypted backup part ' . $part . ' could not be delivered'); }
+            }
+            fclose($input);
+            if ($part < 2) throw new RuntimeException('Encrypted backup chunking did not produce valid parts');
+        }
         $ok = true;
     } catch (Throwable $e) {
         error_log('YAZID secure backup failed: ' . $e->getMessage());
