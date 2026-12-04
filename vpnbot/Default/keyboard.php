@@ -3,7 +3,7 @@
 $botinfo = select("botsaz", "*", "bot_token", $ApiToken, "select");
 $userbot = select("user", "*", "id", $botinfo['id_user'], "select");
 $hide_panel = json_decode($botinfo['hide_panel'], true);
-$text_bot_var =  json_decode(file_get_contents('text.json'), true);
+$text_bot_var =  json_decode(file_get_contents(__DIR__ . '/text.json'), true);
 // keyboard bot 
 $keyboarddate = [
     'text_sell' => ['text' => 'خرید اشتراک', 'callback_data' => 'buy', 'style' => 'primary'],
@@ -161,7 +161,9 @@ $keyboard_change_price = json_encode([
             ['text' => "بازگشت به منوی ادمین"]
         ]
     ],
-    'resize_keyboard' =>  true
+    'resize_keyboard' => true,
+    'one_time_keyboard' => false,
+    'is_persistent' => true
 ]);
 
 $backadmin = json_encode([
@@ -170,7 +172,9 @@ $backadmin = json_encode([
             ['text' => "بازگشت به منوی ادمین"]
         ],
     ],
-    'resize_keyboard' =>  true
+    'resize_keyboard' => true,
+    'one_time_keyboard' => false,
+    'is_persistent' => true
 ]);
 
 //------------------  [ listpanelusers ]----------------//
