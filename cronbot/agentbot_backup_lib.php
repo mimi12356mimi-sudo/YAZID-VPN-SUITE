@@ -51,7 +51,7 @@ function yazidAgentBotSendRecoveryBackup(array $bot, string $reason = 'health fa
         }
     }
 
-    $base = sys_get_temp_dir() . '/yazid-agent-' . $idUser . '-' . date('Ymd-His') . '-' . bin2hex(random_bytes(3));
+    $base = sys_get_temp_dir() . '/yazid-agent-' . $username . '-' . $idUser . '-' . date('Ymd-His') . '-' . bin2hex(random_bytes(3));
     $archive = null;
     $json = json_encode($recovery, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
     if ($json === false) {
