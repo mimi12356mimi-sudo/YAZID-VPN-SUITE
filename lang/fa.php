@@ -254,7 +254,7 @@ return [
 ❌  نام کاربری های نادرست :   ali_ |  tele@  |  _mahdi | محسن',
                 'text_start' => 'سلام خوش آمدید',
                 'aboutButton' => 'ℹ️ درباره ربات',
-                'aboutBot' => "ℹ️ <b>درباره ربات</b>\n\n💎 | Version Bot : <code>%s</code>\n📌 | Version Mini App: <code>%s</code>\n\n🔹 | این ربات کاملاً رایگان است و توسط تیم YAZID VPN ریفکتور شده است.\n\n🐞 | برای گزارش مشکل، از طریق لینک زیر با ما در ارتباط باشید:\n<a href=\"https://t.me/vpnyazid?direct\">دایرکت YAZID VPN</a>",
+                'aboutBot' => "ℹ️ <b>درباره ربات</b>\n\n💎 | Version Bot : <code>%s</code>\n📌 | Version Mini App: <code>%s</code>\n\n🔹 | این ربات کاملاً رایگان است و توسط تیم YAZID VPN ریفکتور شده است.\n\n🐞 | برای گزارش مشکل، از طریق لینک زیر با ما در ارتباط باشید:\n🔗 <a href=\"https://t.me/vpnyazid?direct\"><b>دایرکت YAZID VPN</b></a>",
                 'Balance' => [
                         'addBalanceUser' => '⭕️ اضافه کردن دستی موجودی',
                         'blockedfake' => '⭕️ بلاک کردن کاربر',
