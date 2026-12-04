@@ -111,7 +111,7 @@ if ($text === "📣 گروه گزارشات") {
         telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id, 'text' => 'دکمه پیدا نشد؛ فهرست را تازه کن.', 'show_alert' => true]);
         return;
     }
-    $currentStyle = $setting['agent_button_styles'][$buttonId] ?? 'default';
+    $currentStyle = $setting['agent_button_styles'][$buttonId] ?? 'primary';
     $stylesKeyboard = ['inline_keyboard' => [
         [
             ['text' => '⚪ پیش‌فرض', 'callback_data' => 'agentstyle_' . $buttonId . '_default'],
@@ -137,7 +137,7 @@ if ($text === "📣 گروه گزارشات") {
         $setting['agent_button_styles'] = [];
     }
     if ($style === 'default') {
-        unset($setting['agent_button_styles'][$buttonId]);
+        $setting['agent_button_styles'][$buttonId] = 'default';
     } else {
         $setting['agent_button_styles'][$buttonId] = $style;
     }
