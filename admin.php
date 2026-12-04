@@ -2256,7 +2256,7 @@ elseif ($datain == "systemsms") {
     ];
     if ($user['agent'] == "n2")
         $keyboardmanage['inline_keyboard'][] = [['text' => $textbotlang['keyboard']['agentPurchaseCap'], 'callback_data' => "maxbuyagent_" . $id_user]];
-    if ($user['agent'] != "f") {
+    if ($user['agent'] != "f" && $adminrulecheck['rule'] == "administrator") {
         $keyboardmanage['inline_keyboard'][] = [
             ['text' => $textbotlang['keyboard']['manageSalesBot'], 'callback_data' => "managebotsell_" . $id_user]
         ];
@@ -8165,11 +8165,14 @@ if (isset($update["inline_query"])) {
         return;
     }
     try {
+        $pdo->beginTransaction();
         $stmt = $pdo->prepare("UPDATE botsaz SET bot_token = :new_token, username = :username, webhook_secret = :secret WHERE id_user = :id_user");
         $stmt->execute([':new_token' => $newToken, ':username' => $newUsername, ':secret' => $secret, ':id_user' => $id_user]);
         $pdo->prepare("UPDATE user SET bottype = :new_token WHERE bottype = :old_token")
             ->execute([':new_token' => $newToken, ':old_token' => $oldToken]);
+        $pdo->commit();
     } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
         telegram('setWebhook', ['url' => "https://{$domainhosts}/vpnbot/{$id_user}{$oldUsername}/index.php?secret=" . ($agentBot['webhook_secret'] ?? '')], $oldToken);
         @file_put_contents($configPath, $oldConfig, LOCK_EX);
         if ($renamedDir) @rename($newDir, $oldDir);
