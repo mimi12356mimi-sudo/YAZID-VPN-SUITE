@@ -17,14 +17,10 @@ if (intval($setting['Channel_Report'] ?? 0) != 0) {
 
 $webhookSecret = ensureWebhookSecret();
 
-// Resolve the current public IPv4 address locally and pass it explicitly.
-// This avoids Telegram continuing to use a stale DNS-resolved webhook IP
-// after a domain's A record has changed. Re-run table.php after IP changes.
+// Do not pin Telegram's webhook to an IP address. Leaving ip_address
+// unset lets Telegram resolve the domain through DNS, avoiding stale-IP
+// mismatches when a domain is moved or its DNS record is updated.
 $webhookParams = [
     'url' => "https://$domainhosts/index.php?secret={$webhookSecret['secret']}",
 ];
-$webhookIp = gethostbyname($domainhosts);
-if (filter_var($webhookIp, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
-    $webhookParams['ip_address'] = $webhookIp;
-}
 telegram('setWebhook', $webhookParams);
