@@ -20,6 +20,11 @@ function yazidRunAgentBotMonitor(): void
         alerted_at DATETIME NULL
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     
+    $healthColumns = $pdo->query('SHOW COLUMNS FROM yazid_agentbot_health')->fetchAll(PDO::FETCH_COLUMN);
+    if (!in_array('backup_sent', $healthColumns, true)) {
+        $pdo->exec('ALTER TABLE yazid_agentbot_health ADD COLUMN backup_sent TINYINT(1) NOT NULL DEFAULT 0 AFTER alert_sent');
+    }
+
     $bots = select('botsaz', '*', null, null, 'fetchAll');
     if (!$bots) {
         return;
