@@ -79,6 +79,10 @@ function yazid_backup_send_with_token(string $method, array $payload, array $tok
 function yazid_secure_backup_send(string $label = 'YAZID full backup', string $reason = 'scheduled 24-hour backup', array $extraPaths = []): bool
 {
     global $pdo, $APIKEY, $adminnumber, $setting, $dbname;
+    $label = mb_substr($label, 0, 180);
+    $reason = mb_substr($reason, 0, 500);
+    $safeLabel = htmlspecialchars($label, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $safeReason = htmlspecialchars($reason, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $root = dirname(__DIR__);
     $settings = isset($setting) && is_array($setting) ? $setting : config_all('setting');
     $chat = (string)($settings['Channel_Report'] ?? '');
@@ -148,7 +152,7 @@ function yazid_secure_backup_send(string $label = 'YAZID full backup', string $r
         } catch (Throwable $ignored) {}
         $private = yazid_backup_send_with_token('sendMessage', [
             'chat_id' => $adminnumber,
-            'text' => "🔐 رمز بازیابی بکاپ YAZID\nعنوان: {$label}\nعلت: {$reason}\nرمز: <code>{$password}</code>\n\nاین رمز را خارج از گروه بکاپ و در محل امن نگه‌دار.",
+            'text' => "🔐 رمز بازیابی بکاپ YAZID\nعنوان: {$safeLabel}\nعلت: {$safeReason}\nرمز: <code>{$password}</code>\n\nاین رمز را خارج از گروه بکاپ و در محل امن نگه‌دار.",
             'parse_mode' => 'HTML'
         ], $tokens);
         if (empty($private['ok'])) throw new RuntimeException('Could not privately deliver the archive password to the owner');
