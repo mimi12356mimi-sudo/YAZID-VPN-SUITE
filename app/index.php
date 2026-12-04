@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#071426">
-  <meta name="description" content="Dedicated Mini App — خرید و مدیریت هوشمند سرویس">
+  <meta name="description" content="Dedicated Mini App — خرید و مدیریت سرویس">
   <title>Dedicated Mini App</title>
   <script src="./js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="./yazid-theme.css?v=2.0.4">
+  <link rel="stylesheet" href="./yazid-theme.css?v=2.0.5">
   <link rel="icon" type="image/svg+xml" href="../assets/dedicated-mini-app.svg">
-  <script defer src="./js/yazid-app.js?v=2.0.4"></script>
+  <script defer src="./js/yazid-app.js?v=2.0.5"></script>
 </head>
 <body>
   <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
@@ -19,7 +19,7 @@
       <button class="icon-btn" id="refreshBtn" aria-label="تازه‌سازی">↻</button>
     </header>
     <section id="welcome" class="welcome-card">
-      <div class="welcome-copy"><span class="eyebrow">Dedicated Mini App • SMART VPN</span><h1>اینترنت آزاد،<br><em>بدون دردسر.</em></h1><p>سرویس مناسب خودت رو انتخاب کن و در چند ثانیه فعالش کن.</p></div>
+      <div class="welcome-copy"><h1>اینترنت آزاد،<br><em>بدون دردسر.</em></h1><p>سرویس مناسب خودت رو انتخاب کن و در چند ثانیه فعالش کن.</p></div>
       <div class="orb"><img src="../assets/dedicated-mini-app.svg" alt="Dedicated Mini App"></div>
       <div class="welcome-stats"><div><small>حساب کاربری</small><b id="helloName">در حال بررسی…</b></div><div><small>موجودی کیف پول</small><b id="balanceTop">—</b></div></div>
     </section>
