@@ -144,6 +144,9 @@ if ($user['username'] != $username) {
     update("user", "username", $username, "id", $from_id);
 }
 if ($text == "/start") {
+    if (intval($from_id) > 0 && $Chat_type === 'private') {
+        telegram('setMessageReaction', ['chat_id' => $from_id, 'message_id' => $message_id, 'reaction' => json_encode([['type' => 'emoji', 'emoji' => '❤']], JSON_UNESCAPED_UNICODE)]);
+    }
     $welcomeTemplate = (string) ($text_bot_var['messages']['welcome'] ?? "👋 سلام {first_name} عزیز، به فروشگاه YAZID خوش اومدی!\\n\\nبرای شروع یکی از گزینه‌های زیر رو انتخاب کن.");
     $textstart = str_replace('{first_name}', htmlspecialchars($first_name, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), $welcomeTemplate);
     if (!in_array($from_id, $admin_ids)) {
