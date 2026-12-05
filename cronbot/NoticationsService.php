@@ -42,18 +42,21 @@ class ServiceMonitor
                 continue;
             $stmtCron->execute([time(), $invoice['id_invoice']]);
             clearSelectCache('invoice');
-            $check_send = json_decode($invoice['notifctions'], true);
+            $check_send = json_decode((string) ($invoice['notifctions'] ?? ''), true);
+            if (!is_array($check_send)) {
+                $check_send = [];
+            }
             $data = $this->processInvoice($invoice);
             if (!is_array($data))
                 continue;
             $result = false;
-            if (!$check_send['volume']) {
+            if (empty($check_send['volume'])) {
                 if ($this->status_cron['volume'])
                     $result = $this->checkVolumeThreshold($data['invoice'], $data['user'], $data['userData'], $invoice['username']);
             }
             if ($result)
                 $data['invoice'] = select("invoice", "*", "id_invoice", $invoice['id_invoice']);
-            if (!$check_send['time']) {
+            if (empty($check_send['time'])) {
                 if ($this->status_cron['day'])
                     $this->checkTimeExpiration($data['invoice'], $data['user'], $data['userData'], $invoice['username']);
             }
@@ -281,10 +284,20 @@ class ServiceMonitor
 
     private function updateInvoiceStatus($type, $invoice)
     {
-        $data = json_decode($invoice['notifctions'], true);
+        $data = json_decode((string) ($invoice['notifctions'] ?? ''), true);
+        if (!is_array($data)) {
+            $data = [];
+        }
         $data[$type] = true;
-        $data = json_encode($data);
-        update("invoice", "notifctions", $data, "id_invoice", $invoice['id_invoice']);
+        $encoded = json_encode($data, JSON_UNESCAPED_UNICODE);
+        if ($encoded === false) {
+            error_log('YAZID notification state could not be encoded for invoice ' . (string) ($invoice['id_invoice'] ?? ''));
+            return false;
+        }
+        $stmt = $this->pdo->prepare("UPDATE invoice SET notifctions = ? WHERE id_invoice = ?");
+        $stmt->execute([$encoded, $invoice['id_invoice']]);
+        clearSelectCache('invoice');
+        return $stmt->rowCount() > 0;
     }
 }
 
