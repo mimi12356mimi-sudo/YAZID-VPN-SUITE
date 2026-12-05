@@ -318,6 +318,10 @@ function telegram($method, $datas = [], $botToken = null)
     };
     $result = $send($datas);
     if (empty($result['ok']) && $hasPremiumEmoji && is_array($datas)) {
+        // Keep the premium icon attempt visible in the server log. The fallback
+        // is used only when Telegram rejects custom emoji (usually because the
+        // bot owner account is not Premium / the emoji is not permitted).
+        error_log('[YAZID] Telegram rejected premium emoji payload: ' . (string) ($result['description'] ?? 'unknown Telegram API error'));
         $fallbackPayload = yazidPrepareAgentEmojiPayload($datas, true);
         $result = $send($fallbackPayload);
     }
