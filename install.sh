@@ -514,14 +514,17 @@ setup_php_repo() {
     detect_os
     export DEBIAN_FRONTEND=noninteractive
 
-    # Prefer the distro's own PHP packages whenever they satisfy the app.
-    # This avoids blocking fresh VPS installs on Launchpad / packages.sury.org
-    # when Ubuntu/Debian already ships PHP 8.2 or newer.
-    local native_ver
-    for native_ver in 8.5 8.4 8.3 8.2; do
+    # Use distro packages only when they meet the application's real minimum.
+    # Ubuntu 24.04 ships PHP 8.3.6, which is intentionally NOT sufficient.
+    local native_ver native_candidate
+    for native_ver in 8.5 8.4; do
         if _apt_has_candidate "php$native_ver" && _apt_has_candidate "libapache2-mod-php$native_ver"; then
-            echo "Using distribution PHP $native_ver packages; no external PHP repository is needed."
-            return 0
+            native_candidate=$(apt-cache policy "php$native_ver" 2>/dev/null | awk '/Candidate:/{print $2; exit}')
+            if [ -n "$native_candidate" ] && [ "$native_candidate" != "(none)" ] \
+                && dpkg --compare-versions "${native_candidate#*:}" ge "8.4.27"; then
+                echo "Using distribution PHP $native_ver packages (candidate $native_candidate meets >= 8.4.27)."
+                return 0
+            fi
         fi
     done
 
@@ -563,11 +566,11 @@ setup_php_repo() {
 }
 export -f setup_php_repo
 
-# The bot's Composer platform is PHP 8.2.0. Prefer the newest supported
-# series available from this server's configured repositories, but do not
-# hard-fail just because PHP 8.5/8.4 is absent on an older distro.
+# The application explicitly requires PHP 8.4.27 or newer.
+# PHP 8.5 is preferred; PHP 8.4 is accepted only when its package candidate
+# is at least 8.4.27. Never fall back to Ubuntu 24.04's PHP 8.3.6.
 export PHP_TARGET_VER="8.5"
-export PHP_MIN_VERSION="8.5.0"
+export PHP_MIN_VERSION="8.4.27"
 
 # 0 when apt has an installable candidate for this package.
 _apt_has_candidate() {
@@ -588,17 +591,16 @@ php_candidate_ok() {
 export -f php_candidate_ok
 
 select_php_target() {
-    local ver min
-    # Match composer.json (>=8.2) while preferring the newest available PHP.
-    # apt-cache candidate checks both the CLI package and Apache module.
-    for ver in 8.5 8.4 8.3 8.2; do
-        min="${ver}.0"
-        if PHP_TARGET_VER="$ver" PHP_MIN_VERSION="$min" php_candidate_ok >/dev/null 2>&1; then
-            export PHP_TARGET_VER="$ver" PHP_MIN_VERSION="$min"
+    local ver
+    # Only PHP 8.5 or PHP 8.4 >= 8.4.27 satisfy the application.
+    # Keep one shared minimum for both CLI and Apache package candidates.
+    for ver in 8.5 8.4; do
+        if PHP_TARGET_VER="$ver" PHP_MIN_VERSION="8.4.27" php_candidate_ok >/dev/null 2>&1; then
+            export PHP_TARGET_VER="$ver" PHP_MIN_VERSION="8.4.27"
             return 0
         fi
     done
-    echo "No supported PHP package set (8.5, 8.4, 8.3 or 8.2) is available from the configured APT repositories."
+    echo "No compatible PHP package set found. YAZID requires PHP >= 8.4.27 (PHP 8.5 is also supported)."
     return 1
 }
 
