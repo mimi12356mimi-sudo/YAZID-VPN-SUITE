@@ -569,7 +569,7 @@ if ($user['step'] == "createusertest" || preg_match('/locationtest_(.*)/', $data
     $Status = "active";
     $stmt->execute([$from_id, $randomString, $username_ac, $date, $marzban_list_get['name_panel'], $info_product['name_product'], $info_product['price_product'], $marzban_list_get['val_usertest'], $marzban_list_get['time_usertest'], $Status, $ApiToken, $notifctions]);
     $dataoutput = $ManagePanel->createUser($marzban_list_get['name_panel'], "usertest", $username_ac, $datac);
-    if ($dataoutput['username'] == null) {
+    if (!is_array($dataoutput) || empty($dataoutput['username']) || ($dataoutput['status'] ?? '') === 'Unsuccessful') {
         $dataoutput['msg'] = json_encode($dataoutput['msg']);
         sendmessage($from_id, $textbotlang['users']['usertest']['errorcreat'], $keyboard, 'html');
         $texterros = "
@@ -1227,7 +1227,13 @@ if (($text == $text_bot_var['btn_keyboard']['buy'] || $datain == 'buy') && $sett
         step('home', $from_id);
         return;
     }
-    update("invoice", "Status", "active", "username", $username_ac);
+    $activateInvoice = $pdo->prepare("UPDATE invoice SET Status = 'active' WHERE id_invoice = ? AND id_user = ? AND bottype = ? AND Status = 'unpaid'");
+    $activateInvoice->execute([$randomString, $from_id, $ApiToken]);
+    if ($activateInvoice->rowCount() !== 1) {
+        sendmessage($from_id, "⚠️ سرویس ساخته شد اما ثبت سفارش در دیتابیس کامل نشد. لطفاً با پشتیبانی تماس بگیر و کد پیگیری را ارسال کن: <code>{$randomString}</code>", null, 'HTML');
+        step('home', $from_id);
+        return;
+    }
     $configqr = "";
     $output_config_link = "";
     $config = "";
@@ -1294,6 +1300,12 @@ if (($text == $text_bot_var['btn_keyboard']['buy'] || $datain == 'buy') && $sett
     $textcreatuser = str_replace('{volume}', $datafactor['Volume_constraint'], $textcreatuser);
     $textcreatuser = str_replace('{config}', "<code>{$output_config_link}</code>", $textcreatuser);
     $textcreatuser = str_replace('{links}', "<code>{$config}</code>", $textcreatuser);
+    if (($marzban_list_get['type'] ?? '') === 'vpn_ui') {
+        $textcreatuser = str_replace("<code>OpenVPN</code>", "", $textcreatuser);
+        if ($marzban_list_get['sublink'] === 'onsublink' && !empty($dataoutput['subscription_url'])) {
+            $textcreatuser .= "\n\n🔗 لینک اشتراک:\n<code>" . htmlspecialchars((string) $dataoutput['subscription_url'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</code>";
+        }
+    }
     if (intval($datafactor['Volume_constraint']) == 0) {
         $textcreatuser = str_replace('گیگابایت', "", $textcreatuser);
     }
@@ -1301,7 +1313,15 @@ if (($text == $text_bot_var['btn_keyboard']['buy'] || $datain == 'buy') && $sett
         $textcreatuser = str_replace('{password}', $dataoutput['subscription_url'], $textcreatuser);
         update("invoice", "user_info", $dataoutput['subscription_url'], "id_invoice", $randomString);
     }
-    if ($marzban_list_get['type'] == "Manualsale" | $marzban_list_get['type'] == "ibsng") {
+    if (($marzban_list_get['type'] ?? '') === 'vpn_ui') {
+        sendmessage($from_id, $textcreatuser, null, 'HTML');
+        $openVpnData = is_array($dataoutput['openvpn'] ?? null) ? $dataoutput['openvpn'] : [];
+        foreach (['udp', 'tcp'] as $openVpnProtocol) {
+            if (!empty($openVpnData['profiles'][$openVpnProtocol])) {
+                sendOpenVpnFile($from_id, $openVpnData, $openVpnProtocol);
+            }
+        }
+    } elseif ($marzban_list_get['type'] == "Manualsale" || $marzban_list_get['type'] == "ibsng") {
         sendmessage($from_id, $textcreatuser, null, 'HTML');
     } else {
         if (count($dataoutput['configs']) != 1 and $marzban_list_get['config'] == "onconfig") {
@@ -1616,10 +1636,10 @@ $textonebuy
     $output = "";
     $config = "";
     if ($marzban['sublink'] == "onsublink") {
-        $output = $DataUserOut['subscription_url'];
+        $output = (string) ($DataUserOut['subscription_url'] ?? '');
     }
     if ($marzban['config'] == "onconfig") {
-        $config = $DataUserOut['links'][0];
+        $config = (string) ($DataUserOut['links'][0] ?? '');
     }
     #-----------------------------#
     $keyboardsetting = json_encode($keyboardsetting);
@@ -1691,7 +1711,21 @@ $output
 ";
         }
     }
+    if (($marzban['type'] ?? '') === 'vpn_ui') {
+        if ($output !== '') {
+            $textinfo .= "\n\n🔗 لینک اشتراک:\n<code>" . htmlspecialchars($output, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</code>";
+        }
+        $textinfo .= "\n\n📎 فایل‌های اتصال OpenVPN پس از این پیام ارسال می‌شوند.";
+    }
     Editmessagetext($from_id, $message_id, $textinfo, $keyboardsetting);
+    if (($marzban['type'] ?? '') === 'vpn_ui') {
+        $openVpnData = is_array($DataUserOut['openvpn'] ?? null) ? $DataUserOut['openvpn'] : [];
+        foreach (['udp', 'tcp'] as $openVpnProtocol) {
+            if (!empty($openVpnData['profiles'][$openVpnProtocol])) {
+                sendOpenVpnFile($from_id, $openVpnData, $openVpnProtocol);
+            }
+        }
+    }
 } elseif (preg_match('/extend_(\w+)/', $datain, $dataget)) {
     $id_invoice = $dataget[1];
     savedata("clear", "id_invoice", $id_invoice);
