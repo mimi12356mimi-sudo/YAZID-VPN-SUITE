@@ -1724,13 +1724,14 @@ $textonebuy
     sendmessage($from_id, "✅ فاکتور پرداخت ساخته شد.\n🧾 کد پیگیری: <code>{$randomString}</code>\n💰 مبلغ: <b>" . number_format($baseAmount) . " تومان</b>\n\nپس از پرداخت، کیف پول به‌صورت خودکار شارژ می‌شود.", $paymentKeyboard, 'HTML');
     step('home', $from_id);
 } elseif ($datain === "agentpay_receipt") {
-    $userdate = json_decode((string)($user['Processing_value'] ?? ''), true);
-    $orderId = is_array($userdate) ? (string)($userdate['id_order'] ?? '') : '';
-    $receiptOrderStmt = $pdo->prepare("SELECT id_order, payment_Status, time FROM payment_report WHERE id_order = ? AND id_user = ? AND bottype = ? LIMIT 1");
-    $receiptOrderStmt->execute([$orderId, $from_id, $ApiToken]);
+    // step() may reset Processing_value when switching the user's state.
+    // Resolve the current invoice from payment_report instead of user session data.
+    $receiptOrderStmt = $pdo->prepare("SELECT id_order, payment_Status, time FROM payment_report WHERE id_user = ? AND bottype = ? AND Payment_Method = 'cart to cart' AND payment_Status = 'Unpaid' ORDER BY time DESC LIMIT 1");
+    $receiptOrderStmt->execute([$from_id, $ApiToken]);
     $receiptOrder = $receiptOrderStmt->fetch(PDO::FETCH_ASSOC);
+    $orderId = $receiptOrder ? (string)$receiptOrder['id_order'] : '';
     $createdAt = $receiptOrder ? strtotime((string)$receiptOrder['time']) : false;
-    $isExpired = !$receiptOrder || !$createdAt || (time() - $createdAt) > 3600;
+    $isExpired = !$receiptOrder || ($createdAt !== false && (time() - $createdAt) > 3600);
     if ($isExpired) {
         if ($receiptOrder && $receiptOrder['payment_Status'] === 'Unpaid') update('payment_report', 'payment_Status', 'expired', 'id_order', $orderId);
         telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id, 'text' => 'مهلت یک‌ساعته فاکتور تمام شده است.', 'show_alert' => true]);
@@ -1754,11 +1755,13 @@ $textonebuy
         sendmessage($from_id, "❌ لطفاً تصویر رسید را به‌صورت عکس یا فایل ارسال کن.", $backuser, 'HTML');
         return;
     }
-    $userdate = json_decode((string)$user['Processing_value'], true);
-    $orderId = is_array($userdate) ? (string)($userdate['id_order'] ?? '') : '';
-    $PaymentReport = select("payment_report", '*', "id_order", $orderId, "select");
+    // Use the latest unpaid card invoice for this user; do not rely on Processing_value.
+    $pendingInvoiceStmt = $pdo->prepare("SELECT * FROM payment_report WHERE id_user = ? AND bottype = ? AND Payment_Method = 'cart to cart' AND payment_Status = 'Unpaid' ORDER BY time DESC LIMIT 1");
+    $pendingInvoiceStmt->execute([$from_id, $ApiToken]);
+    $PaymentReport = $pendingInvoiceStmt->fetch(PDO::FETCH_ASSOC);
+    $orderId = $PaymentReport ? (string)$PaymentReport['id_order'] : '';
     $createdAt = $PaymentReport ? strtotime((string)$PaymentReport['time']) : false;
-    if (!$PaymentReport || $PaymentReport['payment_Status'] !== 'Unpaid' || !$createdAt || (time() - $createdAt) > 3600) {
+    if (!$PaymentReport || ($createdAt !== false && (time() - $createdAt) > 3600)) {
         if ($PaymentReport && $PaymentReport['payment_Status'] === 'Unpaid') update('payment_report', 'payment_Status', 'expired', 'id_order', $orderId);
         step('home', $from_id);
         sendmessage($from_id, "⌛️ فاکتور <code>{$orderId}</code> منقضی شده یا معتبر نیست. مهلت پرداخت یک ساعت است؛ دوباره افزایش موجودی را آغاز کن.", $keyboard, 'HTML');
