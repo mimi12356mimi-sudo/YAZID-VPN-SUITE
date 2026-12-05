@@ -43,69 +43,6 @@ if (!function_exists('yazidNormalizeReplyMenuLabel')) {
     }
 }
 
-if (empty($datain) && strtolower((string) $Chat_type) === 'private') {
-    $replyMenuActions = [];
-    $defaultReplyActions = [
-        'خرید اشتراک' => 'buy',
-        'سرویس تست' => 'test',
-        'سرویس های من' => 'backorder',
-        'سرویس‌های من' => 'backorder',
-        'سرویس من' => 'backorder',
-        'لیست سرویس های من' => 'backorder',
-        'لیست سرویس‌های من' => 'backorder',
-        'سرویس های خریداری شده' => 'backorder',
-        'حساب کاربری و کیف پول' => 'account',
-        'مشخصات کاربری' => 'account',
-        'مشخصات کاربر' => 'account',
-        'اطلاعات کاربری' => 'account',
-        'اطلاعات کاربر' => 'account',
-        'حساب کاربری' => 'account',
-        'پروفایل کاربری' => 'account',
-        'پروفایل' => 'account',
-        'کیف پول' => 'account',
-        'پشتیبانی' => 'support',
-        'پنل مدیریت' => 'admin',
-    ];
-    foreach ($defaultReplyActions as $label => $action) {
-        $normalized = yazidNormalizeReplyMenuLabel($label);
-        if ($normalized !== '') $replyMenuActions[$normalized] = $action;
-    }
-
-    $replyButtonKeys = [
-        'buy' => 'buy',
-        'test' => 'test',
-        'my_service' => 'backorder',
-        'wallet' => 'account',
-        'support' => 'support',
-    ];
-    foreach ($replyButtonKeys as $buttonKey => $action) {
-        $label = (string) ($text_bot_var['btn_keyboard'][$buttonKey] ?? '');
-        $normalized = yazidNormalizeReplyMenuLabel($label);
-        if ($normalized !== '') $replyMenuActions[$normalized] = $action;
-    }
-
-    $incomingLabel = yazidNormalizeReplyMenuLabel($text);
-    if ($incomingLabel !== '' && isset($replyMenuActions[$incomingLabel])) {
-        $datain = $replyMenuActions[$incomingLabel];
-    }
-    // ReplyKeyboard sends visible text only. Old keyboards may remain cached
-    // on Telegram clients after a title edit, so retain semantic fallbacks.
-    if ($incomingLabel !== '' && empty($datain)) {
-        $has = static function (string $word) use ($incomingLabel): bool {
-            return function_exists('mb_strpos')
-                ? mb_strpos($incomingLabel, $word, 0, 'UTF-8') !== false
-                : strpos($incomingLabel, $word) !== false;
-        };
-        if ($has('سرویس') && ($has('من') || $has('خریداری') || $has('لیست'))) {
-            $datain = 'backorder';
-        } elseif (
-            $has('مشخصات') || $has('اطلاعات') || $has('پروفایل') ||
-            $has('کیف پول') || ($has('حساب') && $has('کاربر'))
-        ) {
-            $datain = 'account';
-        }
-    }
-}
 // Only remove an old inline keyboard for an actual callback query.
 if (in_array((string) $datain, ['buy', 'test', 'backorder', 'account', 'support', 'admin', 'backuser'], true) && !empty($callback_query_id) && !empty($message_id)) {
     telegram('editMessageReplyMarkup', [
@@ -224,6 +161,74 @@ if ($from_id != 0) {
     $stmt->execute();
 }
 $user = select("user", "*", "id", $from_id, "select");
+
+// Route ReplyKeyboard labels only while the user is at the main menu.
+// During admin text editing and all purchase/input steps, user text must
+// remain ordinary input and must never trigger a storefront action.
+if (empty($datain) && strtolower((string) $Chat_type) === 'private' && in_array((string) ($user['step'] ?? ''), ['home', 'none', ''], true)) {
+    $replyMenuActions = [];
+    $defaultReplyActions = [
+        'خرید اشتراک' => 'buy',
+        'سرویس تست' => 'test',
+        'سرویس های من' => 'backorder',
+        'سرویس‌های من' => 'backorder',
+        'سرویس من' => 'backorder',
+        'لیست سرویس های من' => 'backorder',
+        'لیست سرویس‌های من' => 'backorder',
+        'سرویس های خریداری شده' => 'backorder',
+        'حساب کاربری و کیف پول' => 'account',
+        'مشخصات کاربری' => 'account',
+        'مشخصات کاربر' => 'account',
+        'اطلاعات کاربری' => 'account',
+        'اطلاعات کاربر' => 'account',
+        'حساب کاربری' => 'account',
+        'پروفایل کاربری' => 'account',
+        'پروفایل' => 'account',
+        'کیف پول' => 'account',
+        'پشتیبانی' => 'support',
+        'پنل مدیریت' => 'admin',
+    ];
+    foreach ($defaultReplyActions as $label => $action) {
+        $normalized = yazidNormalizeReplyMenuLabel($label);
+        if ($normalized !== '') $replyMenuActions[$normalized] = $action;
+    }
+
+    $replyButtonKeys = [
+        'buy' => 'buy',
+        'test' => 'test',
+        'my_service' => 'backorder',
+        'wallet' => 'account',
+        'support' => 'support',
+    ];
+    foreach ($replyButtonKeys as $buttonKey => $action) {
+        $label = (string) ($text_bot_var['btn_keyboard'][$buttonKey] ?? '');
+        $normalized = yazidNormalizeReplyMenuLabel($label);
+        if ($normalized !== '') $replyMenuActions[$normalized] = $action;
+    }
+
+    $incomingLabel = yazidNormalizeReplyMenuLabel($text);
+    if ($incomingLabel !== '' && isset($replyMenuActions[$incomingLabel])) {
+        $datain = $replyMenuActions[$incomingLabel];
+    }
+    // ReplyKeyboard sends visible text only. Old keyboards may remain cached
+    // on Telegram clients after a title edit, so retain semantic fallbacks.
+    if ($incomingLabel !== '' && empty($datain)) {
+        $has = static function (string $word) use ($incomingLabel): bool {
+            return function_exists('mb_strpos')
+                ? mb_strpos($incomingLabel, $word, 0, 'UTF-8') !== false
+                : strpos($incomingLabel, $word) !== false;
+        };
+        if ($has('سرویس') && ($has('من') || $has('خریداری') || $has('لیست'))) {
+            $datain = 'backorder';
+        } elseif (
+            $has('مشخصات') || $has('اطلاعات') || $has('پروفایل') ||
+            $has('کیف پول') || ($has('حساب') && $has('کاربر'))
+        ) {
+            $datain = 'account';
+        }
+    }
+}
+
 $user['Balance'] = json_decode(file_get_contents("data/$from_id/$from_id.json"), true)['Balance'];
 $usernameinvoice = select("invoice", "username", null, null, "FETCH_COLUMN");
 $buyreport = config_get('topic', "buyreport");
