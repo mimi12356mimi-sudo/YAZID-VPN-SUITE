@@ -2916,17 +2916,21 @@ function sendMessageService($panel_info, $config, $sub_link, $username_service, 
             }
         }
 
-        // Native tunnel files are delivered as files, not pasted as text or QR data.
+        // Native WireGuard files respect the panel's config-delivery toggle.
         sendWireguardFiles($user_id, $wireguard, $username_service);
-        if (is_array($openvpn['profiles'] ?? null) && !empty($openvpn['profiles'])) {
-            foreach (['udp', 'tcp'] as $protocol) {
-                if (!empty($openvpn['profiles'][$protocol])) {
-                    sendOpenVpnFile($user_id, $openvpn, $protocol);
-                }
+    }
+
+    // OpenVPN profiles returned by VPN-UI are explicit per-customer credentials.
+    // Always deliver them when present; do not silently suppress them because
+    // a generic config toggle was left disabled in the panel record.
+    if (is_array($openvpn['profiles'] ?? null) && !empty($openvpn['profiles'])) {
+        foreach (['udp', 'tcp'] as $protocol) {
+            if (!empty($openvpn['profiles'][$protocol])) {
+                sendOpenVpnFile($user_id, $openvpn, $protocol);
             }
-        } else {
-            sendOpenVpnFile($user_id, $openvpn);
         }
+    } elseif (!empty($openvpn['content'])) {
+        sendOpenVpnFile($user_id, $openvpn);
     }
 }
 function sendOpenVpnFile($user_id, $openvpn, $protocol = null)
