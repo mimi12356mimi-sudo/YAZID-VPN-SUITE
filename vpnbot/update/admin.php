@@ -831,6 +831,127 @@ if ($text == "📞 تنظیم نام کاربری پشتیبانی") {
     sendDocument($from_id, $csvPath, "📊 گزارش فروش YAZID · " . number_format(count($rows)) . " رکورد");
     @unlink($csvPath);
     sendmessage($from_id, "✅ فایل گزارش فروش ارسال شد.", $keyboardadmin, 'HTML');
+} elseif ($datain === "agentgateway_menu" || $text === "🔐 تنظیم درگاه‌های آنلاین") {
+    $gatewayButtons = [
+        [['text' => 'زرین‌پال', 'callback_data' => 'agentgateway_zarinpal']],
+        [['text' => 'آقای پرداخت', 'callback_data' => 'agentgateway_aqayepardakht']],
+        [['text' => 'واریزا', 'callback_data' => 'agentgateway_variza']],
+        [['text' => 'آبان‌گیت‌وی', 'callback_data' => 'agentgateway_iranpay4']],
+        [['text' => 'ترنادو / CubePay', 'callback_data' => 'agentgateway_iranpay2']],
+        [['text' => 'درگاه ریالی ۱', 'callback_data' => 'agentgateway_iranpay1']],
+        [['text' => 'NOWPayments', 'callback_data' => 'agentgateway_nowpayment']],
+        [['text' => 'Plisio', 'callback_data' => 'agentgateway_plisio']],
+        [['text' => 'بازگشت', 'callback_data' => 'agentfinance_back']],
+    ];
+    sendmessage($from_id, "🔐 <b>تنظیم درگاه‌های اختصاصی نمایندگی</b>\n\nدرگاه موردنظر را انتخاب کن. کلیدها و اطلاعاتی که وارد می‌کنی فقط برای همین ربات ذخیره می‌شوند. برای غیرفعال‌کردن هر درگاه، در مرحله ورود اطلاعات کلمه <code>off</code> را بفرست.", json_encode(['inline_keyboard' => $gatewayButtons], JSON_UNESCAPED_UNICODE), 'HTML');
+    return;
+} elseif (str_starts_with((string)$datain, 'agentgateway_') && $datain !== 'agentgateway_menu') {
+    $gateway = substr((string)$datain, strlen('agentgateway_'));
+    $gatewayFields = [
+        'zarinpal' => ['merchant_zarinpal'],
+        'aqayepardakht' => ['merchant_id_aqayepardakht'],
+        'variza' => ['variza_api_token', 'variza_webhook_secret'],
+        'iranpay4' => ['apiiranpay4', 'endpointiranpay4'],
+        'iranpay2' => ['apiternado'],
+        'iranpay1' => ['marchent_floypay'],
+        'nowpayment' => ['marchent_tronseller'],
+        'plisio' => ['apinowpayment'],
+    ];
+    $gatewayLabels = [
+        'zarinpal' => 'زرین‌پال',
+        'aqayepardakht' => 'آقای پرداخت',
+        'variza' => 'واریزا',
+        'iranpay4' => 'آبان‌گیت‌وی',
+        'iranpay2' => 'ترنادو / CubePay',
+        'iranpay1' => 'درگاه ریالی ۱',
+        'nowpayment' => 'NOWPayments',
+        'plisio' => 'Plisio',
+    ];
+    if (!isset($gatewayFields[$gateway])) {
+        telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id, 'text' => 'درگاه نامعتبر است.', 'show_alert' => true]);
+        return;
+    }
+    update("user", "Processing_value_one", $gateway, "id", $from_id);
+    step("agent_gateway_config", $from_id);
+    $fieldHelp = [
+        'merchant_zarinpal' => 'مرچنت‌آیدی زرین‌پال',
+        'merchant_id_aqayepardakht' => 'پین / مرچنت آقای پرداخت',
+        'variza_api_token' => 'API Token واریزا',
+        'variza_webhook_secret' => 'Webhook Secret واریزا',
+        'apiiranpay4' => 'API Key آبان‌گیت‌وی',
+        'endpointiranpay4' => 'آدرس Endpoint آبان‌گیت‌وی (با https و بدون اسلش انتهایی)',
+        'apiternado' => 'توکن API ترنادو / CubePay',
+        'marchent_floypay' => 'API Key درگاه ریالی ۱',
+        'marchent_tronseller' => 'API Key سرویس NOWPayments',
+        'apinowpayment' => 'API Key سرویس Plisio',
+    ];
+    $lines = [];
+    foreach ($gatewayFields[$gateway] as $i => $field) $lines[] = ($i + 1) . '. ' . $fieldHelp[$field];
+    $prompt = "🔐 تنظیم <b>" . $gatewayLabels[$gateway] . "</b>\n\nاطلاعات را دقیقاً به همین ترتیب، هرکدام در یک خط بفرست:\n" . implode("\n", $lines) . "\n\nبرای غیرفعال‌کردن این درگاه فقط <code>off</code> بفرست.";
+    sendmessage($from_id, $prompt, $backadmin, 'HTML');
+    return;
+} elseif (($user['step'] ?? '') === 'agent_gateway_config') {
+    $gateway = (string)($user['Processing_value_one'] ?? '');
+    $gatewayFields = [
+        'zarinpal' => ['merchant_zarinpal', 'zarinpalstatus', 'onzarinpal', 'offzarinpal'],
+        'aqayepardakht' => ['merchant_id_aqayepardakht', 'statusaqayepardakht', 'onaqayepardakht', 'offaqayepardakht'],
+        'variza' => [['variza_api_token', 'variza_webhook_secret'], 'variza_status', 'onvariza', 'offvariza'],
+        'iranpay4' => [['apiiranpay4', 'endpointiranpay4'], 'statusiranpay4', 'oniranpay4', 'offiranpay4'],
+        'iranpay2' => ['apiternado', 'statustarnado', 'onternado', 'offternado'],
+        'iranpay1' => ['marchent_floypay', 'statusSwapWallet', 'onSwapinoBot', 'offnSolutions'],
+        'nowpayment' => ['marchent_tronseller', 'statusnowpayment', '1', '0'],
+        'plisio' => ['apinowpayment', 'nowpaymentstatus', 'onnowpayment', 'offnowpayment'],
+    ];
+    if (!isset($gatewayFields[$gateway])) {
+        step("home", $from_id);
+        sendmessage($from_id, "❌ مرحله تنظیم درگاه منقضی شده است.", $keyboardadmin, 'HTML');
+        return;
+    }
+    $spec = $gatewayFields[$gateway];
+    $fields = is_array($spec[0]) ? $spec[0] : [$spec[0]];
+    $agentPayment = is_array($setting['agent_payment'] ?? null) ? $setting['agent_payment'] : [];
+    if (strtolower(trim((string)$text)) === 'off') {
+        foreach ($fields as $field) $agentPayment[$field] = '';
+        $agentPayment[$spec[1]] = $spec[3];
+        $setting['agent_payment'] = $agentPayment;
+        $setting['agent_payment_configured'] = true;
+        update("botsaz", "setting", json_encode($setting, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), "bot_token", $ApiToken);
+        step("home", $from_id);
+        sendmessage($from_id, "✅ درگاه برای همین نمایندگی غیرفعال شد.", $keyboardadmin, 'HTML');
+        return;
+    }
+    $values = preg_split('/\R/u', trim((string)$text));
+    if (count($values) !== count($fields)) {
+        sendmessage($from_id, "❌ تعداد خطوط صحیح نیست. اطلاعات را دقیقاً در " . count($fields) . " خط بفرست یا <code>off</code> را ارسال کن.", $backadmin, 'HTML');
+        return;
+    }
+    foreach ($fields as $i => $field) {
+        $value = trim((string)$values[$i]);
+        if ($value === '' || mb_strlen($value) > 500) {
+            sendmessage($from_id, "❌ مقدار یکی از فیلدها خالی یا بیش از حد طولانی است.", $backadmin, 'HTML');
+            return;
+        }
+        if ($field === 'endpointiranpay4') {
+            $parts = parse_url($value);
+            if (!is_array($parts) || ($parts['scheme'] ?? '') !== 'https' || empty($parts['host']) || isset($parts['user']) || isset($parts['pass'])) {
+                sendmessage($from_id, "❌ Endpoint باید یک آدرس HTTPS معتبر باشد.", $backadmin, 'HTML');
+                return;
+            }
+            $value = rtrim($value, '/');
+        }
+        $agentPayment[$field] = $value;
+    }
+    $agentPayment[$spec[1]] = $spec[2];
+    $setting['agent_payment'] = $agentPayment;
+    $setting['agent_payment_configured'] = true;
+    update("botsaz", "setting", json_encode($setting, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), "bot_token", $ApiToken);
+    step("home", $from_id);
+    sendmessage($from_id, "✅ اطلاعات درگاه با موفقیت برای همین نمایندگی ذخیره و فعال شد.\n\nقبل از دریافت پرداخت واقعی، آدرس Callback/Webhook پنل درگاه را با آدرس سایت اصلی YAZID بررسی کن.", $keyboardadmin, 'HTML');
+    return;
+} elseif ($datain === 'agentfinance_back') {
+    step("home", $from_id);
+    sendmessage($from_id, "به پنل مدیریت برگشتی.", $keyboardadmin, 'HTML');
+    return;
 } elseif ($text === "💰 امور مالی") {
     $financeMethods = [
         ['name' => 'کارت‌به‌کارت اختصاصی نمایندگی', 'enabled' => trim((string)($setting['agent_card_number'] ?? '')) !== '' && trim((string)($setting['agent_card_holder'] ?? '')) !== ''],
@@ -843,14 +964,19 @@ if ($text == "📞 تنظیم نام کاربری پشتیبانی") {
         ['name' => 'NOWPayments', 'enabled' => (string)getPaySettingValue('statusnowpayment', '0') === '1'],
         ['name' => 'Plisio', 'enabled' => getPaySettingValue('nowpaymentstatus', 'offnowpayment') === 'onnowpayment'],
     ];
-    $financeLines = ["💰 <b>مرکز امور مالی ربات نمایندگی</b>", "", "روش‌های پرداخت آنلاین از تنظیمات درگاه ربات اصلی به ارث می‌رسند؛ اطلاعات کارت‌به‌کارت مستقل و مخصوص همین نمایندگی است.", ""];
+    $financeLines = ["💰 <b>مرکز امور مالی ربات نمایندگی</b>", "", "کلیدهای درگاه‌ها و کارت‌به‌کارت هرکدام مستقل و مخصوص همین نمایندگی ذخیره می‌شوند. از دکمه تنظیم درگاه‌های آنلاین برای واردکردن کلیدها استفاده کن.", ""];
     foreach ($financeMethods as $method) {
         $financeLines[] = ($method['enabled'] ? "🟢 " : "⚪ ") . $method['name'] . " — " . ($method['enabled'] ? "فعال" : "غیرفعال");
     }
     $financeLines[] = "";
     $financeLines[] = "گروه گزارش پرداخت: " . (trim((string)($setting['agent_report_group'] ?? '')) !== '' ? "تنظیم شده" : "تنظیم نشده");
     $financeLines[] = "برای ثبت شماره کارت و نام صاحب کارت از دکمه «💳 تنظیم اطلاعات کارت» استفاده کن.";
-    sendmessage($from_id, implode("\n", $financeLines), $keyboardadmin, 'HTML');
+    $financeLines[] = "وضعیت تنظیمات مستقل درگاه‌ها: " . (!empty($setting['agent_payment_configured']) ? "فعال" : "هنوز پیکربندی نشده");
+    $financeMarkup = json_encode(['inline_keyboard' => [
+        [['text' => '🔐 تنظیم درگاه‌های آنلاین', 'callback_data' => 'agentgateway_menu']],
+        [['text' => '💳 تنظیم اطلاعات کارت', 'callback_data' => 'agentfinance_back']]
+    ]], JSON_UNESCAPED_UNICODE);
+    sendmessage($from_id, implode("\n", $financeLines), $financeMarkup, 'HTML');
     step("home", $from_id);
     return;
 } elseif ($text == "💰 تنظیمات فروشگاه") {
