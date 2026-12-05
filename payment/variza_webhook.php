@@ -66,7 +66,7 @@ if (!$payment) {
     // Fallback: some installs may have slug in id_invoice; try there too.
     $payment = select("payment_report", "*", "id_invoice", $slug, "select");
 }
-if (!$payment) {
+if (!$payment || ($payment['Payment_Method'] ?? '') !== 'variza') {
     error_log("variza webhook: unknown slug {$slug}");
     variza_webhook_respond(404, 'order not found');
 }
