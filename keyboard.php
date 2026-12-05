@@ -1246,25 +1246,16 @@ $keyboardtypepanel = json_encode([
 
 $panelechekc = count(array_filter($allPanelRows, fn($panel) => $panel['MethodUsername'] == "agentCustomTextSequential"));
 $keyboardagent = [
-    'inline_keyboard' => [
-        [
-            ['text' => 'خرید عمده سرویس', 'callback_data' => 'kharidanbuh', 'style' => 'primary'],
-        ],
-        [
-            ['text' => 'آمار و عملکرد فروش', 'callback_data' => 'agentstats', 'style' => 'primary'],
-            ['text' => 'سوابق فروش', 'callback_data' => 'agentsales', 'style' => 'primary'],
-        ],
-        [
-            ['text' => 'تنظیم نام کاربری', 'callback_data' => 'selectname', 'style' => 'primary'],
-            ['text' => 'کیف پول و موجودی', 'callback_data' => 'account', 'style' => 'primary'],
-        ],
-        [
-            ['text' => 'ارتباط با پشتیبانی', 'callback_data' => 'support', 'style' => 'primary'],
-        ],
-        [
-            ['text' => 'بازگشت به منوی اصلی', 'callback_data' => 'backuser', 'style' => 'primary'],
-        ],
+    // Persistent reply keyboard: reseller actions are handled by their visible text.
+    'keyboard' => [
+        [['text' => $textbotlang['keyboard']['bulkPurchase'] ?? 'خرید عمده سرویس']],
+        [['text' => 'آمار و عملکرد فروش'], ['text' => 'سوابق فروش']],
+        [['text' => $textbotlang['users']['agent']['customnameusername'] ?? 'تنظیم نام کاربری'], ['text' => $textbotlang['textbot']['accountWallet'] ?? 'حساب کاربری و کیف پول']],
+        [['text' => $textbotlang['textbot']['support'] ?? 'پشتیبانی']],
     ],
+    'resize_keyboard' => true,
+    'one_time_keyboard' => false,
+    'is_persistent' => true
 ];
 if ($panelechekc === 0) {
     unset($keyboardagent['inline_keyboard'][2][0]);
