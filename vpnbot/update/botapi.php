@@ -384,6 +384,15 @@ function sendvideo($chat_id,$videoid,$caption){
         'caption'=> $caption,
     ]);
 }
+function Editmessagecaption($chat_id, $message_id, $caption, $keyboard = null, $parse_mode = 'HTML'){
+    return telegram('editMessageCaption', [
+        'chat_id' => $chat_id,
+        'message_id' => $message_id,
+        'caption' => $caption,
+        'reply_markup' => $keyboard,
+        'parse_mode' => $parse_mode,
+    ]);
+}
 function Editmessagetext($chat_id, $message_id, $text, $keyboard,$parse_mode = 'HTML'){
     return telegram('editmessagetext', [
         'chat_id' => $chat_id,
@@ -436,6 +445,7 @@ $text = $update["message"]["text"] ?? '';
 $text = yazidConvertPremiumEmojiEntities((string) $text, $update['message']['entities'] ?? []);
 $text = convertPersianNumbersToEnglish($text);
 $text_inline = $update["callback_query"]["message"]['text'] ?? '';
+$caption_inline = $update["callback_query"]["message"]['caption'] ?? '';
 $message_id = $update["message"]["message_id"] ?? $update["callback_query"]["message"]["message_id"] ?? 0;
 $photo = $update["message"]["photo"] ?? 0;
 $document = $update["message"]["document"] ?? 0;
