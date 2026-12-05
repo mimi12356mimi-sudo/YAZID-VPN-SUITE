@@ -1,4 +1,4 @@
-# YAZID VPN customization status
+# YAZID customization status
 
 This document tracks the YAZID-specific work separately from the upstream Mirza feature set. The upstream copyright and AGPL-3.0-or-later license notices must remain intact.
 
