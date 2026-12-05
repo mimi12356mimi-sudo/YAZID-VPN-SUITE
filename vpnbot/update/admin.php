@@ -957,12 +957,66 @@ if ($text == "📞 تنظیم نام کاربری پشتیبانی") {
         }
         $agentPayment[$field] = $value;
     }
-    $agentPayment[$spec[1]] = $spec[2];
+    $setting['agent_payment'] = $agentPayment;
+    update("botsaz", "setting", json_encode($setting, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), "bot_token", $ApiToken);
+    step("agent_gateway_limits", $from_id);
+    $limitHelp = "حالا تنظیمات مالی همین درگاه را در سه خط بفرست:\n1. حداقل مبلغ شارژ به تومان (۰ = بدون محدودیت)\n2. حداکثر مبلغ شارژ به تومان (۰ = بدون محدودیت)\n3. درصد کش‌بک (از ۰ تا ۱۰۰)";
+    if ($gateway === 'iranpay2') $limitHelp .= "\n4. کارمزد CubePay؛ عدد کمتر یا مساوی ۱۰۰ یعنی درصد، بیشتر از ۱۰۰ یعنی مبلغ ثابت تومان؛ ۰ یعنی غیرفعال";
+    $limitHelp .= "\n\nنمونه بدون محدودیت و بدون کش‌بک: <code>0\n0\n0</code>";
+    if ($gateway === 'iranpay2') $limitHelp .= "\nنمونه با کارمزد ۲ درصد: <code>0\n0\n0\n2</code>";
+    sendmessage($from_id, "✅ کلیدهای درگاه ذخیره شدند.\n\n" . $limitHelp, $backadmin, 'HTML');
+    return;
+} elseif (($user['step'] ?? '') === 'agent_gateway_limits') {
+    $gateway = (string)($user['Processing_value_one'] ?? '');
+    $gatewayLimits = [
+        'zarinpal' => ['minbalancezarinpal', 'maxbalancezarinpal', 'chashbackzarinpal', 'zarinpalstatus', 'onzarinpal'],
+        'aqayepardakht' => ['minbalanceaqayepardakht', 'maxbalanceaqayepardakht', 'chashbackaqaypardokht', 'statusaqayepardakht', 'onaqayepardakht'],
+        'variza' => ['minbalancevariza', 'maxbalancevariza', 'chashbackvariza', 'variza_status', 'onvariza'],
+        'iranpay4' => ['minbalanceiranpay4', 'maxbalanceiranpay4', 'chashbackiranpay4', 'statusiranpay4', 'oniranpay4'],
+        'iranpay2' => ['minbalanceiranpay2', 'maxbalanceiranpay2', 'chashbackiranpay2', 'statustarnado', 'onternado'],
+        'iranpay1' => ['minbalanceiranpay1', 'maxbalanceiranpay1', 'chashbackiranpay1', 'statusSwapWallet', 'onSwapinoBot'],
+        'nowpayment' => ['minbalancenowpayment', 'maxbalancenowpayment', 'cashbacknowpayment', 'statusnowpayment', '1'],
+        'plisio' => ['minbalanceplisio', 'maxbalanceplisio', 'chashbackplisio', 'nowpaymentstatus', 'onnowpayment'],
+    ];
+    if (!isset($gatewayLimits[$gateway])) {
+        step("home", $from_id);
+        sendmessage($from_id, "❌ مرحله تنظیم مالی منقضی شده است.", $keyboardadmin, 'HTML');
+        return;
+    }
+    $values = preg_split('/\R/u', trim((string)$text));
+    $requiredCount = $gateway === 'iranpay2' ? 4 : 3;
+    if (count($values) !== $requiredCount) {
+        sendmessage($from_id, "❌ دقیقاً " . $requiredCount . " خط عددی ارسال کن.", $backadmin, 'HTML');
+        return;
+    }
+    $numbers = [];
+    foreach ($values as $value) {
+        $value = trim((string)$value);
+        if (!preg_match('/^\d{1,12}$/', $value)) {
+            sendmessage($from_id, "❌ همه مقادیر باید عدد صحیح و غیرمنفی باشند.", $backadmin, 'HTML');
+            return;
+        }
+        $numbers[] = (int)$value;
+    }
+    if ($numbers[2] > 100 || ($numbers[1] > 0 && $numbers[0] > $numbers[1])) {
+        sendmessage($from_id, "❌ حداقل/حداکثر یا درصد کش‌بک معتبر نیست.", $backadmin, 'HTML');
+        return;
+    }
+    $spec = $gatewayLimits[$gateway];
+    $agentPayment = is_array($setting['agent_payment'] ?? null) ? $setting['agent_payment'] : [];
+    $agentPayment[$spec[0]] = (string)$numbers[0];
+    $agentPayment[$spec[1]] = (string)$numbers[1];
+    $agentPayment[$spec[2]] = (string)$numbers[2];
+    if ($gateway === 'iranpay2') {
+        $agentPayment['feeternado'] = (string)$numbers[3];
+        $agentPayment['feestatusternado'] = $numbers[3] > 0 ? 'onfeeternado' : 'offfeeternado';
+    }
+    $agentPayment[$spec[3]] = $spec[4];
     $setting['agent_payment'] = $agentPayment;
     $setting['agent_payment_configured'] = true;
     update("botsaz", "setting", json_encode($setting, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), "bot_token", $ApiToken);
     step("home", $from_id);
-    sendmessage($from_id, "✅ اطلاعات درگاه با موفقیت برای همین نمایندگی ذخیره و فعال شد.\n\nقبل از دریافت پرداخت واقعی، آدرس Callback/Webhook پنل درگاه را با آدرس سایت اصلی YAZID بررسی کن.", $keyboardadmin, 'HTML');
+    sendmessage($from_id, "✅ درگاه و تنظیمات مالی آن برای همین نمایندگی ذخیره و فعال شد.\n\nقبل از دریافت پرداخت واقعی، Callback/Webhook درگاه را بررسی کن.", $keyboardadmin, 'HTML');
     return;
 } elseif ($datain === 'agentfinance_back') {
     step("home", $from_id);
