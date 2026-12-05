@@ -1712,9 +1712,6 @@ $output
         }
     }
     if (($marzban['type'] ?? '') === 'vpn_ui') {
-        if ($output !== '') {
-            $textinfo .= "\n\n🔗 لینک اشتراک:\n<code>" . htmlspecialchars($output, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</code>";
-        }
         $textinfo .= "\n\n📎 فایل‌های اتصال OpenVPN پس از این پیام ارسال می‌شوند.";
     }
     Editmessagetext($from_id, $message_id, $textinfo, $keyboardsetting);
