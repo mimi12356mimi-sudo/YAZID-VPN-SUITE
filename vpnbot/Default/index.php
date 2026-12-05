@@ -23,10 +23,7 @@ $text_bot_var = json_decode(file_get_contents(__DIR__ . '/text.json'), true);
 if (!checktelegramip())
     die("Unauthorized access");
 
-// Route the reseller storefront ReplyKeyboard labels through the existing
-// callback-based purchase/account handlers.
-if (empty($datain) && strtolower((string) $Chat_type) === 'private') {
-    // ReplyKeyboard sends message text (not callback_data). Normalize both the
+// ReplyKeyboard sends message text (not callback_data). Normalize both the
 // configured label and the incoming message so premium/custom emoji, ordinary
 // emoji, punctuation, spacing and Persian half-spaces never affect routing.
 if (!function_exists('yazidNormalizeReplyMenuLabel')) {
