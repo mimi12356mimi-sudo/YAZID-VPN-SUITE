@@ -60,7 +60,7 @@ _step_eta() {
         "Configuring firewall"*)             echo 15 ;;
         "Restarting Apache"*)                echo 5  ;;
         "Setting PHP as the active"*|"Setting PHP "*) echo 6  ;;
-        "Downloading YAZID VPN"*)                echo 20 ;;
+        "Downloading YAZID"*)                echo 20 ;;
         "Extracting source files"*)          echo 5  ;;
         "Configuring MySQL root access"*)    echo 10 ;;
         "Opening firewall ports"*)           echo 4  ;;
@@ -259,7 +259,7 @@ _cols() {
 # Banner: rules + left-aligned title (no full box)
 banner() {
     echo
-    _lr " ${C_OK}▌${CR} ${C_TITLE}YAZID VPN${CR}  ${1:-${C_DIM}VPN subscription bot${CR}}" "${2:-} "
+    _lr " ${C_OK}▌${CR} ${C_TITLE}YAZID${CR}  ${1:-${C_DIM}VPN subscription bot${CR}}" "${2:-} "
     _drule
 }
 # Menu item row: [n] label  (left-aligned, no right border)
@@ -1311,7 +1311,7 @@ function show_logo() {
     fi
     if [ -n "$inst" ] && [ -n "$latest" ] && [ "$inst" != "$latest" ] && [ "$(printf '%s\n%s\n' "$inst" "$latest" | sort -V | tail -1)" = "$latest" ]; then
         DASH_UPDATE=1
-        al_text+=("${C_KEY}●${CR} ${C_TITLE}YAZID VPN ${latest} is available.${CR} ${C_DIM}You have ${inst}.${CR}"); al_key+=("${C_KEY}[2] update${CR}")
+        al_text+=("${C_KEY}●${CR} ${C_TITLE}YAZID ${latest} is available.${CR} ${C_DIM}You have ${inst}.${CR}"); al_key+=("${C_KEY}[2] update${CR}")
     fi
     if [ -n "$ssl_days" ] && [ "$ssl_days" -le 14 ]; then
         DASH_SSL=1
@@ -1326,7 +1326,7 @@ function show_logo() {
         al_text+=("${C_KEY}●${CR} ${C_TITLE}No SSL certificate found for ${domain}.${CR}"); al_key+=("${C_KEY}[5] renew${CR}")
     fi
     if [ "$installed" = 0 ]; then
-        al_text+=("${C_KEY}●${CR} ${C_TITLE}YAZID VPN is not installed on this server.${CR}"); al_key+=("${C_KEY}[1] install${CR}")
+        al_text+=("${C_KEY}●${CR} ${C_TITLE}YAZID is not installed on this server.${CR}"); al_key+=("${C_KEY}[1] install${CR}")
     fi
     if [ "${#al_text[@]}" -eq 0 ]; then
         al_text+=("${C_OK}● All good. Nothing needs attention.${CR}"); al_key+=("")
@@ -1351,7 +1351,7 @@ function show_logo() {
     clear
     echo
     if [ "$UI_W" -ge 80 ]; then
-        _lr " ${C_OK}▌${CR} ${C_TITLE}YAZID VPN${CR}  ${C_DIM}VPN subscription bot${CR}" "${inst:+${C_DIM}installed${CR} ${C_OK}${inst}${CR}  }${C_DIM}latest${CR} ${C_KEY}${latest:-unknown}${CR} "
+        _lr " ${C_OK}▌${CR} ${C_TITLE}YAZID${CR}  ${C_DIM}VPN subscription bot${CR}" "${inst:+${C_DIM}installed${CR} ${C_OK}${inst}${CR}  }${C_DIM}latest${CR} ${C_KEY}${latest:-unknown}${CR} "
         _lr "   ${C_DIM}${domain:+https://$domain}${CR}" "${C_DIM}${os} · ${ip}${CR} "
         _drule
         for i in "${!al_text[@]}"; do
@@ -1368,7 +1368,7 @@ function show_logo() {
         _cols 41 " ${C_DIM}RAM   ${CR} $(_bar "$mem_p" 14) ${mem_p}% ${C_DIM}${mem_txt}${CR}" 39 "${C_DIM}Disk  ${CR} $(_bar "$disk_p" 14) ${disk_p}% ${C_DIM}${disk_u}/${disk_t}G${CR}"
         _cols 41 " ${C_DIM}Load  ${CR} ${load} ${C_DIM}· ${cores} cores${CR}" 39 "${C_DIM}Up    ${CR} ${up}"
     else
-        printf " ${C_OK}▌${CR} ${C_TITLE}YAZID VPN${CR}  ${C_OK}%s${CR}\n" "${inst:-not installed}"
+        printf " ${C_OK}▌${CR} ${C_TITLE}YAZID${CR}  ${C_OK}%s${CR}\n" "${inst:-not installed}"
         _drule
         for i in "${!al_text[@]}"; do
             [ "$i" -ge 3 ] && break
@@ -1410,7 +1410,7 @@ function renew_ssl() {
     _kv "Domain" "${C_KEY}${domain}${CR}"
 
     if ! command -v certbot >/dev/null 2>&1; then
-        echo -e " ${C_BAD}●${CR} ${C_BAD}certbot is not installed. Install YAZID VPN first.${CR}"
+        echo -e " ${C_BAD}●${CR} ${C_BAD}certbot is not installed. Install YAZID first.${CR}"
         sleep 1; show_menu; return 1
     fi
 
@@ -1461,7 +1461,7 @@ function backup_bot() {
 
     CONFIG_PATH="/var/www/html/mirzaprobotconfig/config.php"
     if [ ! -f "$CONFIG_PATH" ]; then
-        printf " ${C_BAD}●${CR} ${C_BAD}YAZID VPN is not installed. config.php not found.${CR}\n"
+        printf " ${C_BAD}●${CR} ${C_BAD}YAZID is not installed. config.php not found.${CR}\n"
         echo ""
         printf " ${C_PROMPT}❯${CR} Press Enter to return to the menu... "
         read -r _
@@ -1514,7 +1514,7 @@ function backup_bot() {
         send_result=$(curl -s -o /dev/null -w "%{http_code}" \
             -F "chat_id=${admin_id}" \
             -F "document=@${backup_file}" \
-            -F "caption=📦 YAZID VPN DB Backup (${backup_date})" \
+            -F "caption=📦 YAZID DB Backup (${backup_date})" \
             "https://api.telegram.org/bot${bot_token}/sendDocument" 2>/dev/null)
         if [ "$send_result" = "200" ]; then
             _kv "Telegram" "$(_dot ok) ${C_OK}Backup sent to admin chat (${admin_id})${CR}"
@@ -1542,7 +1542,7 @@ function import_bot() {
 
     CONFIG_PATH="/var/www/html/mirzaprobotconfig/config.php"
     if [ ! -f "$CONFIG_PATH" ]; then
-        printf " ${C_BAD}●${CR} ${C_BAD}YAZID VPN is not installed. config.php not found.${CR}\n"
+        printf " ${C_BAD}●${CR} ${C_BAD}YAZID is not installed. config.php not found.${CR}\n"
         echo ""
         printf " ${C_PROMPT}❯${CR} Press Enter to return to the menu... "
         read -r _
@@ -1705,9 +1705,9 @@ function show_help_screen() {
     banner
 
     _sec "Commands"
-    _kv "install" "${C_DIM}Install YAZID VPN${CR}"
-    _kv "update" "${C_DIM}Update YAZID VPN (choose channel / version)${CR}"
-    _kv "remove" "${C_DIM}Remove YAZID VPN and its services${CR}"
+    _kv "install" "${C_DIM}Install YAZID${CR}"
+    _kv "update" "${C_DIM}Update YAZID (choose channel / version)${CR}"
+    _kv "remove" "${C_DIM}Remove YAZID and its services${CR}"
     _kv "migrate" "${C_DIM}Migrate Free -> Pro${CR}"
     _kv "renew" "${C_DIM}Renew the bot domain SSL certificate${CR}"
     _kv "backup" "${C_DIM}Backup database & send to Telegram${CR}"
@@ -2202,7 +2202,7 @@ function install_bot() {
         clear
         banner
         _sec "Install blocked"
-        printf " ${C_BAD}●${CR} ${C_BAD}YAZID VPN is already installed on this server.${CR}\n"
+        printf " ${C_BAD}●${CR} ${C_BAD}YAZID is already installed on this server.${CR}\n"
         printf " ${C_DIM}Path:${CR} %s\n" "$BOT_DIR_DEFAULT"
         echo ""
         printf " ${C_DIM}To upgrade, use option ${CR}${C_KEY}2 (Update)${CR}${C_DIM}.${CR}\n"
@@ -2437,7 +2437,7 @@ function install_bot() {
 
         TEMP_DIR="/tmp/mirzaprobot"
         rm -rf "$TEMP_DIR"; mkdir -p "$TEMP_DIR"
-        run_step "Downloading YAZID VPN (${SRC_LABEL_RESUME})" "wget -O '$TEMP_DIR/bot.zip' '$ZIP_URL'" \
+        run_step "Downloading YAZID (${SRC_LABEL_RESUME})" "wget -O '$TEMP_DIR/bot.zip' '$ZIP_URL'" \
             || { show_step_error; install_pause "Downloading bot files"; }
         run_step "Extracting source files" "unzip -o '$TEMP_DIR/bot.zip' -d '$TEMP_DIR'" \
             || { show_step_error; install_pause "Extracting bot files"; }
@@ -2853,7 +2853,7 @@ PY
             install_pause "Verifying Telegram webhook delivery"
         }
 
-        MESSAGE="✅ YAZID VPN bot is installed! Send /start to begin."
+        MESSAGE="✅ YAZID bot is installed! Send /start to begin."
         curl -fsS --connect-timeout 8 --max-time 15 -X POST \
             "https://api.telegram.org/bot${YOUR_BOT_TOKEN}/sendMessage" \
             -d chat_id="${YOUR_CHAT_ID}" --data-urlencode "text=$MESSAGE" >/dev/null \
@@ -2868,7 +2868,7 @@ PY
     banner "${C_OK}Installed${CR}" "${C_DIM}took $(_fmt_secs $(( $(date +%s) - INSTALL_STARTED )))${CR}"
     _phase_line COMPLETE
     _rule
-    printf " ${C_OK}✔${CR} ${C_TITLE}YAZID VPN %s is running. Send /start to %s to open the admin panel.${CR}\n" \
+    printf " ${C_OK}✔${CR} ${C_TITLE}YAZID %s is running. Send /start to %s to open the admin panel.${CR}\n" \
         "$(get_installed_version)" "$([ -n "$YOUR_BOTNAME" ] && echo "@${YOUR_BOTNAME#@}" || echo "your bot")"
     _sec "Open"
     [ -n "$YOUR_BOTNAME" ] && _kv "Bot" "https://t.me/${YOUR_BOTNAME#@}"
@@ -2898,7 +2898,7 @@ function update_bot() {
     BOT_DIR="/var/www/html/mirzaprobotconfig"
     if [ ! -d "$BOT_DIR" ]; then
         _sec "Update"
-        printf " ${C_BAD}●${CR} ${C_BAD}YAZID VPN is not installed. Install it first.${CR}\n"
+        printf " ${C_BAD}●${CR} ${C_BAD}YAZID is not installed. Install it first.${CR}\n"
         sleep 2
         show_menu
         return 1
@@ -2921,14 +2921,14 @@ function update_bot() {
 
     echo ""
     echo -e " ${C_DIM}Update target:${CR} ${C_KEY}${TARGET_LABEL}${CR}"
-    _sec "Updating YAZID VPN"
+    _sec "Updating YAZID"
     run_step "Updating system packages" "apt update --allow-releaseinfo-change && apt upgrade -y" \
         || { show_step_error; echo -e "\e[91mError updating the server. Exiting...\033[0m"; exit 1; }
     run_step "Ensuring cron is installed and running" "ensure_cron" \
         || { show_step_error; echo -e "\e[91mError: Failed to install or start cron.\033[0m"; exit 1; }
     echo -e "\e[92mServer packages updated successfully...\033[0m\n"
     if ! upgrade_php_if_needed; then
-        echo -e "\e[91mError: this YAZID VPN version requires PHP ${PHP_MIN_VERSION}+. The update was aborted and your bot files were left untouched.\033[0m"
+        echo -e "\e[91mError: this YAZID version requires PHP ${PHP_MIN_VERSION}+. The update was aborted and your bot files were left untouched.\033[0m"
         sleep 2; show_menu; return 1
     fi
     TEMP_DIR="/tmp/mirzaprobot_update"
@@ -3136,7 +3136,7 @@ EOF
             || echo -e "\e[93mWarning: vpnbot webhook update failed.\033[0m"
     fi
     rm -rf "$TEMP_DIR"
-    echo -e "\n\e[92mYAZID VPN bot updated successfully!\033[0m"
+    echo -e "\n\e[92mYAZID bot updated successfully!\033[0m"
     if [ -f "/root/install.sh" ]; then
         sudo chmod +x /root/install.sh
         sudo ln -sf /root/install.sh /usr/local/bin/yazid
@@ -3147,23 +3147,23 @@ EOF
     fi
 }
 function remove_bot() {
-    echo -e "\e[33mStarting YAZID VPN removal process...\033[0m"
+    echo -e "\e[33mStarting YAZID removal process...\033[0m"
     set_db_vars
     LOG_FILE="/var/log/remove_bot.log"
     echo "Log file: $LOG_FILE" > "$LOG_FILE"
     BOT_DIR="/var/www/html/mirzaprobotconfig"
     if [ ! -d "$BOT_DIR" ]; then
-        echo -e "\e[31m[ERROR]\033[0m YAZID VPN is not installed (/var/www/html/mirzaprobotconfig not found)." | tee -a "$LOG_FILE"
+        echo -e "\e[31m[ERROR]\033[0m YAZID is not installed (/var/www/html/mirzaprobotconfig not found)." | tee -a "$LOG_FILE"
         echo -e "\e[33mNothing to remove. Exiting...\033[0m" | tee -a "$LOG_FILE"
         sleep 2
         exit 1
     fi
-    read -p "Are you sure you want to remove YAZID VPN and its dependencies? (y/n): " choice
+    read -p "Are you sure you want to remove YAZID and its dependencies? (y/n): " choice
     if [[ ! "$choice" =~ ^[Yy]$ ]]; then
         echo "Aborting..." | tee -a "$LOG_FILE"
         exit 0
     fi
-    echo "Removing YAZID VPN..." | tee -a "$LOG_FILE"
+    echo "Removing YAZID..." | tee -a "$LOG_FILE"
     if command -v crontab >/dev/null 2>&1 || [ -x /usr/bin/crontab ]; then
         local _cb
         _cb="$(command -v crontab || echo /usr/bin/crontab)"
@@ -3171,7 +3171,7 @@ function remove_bot() {
             "$_cb" -u www-data -l 2>/dev/null | grep -v '/cronbot/' | "$_cb" -u www-data - 2>/dev/null || true
         fi
         "$_cb" -l 2>/dev/null | grep -v '/cronbot/' | "$_cb" - 2>/dev/null || true
-        echo -e "\e[92mRemoved YAZID VPN cron jobs.\033[0m" | tee -a "$LOG_FILE"
+        echo -e "\e[92mRemoved YAZID cron jobs.\033[0m" | tee -a "$LOG_FILE"
     fi
     CONFIG_PATH="/var/www/html/mirzaprobotconfig/config.php"
     if [ -f "$CONFIG_PATH" ]; then
@@ -3239,9 +3239,9 @@ function remove_bot() {
     sudo ufw delete allow 80/tcp 2>/dev/null
     sudo ufw delete allow 443/tcp 2>/dev/null
     sudo ufw reload 2>/dev/null
-    # Clear legacy installer state so a fresh YAZID VPN install is allowed afterwards
+    # Clear legacy installer state so a fresh YAZID install is allowed afterwards
     sudo rm -rf /root/confmirza
-    echo -e "\e[92mYAZID VPN, MySQL, and its dependencies have been completely removed.\033[0m" | tee -a "$LOG_FILE"
+    echo -e "\e[92mYAZID, MySQL, and its dependencies have been completely removed.\033[0m" | tee -a "$LOG_FILE"
 }
 
 function migrate_to_pro() {
@@ -3280,7 +3280,7 @@ function migrate_to_pro() {
     BACKUP_FILE="/root/mirzabot_backup.sql"
     if [ ! -f "$BACKUP_FILE" ]; then
         echo -e "\033[31m[ERROR] Backup file not found at $BACKUP_FILE\033[0m"
-        echo -e "\033[33mPlease run the 'yazid' command (YAZID VPN installer) and use option 4 to create a backup.\033[0m"
+        echo -e "\033[33mPlease run the 'yazid' command (YAZID installer) and use option 4 to create a backup.\033[0m"
         exit 1
     else
         echo -e "\033[32mBackup file found.\033[0m"
@@ -3376,8 +3376,8 @@ function migrate_to_pro() {
     ZIP_URL="https://github.com/mimi12356mimi-sudo/YAZID-VPN-SUITE/archive/refs/heads/main.zip"
     TEMP_DIR="/tmp/mirzabot_mig"
     mkdir -p "$TEMP_DIR"
-    run_step "Downloading YAZID VPN source" "wget -q -O '$TEMP_DIR/bot.zip' '$ZIP_URL'" \
-        || { show_step_error; echo -e "\033[31mError: Failed to download YAZID VPN source.\033[0m"; exit 1; }
+    run_step "Downloading YAZID source" "wget -q -O '$TEMP_DIR/bot.zip' '$ZIP_URL'" \
+        || { show_step_error; echo -e "\033[31mError: Failed to download YAZID source.\033[0m"; exit 1; }
     run_step "Extracting source files" "unzip -o -q '$TEMP_DIR/bot.zip' -d '$TEMP_DIR'" \
         || { show_step_error; echo -e "\033[31mError: Failed to extract source files.\033[0m"; exit 1; }
     EXTRACTED_DIR=$(find "$TEMP_DIR" -mindepth 1 -maxdepth 1 -type d | head -1)
@@ -3473,7 +3473,7 @@ EOF
     echo -e "\033[36mNew User:\033[0m     $NEW_DB_USER"
     echo -e "\033[36mNew Pass:\033[0m     $NEW_DB_PASS"
     echo -e "\033[36mBot Domain:\033[0m   https://$DOMAIN_NAME"
-    echo -e "\033[33mUse command 'yazid' to manage YAZID VPN from now on.\033[0m"
+    echo -e "\033[33mUse command 'yazid' to manage YAZID from now on.\033[0m"
     echo ""
 }
 
@@ -3485,15 +3485,15 @@ ARG_DBUSER=""   ARG_DBPASS=""  ARG_VERSION=""  ARG_CHANNEL=""
 print_usage() {
     cat <<USAGE
 
-  YAZID VPN - management script
+  YAZID - management script
 
   Usage:
     yazid [command] [options]
 
   Commands:
-    install            Install YAZID VPN
-    update             Update YAZID VPN
-    remove             Remove YAZID VPN
+    install            Install YAZID
+    update             Update YAZID
+    remove             Remove YAZID
     migrate            Migrate Free -> Pro
     renew              Renew the bot domain SSL certificate
     backup             Backup database & send to Telegram
