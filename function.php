@@ -1777,24 +1777,6 @@ function DirectPayment($order_id, $image = 'images.jpg')
         } else {
             sendmessage($Payment_report['id_user'], $successNotice, null, 'HTML');
         }
-        // Route successful top-ups made in a reseller bot to that reseller's own payments topic.
-        if ($agentToken !== '') {
-            $agentBot = select("botsaz", "setting", "bot_token", $agentToken, "select");
-            $agentSettings = is_array($agentBot) ? json_decode((string)($agentBot['setting'] ?? ''), true) : [];
-            if (!is_array($agentSettings)) $agentSettings = [];
-            $agentGroup = trim((string)($agentSettings['agent_report_group'] ?? ''));
-            if ($agentGroup !== '') {
-                $agentTopic = (int)($agentSettings['agent_report_topics']['payments'] ?? 0);
-                $agentReport = "✅ <b>پرداخت آنلاین نمایندگی تأیید شد</b>\n"
-                    . "👤 کاربر: <code>" . htmlspecialchars((string)$Payment_report['id_user'], ENT_QUOTES, 'UTF-8') . "</code>\n"
-                    . "🧾 کد پیگیری: <code>" . htmlspecialchars((string)$Payment_report['id_order'], ENT_QUOTES, 'UTF-8') . "</code>\n"
-                    . "💳 روش پرداخت: " . htmlspecialchars((string)$Payment_report['Payment_Method'], ENT_QUOTES, 'UTF-8') . "\n"
-                    . "💰 مبلغ: <b>" . number_format((int)$Payment_report['price']) . " تومان</b>";
-                $agentPayload = ['chat_id' => $agentGroup, 'text' => $agentReport, 'parse_mode' => 'HTML'];
-                if ($agentTopic > 0) $agentPayload['message_thread_id'] = $agentTopic;
-                telegram('sendmessage', $agentPayload, $agentToken);
-            }
-        }
     }
 }
 function plisio($order_id, $price, $from_id)
