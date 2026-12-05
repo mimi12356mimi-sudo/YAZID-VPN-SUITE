@@ -66,8 +66,20 @@ class ManagePanel
         $data_limit = $Data_Config['data_limit'];
         $note = "{$Data_Config['from_id']} | {$Data_Config['username']} | {$Data_Config['type']}";
         $driver = PanelRegistry::driver($Get_Data_Panel['type'], $this);
-        if ($driver !== null && ($result = $driver->create(get_defined_vars())) !== BasePanelDriver::UNSUPPORTED) {
-            return $this->splitWireguardLinks($Get_Data_Panel, $result);
+        if ($driver !== null) {
+            try {
+                $result = $driver->create(get_defined_vars());
+                if ($result !== BasePanelDriver::UNSUPPORTED) {
+                    return $this->splitWireguardLinks($Get_Data_Panel, $result);
+                }
+            } catch (Throwable $e) {
+                error_log('[YAZID] Panel createUser failed for ' . (string) $name_panel . ': ' . $e->getMessage());
+                return [
+                    'status' => 'Unsuccessful',
+                    'username' => null,
+                    'msg' => 'Panel driver exception: ' . $e->getMessage(),
+                ];
+            }
         }
         $Output['status'] = 'Unsuccessful';
         $Output['msg'] = 'Panel Not Found';
@@ -90,8 +102,20 @@ class ManagePanel
             $invoice = false;
         }
         $driver = PanelRegistry::driver($Get_Data_Panel['type'], $this);
-        if ($driver !== null && ($result = $driver->read(get_defined_vars())) !== BasePanelDriver::UNSUPPORTED) {
-            return $this->splitWireguardLinks($Get_Data_Panel, $result);
+        if ($driver !== null) {
+            try {
+                $result = $driver->read(get_defined_vars());
+                if ($result !== BasePanelDriver::UNSUPPORTED) {
+                    return $this->splitWireguardLinks($Get_Data_Panel, $result);
+                }
+            } catch (Throwable $e) {
+                error_log('[YAZID] Panel DataUser failed for ' . (string) $name_panel . '/' . (string) $username . ': ' . $e->getMessage());
+                return [
+                    'status' => 'Unsuccessful',
+                    'username' => $username,
+                    'msg' => 'Panel driver exception: ' . $e->getMessage(),
+                ];
+            }
         }
         $Output = array(
             'status' => 'Unsuccessful',
