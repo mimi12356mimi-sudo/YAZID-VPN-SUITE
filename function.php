@@ -2875,34 +2875,36 @@ function sendMessageService($panel_info, $config, $sub_link, $username_service, 
     }
     sendmessage($user_id, $caption, $cleanMarkup, 'HTML');
 
-    // Some legacy purchase paths passed config data here but forgot to create
-    // a config callback. Deliver those links directly so the customer never
-    // receives only a "service created" receipt without connection details.
-    if (!$hasConfigButton) {
-        $configItems = is_array($config) ? $config : (is_string($config) ? [$config] : []);
-        foreach ($configItems as $configItem) {
-            if (!is_string($configItem)) continue;
-            $configItem = trim($configItem);
-            if ($configItem === '' || strcasecmp($configItem, 'OpenVPN') === 0) continue;
-            sendmessage(
-                $user_id,
-                "📥 کانفیگ اتصال:\n<code>" . htmlspecialchars($configItem, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</code>",
-                null,
-                'HTML'
-            );
-        }
-    }
-
-    // Native tunnel files are delivered as files, not pasted as text or QR data.
-    sendWireguardFiles($user_id, $wireguard, $username_service);
-    if (is_array($openvpn['profiles'] ?? null) && !empty($openvpn['profiles'])) {
-        foreach (['udp', 'tcp'] as $protocol) {
-            if (!empty($openvpn['profiles'][$protocol])) {
-                sendOpenVpnFile($user_id, $openvpn, $protocol);
+    if (($panel_info['config'] ?? 'offconfig') === 'onconfig') {
+        // Some legacy purchase paths passed config data here but forgot to create
+        // a config callback. Deliver those links directly so the customer never
+        // receives only a "service created" receipt without connection details.
+        if (!$hasConfigButton) {
+            $configItems = is_array($config) ? $config : (is_string($config) ? [$config] : []);
+            foreach ($configItems as $configItem) {
+                if (!is_string($configItem)) continue;
+                $configItem = trim($configItem);
+                if ($configItem === '' || strcasecmp($configItem, 'OpenVPN') === 0) continue;
+                sendmessage(
+                    $user_id,
+                    "📥 کانفیگ اتصال:\n<code>" . htmlspecialchars($configItem, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</code>",
+                    null,
+                    'HTML'
+                );
             }
         }
-    } else {
-        sendOpenVpnFile($user_id, $openvpn);
+
+        // Native tunnel files are delivered as files, not pasted as text or QR data.
+        sendWireguardFiles($user_id, $wireguard, $username_service);
+        if (is_array($openvpn['profiles'] ?? null) && !empty($openvpn['profiles'])) {
+            foreach (['udp', 'tcp'] as $protocol) {
+                if (!empty($openvpn['profiles'][$protocol])) {
+                    sendOpenVpnFile($user_id, $openvpn, $protocol);
+                }
+            }
+        } else {
+            sendOpenVpnFile($user_id, $openvpn);
+        }
     }
 }
 function sendOpenVpnFile($user_id, $openvpn, $protocol = null)
