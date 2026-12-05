@@ -8395,59 +8395,62 @@ if ($datain == "settimecornday" && $adminrulecheck['rule'] == "administrator") {
     if (!in_array($panel['version_panel'], ['0', '1'])) {
         $panel['version_panel'] = '0';
     }
-    $customvlume = json_decode($panel['customvolume'], true);
+    $customvlume = json_decode((string) ($panel['customvolume'] ?? ''), true);
+    if (!is_array($customvlume)) {
+        $customvlume = ['f' => 0, 'n' => 0, 'n2' => 0];
+    }
     $statusconfig = [
         'onconfig' => $textbotlang['Admin']['Status']['statuson'],
         'offconfig' => $textbotlang['Admin']['Status']['statusoff']
-    ][$panel['config']];
+    ][$panel['config'] ?? 'offconfig'] ?? $textbotlang['Admin']['Status']['statusoff'];
     $statussublink = [
         'onsublink' => $textbotlang['Admin']['Status']['statuson'],
         'offsublink' => $textbotlang['Admin']['Status']['statusoff']
-    ][$panel['sublink']];
+    ][$panel['sublink'] ?? 'offsublink'] ?? $textbotlang['Admin']['Status']['statusoff'];
     $statusshowbuy = [
         'active' => $textbotlang['Admin']['Status']['statuson'],
         'disable' => $textbotlang['Admin']['Status']['statusoff']
-    ][$panel['status']];
+    ][$panel['status'] ?? 'disable'] ?? $textbotlang['Admin']['Status']['statusoff'];
     $statusshowtest = [
         'ONTestAccount' => $textbotlang['Admin']['Status']['statuson'],
         'OFFTestAccount' => $textbotlang['Admin']['Status']['statusoff']
-    ][$panel['TestAccount']];
+    ][$panel['TestAccount'] ?? 'OFFTestAccount'] ?? $textbotlang['Admin']['Status']['statusoff'];
     $statusconnecton = [
         'onconecton' => $textbotlang['Admin']['Status']['statuson'],
         'offconecton' => $textbotlang['Admin']['Status']['statusoff']
-    ][$panel['conecton']];
+    ][$panel['conecton'] ?? 'offconecton'] ?? $textbotlang['Admin']['Status']['statusoff'];
     $status_extend = [
         'on_extend' => $textbotlang['Admin']['Status']['statuson'],
         'off_extend' => $textbotlang['Admin']['Status']['statusoff']
-    ][$panel['status_extend']];
+    ][$panel['status_extend'] ?? 'off_extend'] ?? $textbotlang['Admin']['Status']['statusoff'];
     $changeloc = [
         'onchangeloc' => $textbotlang['Admin']['Status']['statuson'],
         'offchangeloc' => $textbotlang['Admin']['Status']['statusoff']
-    ][$panel['changeloc']];
+    ][$panel['changeloc'] ?? 'offchangeloc'] ?? $textbotlang['Admin']['Status']['statusoff'];
     $inbocunddisable = [
         'oninbounddisable' => $textbotlang['Admin']['Status']['statuson'],
         'offinbounddisable' => $textbotlang['Admin']['Status']['statusoff']
-    ][$panel['inboundstatus']];
+    ][$panel['inboundstatus'] ?? 'offinbounddisable'] ?? $textbotlang['Admin']['Status']['statusoff'];
     $subvip = [
         'onsubvip' => $textbotlang['Admin']['Status']['statuson'],
         'offsubvip' => $textbotlang['Admin']['Status']['statusoff']
-    ][$panel['subvip']];
+    ][$panel['subvip'] ?? 'offsubvip'] ?? $textbotlang['Admin']['Status']['statusoff'];
     $customstatusf = [
         '1' => $textbotlang['Admin']['Status']['statuson'],
         '0' => $textbotlang['Admin']['Status']['statusoff']
-    ][$customvlume['f']];
+    ][(string) ($customvlume['f'] ?? 0)] ?? $textbotlang['Admin']['Status']['statusoff'];
     $customstatusn = [
         '1' => $textbotlang['Admin']['Status']['statuson'],
         '0' => $textbotlang['Admin']['Status']['statusoff']
-    ][$customvlume['n']];
+    ][(string) ($customvlume['n'] ?? 0)] ?? $textbotlang['Admin']['Status']['statusoff'];
     $customstatusn2 = [
         '1' => $textbotlang['Admin']['Status']['statuson'],
         '0' => $textbotlang['Admin']['Status']['statusoff']
-    ][$customvlume['n2']];
+    ][(string) ($customvlume['n2'] ?? 0)] ?? $textbotlang['Admin']['Status']['statusoff'];
     $on_hold_test = [
         '1' => $textbotlang['Admin']['Status']['statuson'],
         '0' => $textbotlang['Admin']['Status']['statusoff']
-    ][$panel['on_hold_test']];
+    ][(string) ($panel['on_hold_test'] ?? 0)] ?? $textbotlang['Admin']['Status']['statusoff'];
     $Bot_Status = [
         'inline_keyboard' => [
             [
