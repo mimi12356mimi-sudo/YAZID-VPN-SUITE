@@ -660,7 +660,10 @@ function setPaymentBotContext($paymentOrToken): void
     $token = is_array($paymentOrToken)
         ? trim((string)($paymentOrToken['bottype'] ?? ''))
         : trim((string)$paymentOrToken);
-    if ($token === '') return;
+    if ($token === '') {
+        unset($GLOBALS['paymentBotTokenOverride'], $GLOBALS['telegramBotTokenOverride']);
+        return;
+    }
     $GLOBALS['paymentBotTokenOverride'] = $token;
     $GLOBALS['telegramBotTokenOverride'] = $token;
 }
@@ -1268,6 +1271,12 @@ function claimPaymentPaid($order_id)
 function DirectPayment($order_id, $image = 'images.jpg')
 {
     global $pdo, $ManagePanel, $textbotlang, $keyboardextendfnished, $keyboard, $Confirm_pay, $from_id, $message_id;
+    $Payment_report = select("payment_report", "*", "id_order", $order_id, "select");
+    if (!is_array($Payment_report)) {
+        throw new RuntimeException("Payment order not found: " . (string)$order_id);
+    }
+    setPaymentBotContext($Payment_report);
+    if (!empty($GLOBALS['paymentBotTokenOverride'])) $keyboard = null;
     $buyreport = config_get('topic', "buyreport");
     $admin_ids = select("admin", "id_admin", null, null, "FETCH_COLUMN");
     $otherservice = config_get('topic', "otherservice");
@@ -1275,7 +1284,6 @@ function DirectPayment($order_id, $image = 'images.jpg')
     $errorreport = config_get('topic', "errorreport");
     $porsantreport = config_get('topic', "porsantreport");
     $setting = config_all('setting');
-    $Payment_report = select("payment_report", "*", "id_order", $order_id, "select");
     $format_price_cart = number_format($Payment_report['price']);
     $Balance_id = select("user", "*", "id", $Payment_report['id_user'], "select");
     $linkedOrder = paymentOrder($Payment_report['id_order']);
