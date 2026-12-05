@@ -2855,6 +2855,7 @@ function sendMessageService($panel_info, $config, $sub_link, $username_service, 
     $orderedRows = [];
     if (isset($delivery['subscription'])) $orderedRows[] = [$delivery['subscription']];
     if (isset($delivery['config'])) $orderedRows[] = [$delivery['config']];
+    $hasConfigButton = isset($delivery['config']);
     // Keep connection guidance directly under the two delivery actions.
     if ($orderedRows) {
         $orderedRows[] = [[
@@ -2870,6 +2871,24 @@ function sendMessageService($panel_info, $config, $sub_link, $username_service, 
         $caption .= "\n\n🔗 لینک اشتراک:\n<code>" . htmlspecialchars(trim($sub_link), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</code>";
     }
     sendmessage($user_id, $caption, $cleanMarkup, 'HTML');
+
+    // Some legacy purchase paths passed config data here but forgot to create
+    // a config callback. Deliver those links directly so the customer never
+    // receives only a "service created" receipt without connection details.
+    if (!$hasConfigButton) {
+        $configItems = is_array($config) ? $config : (is_string($config) ? [$config] : []);
+        foreach ($configItems as $configItem) {
+            if (!is_string($configItem)) continue;
+            $configItem = trim($configItem);
+            if ($configItem === '' || strcasecmp($configItem, 'OpenVPN') === 0) continue;
+            sendmessage(
+                $user_id,
+                "📥 کانفیگ اتصال:\n<code>" . htmlspecialchars($configItem, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</code>",
+                null,
+                'HTML'
+            );
+        }
+    }
 
     // Native tunnel files are delivered as files, not pasted as text or QR data.
     sendWireguardFiles($user_id, $wireguard, $username_service);
