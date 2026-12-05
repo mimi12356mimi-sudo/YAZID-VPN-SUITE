@@ -15,10 +15,10 @@ if (!in_array($from_id, $admin_idsmain) and !in_array($from_id, $admin_ids) and 
 // Remove the old inline main-menu buttons from the callback message.
 // The admin controls are provided only by the persistent reply keyboard.
 if ($datain === "admin" && !empty($message_id)) {
-    telegram('editMessageReplyMarkup', [
+    // Delete the previous inline-menu message; admin controls are reply-keyboard only.
+    telegram('deleteMessage', [
         'chat_id' => $from_id,
         'message_id' => $message_id,
-        'reply_markup' => json_encode(['inline_keyboard' => []], JSON_UNESCAPED_UNICODE)
     ]);
     if (!empty($callback_query_id)) {
         telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id]);
