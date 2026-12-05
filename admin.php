@@ -808,7 +808,10 @@ if ($datain == "paygwback") {
         finishAddPanel();
     } elseif (in_array($paneltype, ["WGDashboard", "x-ui_single", "mirza_agent", "rebecca", "nexora", "wg_mate"], true)) {
         savedata("save", "username", "null");
-        sendmessage($from_id, $textbotlang['Admin']['agentbot']['askToken'], $backadmin, 'HTML');
+        $apiTokenPrompt = $paneltype === "x-ui_single"
+            ? ($textbotlang['Admin']['agentbot']['askSanaeiApiToken'] ?? $textbotlang['Admin']['agentbot']['askToken'])
+            : $textbotlang['Admin']['agentbot']['askToken'];
+        sendmessage($from_id, $apiTokenPrompt, $backadmin, 'HTML');
         step('add_password_panel', $from_id);
     } else {
         sendmessage($from_id, $textbotlang['Admin']['managepanel']['usernameSet'], $backadmin, 'HTML');
