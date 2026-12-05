@@ -452,18 +452,20 @@ if ($text == "📞 تنظیم نام کاربری پشتیبانی") {
         ]);
     }
 } elseif ($text == "👨‍🔧  مدیریت ادمین ها") {
-    $keyboardadmin = ['inline_keyboard' => []];
+    // Keep the persistent admin reply keyboard intact. The admin-list
+    // callbacks must use a separate inline markup variable.
+    $adminListKeyboard = ['inline_keyboard' => []];
     foreach ($admin_ids as $admin) {
-        $keyboardadmin['inline_keyboard'][] = [
+        $adminListKeyboard['inline_keyboard'][] = [
             ['text' => "❌", 'callback_data' => "removeadmin_" . $admin],
             ['text' => $admin, 'callback_data' => "adminlist"],
         ];
     }
-    $keyboardadmin['inline_keyboard'][] = [
+    $adminListKeyboard['inline_keyboard'][] = [
         ['text' => "👨‍💻 اضافه کردن ادمین", 'callback_data' => "addnewadmin"],
     ];
-    $keyboardadmin = json_encode($keyboardadmin);
-    sendmessage($from_id, "📌 در بخش زیر می توانید لیست ادمین ها را مشاهده کنید همچنین با زدن دکمه ضربدر می توانید یک ادمین را حذف کنید", $keyboardadmin, 'HTML');
+    $adminListKeyboard = json_encode($adminListKeyboard, JSON_UNESCAPED_UNICODE);
+    sendmessage($from_id, "📌 در بخش زیر می توانید لیست ادمین ها را مشاهده کنید همچنین با زدن دکمه ضربدر می توانید یک ادمین را حذف کنید", $adminListKeyboard, 'HTML');
 } elseif ($datain == "addnewadmin") {
     sendmessage($from_id, $textbotlang['Admin']['manageadmin']['getId'], $backadmin, 'HTML');
     step('addadmin', $from_id);
