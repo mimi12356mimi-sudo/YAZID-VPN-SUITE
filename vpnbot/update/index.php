@@ -1495,6 +1495,10 @@ $textonebuy
     step('home', $from_id);
     sendmessage($from_id, "عملیات پرداخت لغو شد.", $keyboard, 'HTML');
 } elseif ($datain === "agentpay_card") {
+    if (($user['step'] ?? '') !== 'agent_payment_method') {
+        sendmessage($from_id, "❌ درخواست پرداخت منقضی شده است. دوباره افزایش موجودی را آغاز کن.", $keyboard, 'HTML');
+        return;
+    }
     $baseAmount = (int)($user['Processing_value'] ?? 0);
     $cardNumber = trim((string)($setting['agent_card_number'] ?? ''));
     $cardHolder = trim((string)($setting['agent_card_holder'] ?? ''));
@@ -1521,6 +1525,21 @@ $textonebuy
         return;
     }
     $gateway = substr($datain, 9);
+    $gatewayAllowed = [
+        'zarinpal' => getPaySettingValue('zarinpalstatus', 'offzarinpal') === 'onzarinpal' && trim((string)getPaySettingValue('merchant_zarinpal', '0')) !== '0',
+        'aqayepardakht' => getPaySettingValue('statusaqayepardakht', 'offaqayepardakht') === 'onaqayepardakht' && trim((string)getPaySettingValue('merchant_id_aqayepardakht', '0')) !== '0',
+        'variza' => getPaySettingValue('variza_status', 'offvariza') === 'onvariza' && trim((string)getPaySettingValue('variza_api_token', '0')) !== '0' && trim((string)getPaySettingValue('variza_webhook_secret', '0')) !== '0',
+        'iranpay4' => getPaySettingValue('statusiranpay4', 'offiranpay4') === 'oniranpay4' && trim((string)getPaySettingValue('apiiranpay4', '0')) !== '0' && function_exists('abangatewayEndpoint') && abangatewayEndpoint() !== null,
+        'iranpay2' => getPaySettingValue('statustarnado', 'offternado') === 'onternado' && trim((string)getPaySettingValue('apiternado', '0')) !== '0',
+        'iranpay1' => getPaySettingValue('statusSwapWallet', 'offnSolutions') === 'onSwapinoBot' && trim((string)getPaySettingValue('marchent_floypay', '0')) !== '0',
+        'nowpayment' => (string)getPaySettingValue('statusnowpayment', '0') === '1' && trim((string)getPaySettingValue('marchent_tronseller', '0')) !== '0',
+        'plisio' => getPaySettingValue('nowpaymentstatus', 'offnowpayment') === 'onnowpayment' && trim((string)getPaySettingValue('apinowpayment', '0')) !== '0',
+    ];
+    if (empty($gatewayAllowed[$gateway])) {
+        sendmessage($from_id, "❌ این درگاه در حال حاضر فعال نیست.", $keyboard, 'HTML');
+        step('home', $from_id);
+        return;
+    }
     $randomString = generatePaymentOrderId();
     $dateacc = date('Y/m/d H:i:s');
     $pay = [];
