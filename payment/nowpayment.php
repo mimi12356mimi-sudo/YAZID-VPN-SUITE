@@ -18,6 +18,8 @@ if (isset($data['payment_status']) && $data['payment_status'] == "finished") {
     $Payment_report = select("payment_report", "*", "id_order", $incomingOrderId, "select");
     if (!$Payment_report || $Payment_report['Payment_Method'] !== "nowpayment") return;
     setPaymentBotContext($Payment_report);
+    $setting = config_all('setting');
+    $paymentreports = config_get('topic', "depositreport");
     $pay = StatusPayment($data['payment_id']);
     if (!is_array($pay) || ($pay['payment_status'] ?? '') !== "finished") return;
     if ((string)($pay['order_id'] ?? '') === $incomingOrderId && (string) $Payment_report['dec_not_confirmed'] === (string) ($pay['invoice_id'] ?? '')) {
