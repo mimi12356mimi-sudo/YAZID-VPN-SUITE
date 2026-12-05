@@ -7,7 +7,7 @@ use Endroid\QrCode\RoundBlockSizeMode;
 use Endroid\QrCode\Writer\PngWriter;
 #----------------[  admin section  ]------------------#
 
-$textadmin = ["panel", "/panel", "پنل مدیریت", "ادمین", "👨‍💼 پنل مدیریت"];
+$textadmin = ["panel", "/panel", "پنل مدیریت", "ادمین", "👨‍💼 پنل مدیریت", "🛠 پنل مدیریت"];
 if ($datain === "admin") $text = "پنل مدیریت";
 if (!in_array($from_id, $admin_idsmain) and !in_array($from_id, $admin_ids) and (int) $from_id !== (int) ($dataBase['id_user'] ?? 0)) {
     return;
@@ -591,6 +591,9 @@ if ($text == "📞 تنظیم نام کاربری پشتیبانی") {
                 ['text' => "افزایش موجودی", 'callback_data' => 'addbalanceuser_' . $text],
                 ['text' => "کم کردن موجودی", 'callback_data' => 'lowbalanceuser_' . $text],
             ],
+            [
+                ['text' => (($user['User_Status'] ?? 'Active') === 'Blocked' ? '🔓 آزادسازی کاربر' : '⛔️ مسدود کردن کاربر'), 'callback_data' => ((($user['User_Status'] ?? 'Active') === 'Blocked') ? 'unblockagentuser_' : 'blockagentuser_') . $id_user],
+            ],
         ]
     ]);
     $userbalance = number_format(json_decode(file_get_contents("data/$id_user/$id_user.json"), true)['Balance']);
@@ -623,6 +626,17 @@ if ($text == "📞 تنظیم نام کاربری پشتیبانی") {
     sendmessage($from_id, $textinfouser, $keyboardmanage, 'HTML');
     sendmessage($from_id, $textbotlang['users']['selectoption'], $keyboardadmin, 'HTML');
     step('home', $from_id);
+} elseif (preg_match('/^(blockagentuser|unblockagentuser)_(\d+)$/', (string) $datain, $statusMatch)) {
+    $targetId = (int) $statusMatch[2];
+    $targetUser = select('user', '*', 'id', $targetId, 'select');
+    if (!$targetUser || (string) ($targetUser['bottype'] ?? '') !== (string) $ApiToken) {
+        telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id, 'text' => 'کاربر این ربات پیدا نشد.', 'show_alert' => true]);
+        return;
+    }
+    $newStatus = $statusMatch[1] === 'blockagentuser' ? 'Blocked' : 'Active';
+    update('user', 'User_Status', $newStatus, 'id', $targetId);
+    telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id, 'text' => $newStatus === 'Blocked' ? 'کاربر مسدود شد.' : 'کاربر آزاد شد.']);
+    Editmessagetext($from_id, $message_id, "✅ وضعیت کاربر <code>{$targetId}</code> به <b>{$newStatus}</b> تغییر کرد.", null, 'HTML');
 } elseif (preg_match('/addbalanceuser_(\w+)/', $datain, $dataget)) {
     $iduser = $dataget[1];
     update("user", "Processing_value", $iduser, "id", $from_id);
