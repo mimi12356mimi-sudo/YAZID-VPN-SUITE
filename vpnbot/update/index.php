@@ -1465,31 +1465,114 @@ $textonebuy
     Editmessagetext($from_id, $message_id, $text_bot_var['text_account']['add_balance'], $bakinfos);
     step("get_price", $from_id);
 } elseif ($user['step'] == "get_price") {
-    if (!ctype_digit($text)) {
-        sendmessage($from_id, $textbotlang['common']['invalidInput'], $backuser, 'HTML');
+    if (!ctype_digit($text) || (int)$text < 1000) {
+        sendmessage($from_id, "❌ مبلغ معتبر نیست. مبلغ را فقط به تومان و حداقل ۱٬۰۰۰ وارد کن.", $backuser, 'HTML');
         return;
     }
-    $dateacc = date('Y/m/d H:i:s');
-    $randomString = bin2hex(random_bytes(5));
-    $baseAmount = (int) $text;
-    $randomSuffix = random_int(11, 99);
-    $exactAmount = $baseAmount + $randomSuffix;
-    $stmt = $pdo->prepare("INSERT INTO payment_report (id_user,id_order,time,price,payment_Status,Payment_Method,id_invoice,bottype) VALUES (?,?,?,?,?,?,?,?)");
-    $payment_Status = "Unpaid";
-    $Payment_Method = "cart to cart";
-    $invoice = "0 | 0";
-    $stmt->execute([$from_id, $randomString, $dateacc, $exactAmount, $payment_Status, $Payment_Method, $invoice, $ApiToken]);
-    $exactAmountFormatted = number_format($exactAmount);
+    $baseAmount = (int)$text;
+    update("user", "Processing_value", $baseAmount, "id", $from_id);
+    $agentPayRows = [];
+    $cardReady = trim((string)($setting['agent_card_number'] ?? '')) !== '' && trim((string)($setting['agent_card_holder'] ?? '')) !== '';
+    if ($cardReady) $agentPayRows[] = [['text' => '💳 کارت‌به‌کارت نماینده', 'callback_data' => 'agentpay_card']];
+    if (getPaySettingValue('zarinpalstatus', 'offzarinpal') === 'onzarinpal' && trim((string)getPaySettingValue('merchant_zarinpal', '0')) !== '0') $agentPayRows[] = [['text' => 'زرین‌پال', 'callback_data' => 'agentpay_zarinpal']];
+    if (getPaySettingValue('statusaqayepardakht', 'offaqayepardakht') === 'onaqayepardakht' && trim((string)getPaySettingValue('merchant_id_aqayepardakht', '0')) !== '0') $agentPayRows[] = [['text' => 'آقای پرداخت', 'callback_data' => 'agentpay_aqayepardakht']];
+    if (getPaySettingValue('variza_status', 'offvariza') === 'onvariza' && trim((string)getPaySettingValue('variza_api_token', '0')) !== '0' && trim((string)getPaySettingValue('variza_webhook_secret', '0')) !== '0') $agentPayRows[] = [['text' => 'واریزا', 'callback_data' => 'agentpay_variza']];
+    if (getPaySettingValue('statusiranpay4', 'offiranpay4') === 'oniranpay4' && trim((string)getPaySettingValue('apiiranpay4', '0')) !== '0' && function_exists('abangatewayEndpoint') && abangatewayEndpoint() !== null) $agentPayRows[] = [['text' => 'آبان‌گیت‌وی', 'callback_data' => 'agentpay_iranpay4']];
+    if (getPaySettingValue('statustarnado', 'offternado') === 'onternado' && trim((string)getPaySettingValue('apiternado', '0')) !== '0') $agentPayRows[] = [['text' => 'پرداخت تِرنادو', 'callback_data' => 'agentpay_iranpay2']];
+    if (getPaySettingValue('statusSwapWallet', 'offnSolutions') === 'onSwapinoBot' && trim((string)getPaySettingValue('marchent_floypay', '0')) !== '0') $agentPayRows[] = [['text' => 'درگاه ریالی ۱', 'callback_data' => 'agentpay_iranpay1']];
+    if ((string)getPaySettingValue('statusnowpayment', '0') === '1' && trim((string)getPaySettingValue('marchent_tronseller', '0')) !== '0') $agentPayRows[] = [['text' => 'NOWPayments', 'callback_data' => 'agentpay_nowpayment']];
+    if (getPaySettingValue('nowpaymentstatus', 'offnowpayment') === 'onnowpayment' && trim((string)getPaySettingValue('apinowpayment', '0')) !== '0') $agentPayRows[] = [['text' => 'Plisio', 'callback_data' => 'agentpay_plisio']];
+    $agentPayRows[] = [['text' => 'لغو', 'callback_data' => 'agentpay_cancel']];
+    if (!$agentPayRows || count($agentPayRows) === 1) {
+        sendmessage($from_id, "❌ در حال حاضر هیچ روش پرداخت فعالی برای این ربات تنظیم نشده است. مدیر ربات باید درگاه‌ها یا کارت نمایندگی را تنظیم کند.", $keyboard, 'HTML');
+        step('home', $from_id);
+        return;
+    }
+    $agentPayKeyboard = json_encode(['inline_keyboard' => $agentPayRows], JSON_UNESCAPED_UNICODE);
+    sendmessage($from_id, "💳 مبلغ شارژ: <b>" . number_format($baseAmount) . " تومان</b>\nروش پرداخت را انتخاب کن:", $agentPayKeyboard, 'HTML');
+    step('agent_payment_method', $from_id);
+} elseif ($datain === "agentpay_cancel") {
+    step('home', $from_id);
+    sendmessage($from_id, "عملیات پرداخت لغو شد.", $keyboard, 'HTML');
+} elseif ($datain === "agentpay_card") {
+    $baseAmount = (int)($user['Processing_value'] ?? 0);
     $cardNumber = trim((string)($setting['agent_card_number'] ?? ''));
     $cardHolder = trim((string)($setting['agent_card_holder'] ?? ''));
+    if ($baseAmount < 1 || $cardNumber === '' || $cardHolder === '') {
+        sendmessage($from_id, "❌ اطلاعات کارت نماینده کامل نیست یا مبلغ شارژ منقضی شده است.", $keyboard, 'HTML');
+        step('home', $from_id);
+        return;
+    }
+    $randomString = generatePaymentOrderId();
+    $exactAmount = $baseAmount + random_int(11, 99);
+    $stmt = $pdo->prepare("INSERT INTO payment_report (id_user,id_order,time,price,payment_Status,Payment_Method,id_invoice,bottype) VALUES (?,?,?,?,?,?,?,?)");
+    $stmt->execute([$from_id, $randomString, date('Y/m/d H:i:s'), $exactAmount, 'Unpaid', 'cart to cart', '0 | 0', $ApiToken]);
     $cardDescription = trim((string)($setting['agent_card_description'] ?? ''));
-    $cardDetails = $cardNumber !== ''
-        ? "💳 شماره کارت: <code>" . htmlspecialchars($cardNumber, ENT_QUOTES, 'UTF-8') . "</code>\n👤 به نام: <b>" . htmlspecialchars($cardHolder !== '' ? $cardHolder : 'نام صاحب کارت ثبت نشده', ENT_QUOTES, 'UTF-8') . "</b>"
-            . ($cardDescription !== '' ? "\n\n📝 توضیحات: " . htmlspecialchars($cardDescription, ENT_QUOTES, 'UTF-8') : '')
-        : (string)($setting['cart_info'] ?? 'اطلاعات کارت هنوز تنظیم نشده است.');
-    sendmessage($from_id, "💳 مبلغ پایه: " . number_format($baseAmount) . " تومان\n🔐 مبلغ اختصاصی واریز شما: <b>{$exactAmountFormatted} تومان</b>\n\nحتماً دقیقاً همین مبلغ را واریز کن؛ مبلغ رندوم برای شناسایی پرداخت تو اختصاص داده شده است.\n\n" . $cardDetails, $backuser, 'HTML');
+    $cardDetails = "💳 شماره کارت: <code>" . htmlspecialchars($cardNumber, ENT_QUOTES, 'UTF-8') . "</code>\n👤 به نام: <b>" . htmlspecialchars($cardHolder, ENT_QUOTES, 'UTF-8') . "</b>";
+    if ($cardDescription !== '') $cardDetails .= "\n\n📝 توضیحات: " . htmlspecialchars($cardDescription, ENT_QUOTES, 'UTF-8');
+    sendmessage($from_id, "💳 مبلغ پایه: " . number_format($baseAmount) . " تومان\n🔐 مبلغ دقیق واریز: <b>" . number_format($exactAmount) . " تومان</b>\n\nلطفاً دقیقاً همین مبلغ را واریز کن.\n\n" . $cardDetails, $backuser, 'HTML');
     step("getresidcart", $from_id);
     savedata("clear", "id_order", $randomString);
+} elseif (str_starts_with((string)$datain, 'agentpay_') && $datain !== 'agentpay_card' && $datain !== 'agentpay_cancel') {
+    $baseAmount = (int)($user['Processing_value'] ?? 0);
+    if ($baseAmount < 1 || ($user['step'] ?? '') !== 'agent_payment_method') {
+        sendmessage($from_id, "❌ درخواست پرداخت منقضی شده است. دوباره افزایش موجودی را آغاز کن.", $keyboard, 'HTML');
+        step('home', $from_id);
+        return;
+    }
+    $gateway = substr($datain, 9);
+    $randomString = generatePaymentOrderId();
+    $dateacc = date('Y/m/d H:i:s');
+    $pay = [];
+    $method = '';
+    $paymentUrl = '';
+    if ($gateway === 'zarinpal') {
+        if ($baseAmount < 5000) { sendmessage($from_id, "حداقل مبلغ زرین‌پال ۵٬۰۰۰ تومان است.", null, 'HTML'); return; }
+        $pay = createPayZarinpal($baseAmount, $randomString);
+        if ((int)($pay['data']['code'] ?? 0) !== 100) { sendmessage($from_id, "❌ ساخت لینک زرین‌پال ناموفق بود. بعداً دوباره تلاش کن.", $keyboard, 'HTML'); step('home', $from_id); return; }
+        $method = 'zarinpal'; $paymentUrl = 'https://www.zarinpal.com/pg/StartPay/' . rawurlencode((string)$pay['data']['authority']); $dec = (string)$pay['data']['authority'];
+    } elseif ($gateway === 'aqayepardakht') {
+        if ($baseAmount < 5000) { sendmessage($from_id, "حداقل مبلغ آقای پرداخت ۵٬۰۰۰ تومان است.", null, 'HTML'); return; }
+        $pay = createPayaqayepardakht($baseAmount, $randomString);
+        if (empty($pay['transid']) || (string)($pay['code'] ?? '') !== '1') { sendmessage($from_id, "❌ ساخت لینک آقای پرداخت ناموفق بود.", $keyboard, 'HTML'); step('home', $from_id); return; }
+        $method = 'aqayepardakht'; $paymentUrl = 'https://panel.aqayepardakht.ir/startpay/' . rawurlencode((string)$pay['transid']); $dec = (string)$pay['transid'];
+    } elseif ($gateway === 'variza') {
+        $pay = createPayVariza($baseAmount, $randomString);
+        if (empty($pay['pay_url']) || empty($pay['slug'])) { sendmessage($from_id, "❌ ساخت لینک واریزا ناموفق بود.", $keyboard, 'HTML'); step('home', $from_id); return; }
+        $method = 'variza'; $paymentUrl = (string)$pay['pay_url']; $dec = (string)$pay['slug'];
+    } elseif ($gateway === 'iranpay4') {
+        $pay = createPayiranpay4($baseAmount, $randomString, $from_id);
+        if (empty($pay['success']) || empty($pay['payment_link'])) { sendmessage($from_id, "❌ ساخت لینک آبان‌گیت‌وی ناموفق بود.", $keyboard, 'HTML'); step('home', $from_id); return; }
+        $method = 'AbanGateway'; $paymentUrl = (string)$pay['payment_link']; $dec = '';
+    } elseif ($gateway === 'iranpay2') {
+        $pay = cubepay($randomString, $baseAmount, $from_id);
+        if (empty($pay['success']) || empty($pay['payment_link'])) { sendmessage($from_id, "❌ ساخت لینک پرداخت ناموفق بود.", $keyboard, 'HTML'); step('home', $from_id); return; }
+        $method = 'Currency Rial 2'; $paymentUrl = (string)$pay['payment_link']; $dec = '';
+    } elseif ($gateway === 'iranpay1') {
+        $pay = createInvoiceiranpay1($baseAmount, $randomString);
+        if ((string)($pay['status'] ?? '') !== '100' || empty($pay['payment_url_bot'])) { sendmessage($from_id, "❌ ساخت لینک درگاه ریالی ۱ ناموفق بود.", $keyboard, 'HTML'); step('home', $from_id); return; }
+        $method = 'Currency Rial 1'; $paymentUrl = (string)$pay['payment_url_bot']; $dec = (string)($pay['Authority'] ?? '');
+    } elseif ($gateway === 'nowpayment') {
+        $rates = rate_arze();
+        if ($rates === null || empty($rates['USD'])) { sendmessage($from_id, "❌ دریافت نرخ ارز ناموفق بود.", $keyboard, 'HTML'); step('home', $from_id); return; }
+        $pay = nowPayments('invoice', $baseAmount / (float)$rates['USD'], $randomString, 'YAZID TopUp - ' . $from_id);
+        if (empty($pay['id']) || empty($pay['invoice_url'])) { sendmessage($from_id, "❌ ساخت فاکتور NOWPayments ناموفق بود.", $keyboard, 'HTML'); step('home', $from_id); return; }
+        $method = 'nowpayment'; $paymentUrl = (string)$pay['invoice_url']; $dec = (string)$pay['id'];
+    } elseif ($gateway === 'plisio') {
+        $rates = rate_arze();
+        if ($rates === null || empty($rates['USD'])) { sendmessage($from_id, "❌ دریافت نرخ ارز ناموفق بود.", $keyboard, 'HTML'); step('home', $from_id); return; }
+        $pay = plisio($randomString, $baseAmount / (float)$rates['USD'], $from_id);
+        if (empty($pay['txn_id']) || empty($pay['invoice_url'])) { sendmessage($from_id, "❌ ساخت فاکتور Plisio ناموفق بود.", $keyboard, 'HTML'); step('home', $from_id); return; }
+        $method = 'plisio'; $paymentUrl = (string)$pay['invoice_url']; $dec = (string)$pay['txn_id'];
+    } else {
+        sendmessage($from_id, "❌ روش پرداخت معتبر نیست.", $keyboard, 'HTML');
+        return;
+    }
+    $stmt = $pdo->prepare("INSERT INTO payment_report (id_user,id_order,time,price,payment_Status,Payment_Method,dec_not_confirmed,bottype) VALUES (?,?,?,?,?,?,?,?)");
+    $stmt->execute([$from_id, $randomString, $dateacc, $baseAmount, 'Unpaid', $method, $dec, $ApiToken]);
+    $paymentKeyboard = json_encode(['inline_keyboard' => [[['text' => 'پرداخت آنلاین', 'url' => $paymentUrl]]]], JSON_UNESCAPED_UNICODE);
+    sendmessage($from_id, "✅ فاکتور پرداخت ساخته شد.\n🧾 کد پیگیری: <code>{$randomString}</code>\n💰 مبلغ: <b>" . number_format($baseAmount) . " تومان</b>\n\nپس از پرداخت، کیف پول به‌صورت خودکار شارژ می‌شود.", $paymentKeyboard, 'HTML');
+    step('home', $from_id);
 } elseif ($user['step'] == "getresidcart") {
     $userdate = json_decode($user['Processing_value'], true);
     $PaymentReport = select("payment_report", '*', "id_order", $userdate['id_order'], "select");
