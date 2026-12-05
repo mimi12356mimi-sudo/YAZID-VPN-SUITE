@@ -1701,9 +1701,19 @@ function DirectPayment($order_id, $image = 'images.jpg')
                 Editmessagetext($from_id, $message_id, $textconfrom, $Confirm_pay);
             }
         }
-        sendmessage($Payment_report['id_user'], sprintf($textbotlang['users']['Balance']['chargedThanks'], $Payment_report['price'], $Payment_report['id_order']), null, 'HTML');
-        // Route successful top-ups made in a reseller bot to that reseller's own payments topic.
+        $successNotice = sprintf($textbotlang['users']['Balance']['chargedThanks'], $Payment_report['price'], $Payment_report['id_order']);
+        // Use the reseller bot token for reseller-originated top-ups; never send their customer back to the main bot.
         $agentToken = trim((string)($Payment_report['bottype'] ?? ''));
+        if ($agentToken !== '') {
+            telegram('sendMessage', [
+                'chat_id' => $Payment_report['id_user'],
+                'text' => $successNotice,
+                'parse_mode' => 'HTML',
+            ], $agentToken);
+        } else {
+            sendmessage($Payment_report['id_user'], $successNotice, null, 'HTML');
+        }
+        // Route successful top-ups made in a reseller bot to that reseller's own payments topic.
         if ($agentToken !== '') {
             $agentBot = select("botsaz", "setting", "bot_token", $agentToken, "select");
             $agentSettings = is_array($agentBot) ? json_decode((string)($agentBot['setting'] ?? ''), true) : [];
@@ -1718,7 +1728,7 @@ function DirectPayment($order_id, $image = 'images.jpg')
                     . "💰 مبلغ: <b>" . number_format((int)$Payment_report['price']) . " تومان</b>";
                 $agentPayload = ['chat_id' => $agentGroup, 'text' => $agentReport, 'parse_mode' => 'HTML'];
                 if ($agentTopic > 0) $agentPayload['message_thread_id'] = $agentTopic;
-                telegram('sendmessage', $agentPayload);
+                telegram('sendmessage', $agentPayload, $agentToken);
             }
         }
     }
