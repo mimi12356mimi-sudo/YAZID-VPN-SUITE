@@ -8376,6 +8376,15 @@ if ($datain == "settimecornday" && $adminrulecheck['rule'] == "administrator") {
     $stmt->execute();
 } elseif ($text == $textbotlang['keyboard']['panelFeatureStatus'] && $adminrulecheck['rule'] == "administrator") {
     $panel = select("marzban_panel", "*", "name_panel", $user['Processing_value'], "select");
+    if (!$panel) {
+        sendmessage($from_id, $textbotlang['Admin']['managepanel']['notFound'], null, 'HTML');
+        return;
+    }
+    // Migrate the invalid legacy VPN-UI value "offsub" to the supported state.
+    if (($panel['type'] ?? '') === 'vpn_ui' && ($panel['sublink'] ?? '') === 'offsub') {
+        update("marzban_panel", "sublink", "offsublink", "code_panel", $panel['code_panel']);
+        $panel = select("marzban_panel", "*", "code_panel", $panel['code_panel'], "select");
+    }
     if (!in_array($panel['subvip'], ['offsubvip', 'onsubvip'])) {
         update("marzban_panel", "subvip", "offsubvip", "code_panel", $panel['code_panel']);
         $panel = select("marzban_panel", "*", "code_panel", $panel['code_panel'], "select");
