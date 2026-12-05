@@ -88,7 +88,7 @@ function yazidSendAgentReport(string $topic, string $message): bool
 }
 
 function DirectPaymentbot($order_id,$image = 'images.jpg'){
-    global $Confirm_pay,$from_id,$message_id,$datatextbot;
+    global $Confirm_pay,$from_id,$message_id,$datatextbot,$caption_inline;
     $Payment_report = select("payment_report", "*", "id_order", $order_id,"select");
     $format_price_cart = number_format($Payment_report['price']);
     $Balance_id = select("user", "*", "id", $Payment_report['id_user'],"select");
@@ -112,7 +112,11 @@ function DirectPaymentbot($order_id,$image = 'images.jpg'){
 ⚜️ نام کاربری: @{$Balance_id['username']}
 💸 مبلغ پرداختی: $format_price_cart تومان
 ✍️ توضیحات : {$Payment_report['dec_not_confirmed']}";
-        Editmessagetext($from_id, $message_id, $textconfrom, $Confirm_pay);
+        if (!empty($caption_inline)) {
+            Editmessagecaption($from_id, $message_id, $textconfrom, $Confirm_pay, 'HTML');
+        } else {
+            Editmessagetext($from_id, $message_id, $textconfrom, $Confirm_pay, 'HTML');
+        }
         }
         sendmessage($Payment_report['id_user'], "💎 کاربر گرامی مبلغ {$Payment_report['price']} تومان به کیف پول شما واریز گردید با تشکراز پرداخت شما.
                 
