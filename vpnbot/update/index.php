@@ -87,7 +87,7 @@ $storedAgentMessages = is_array($setting['agent_bot_messages'] ?? null) ? $setti
 if (!is_array($text_bot_var['messages'] ?? null)) {
     $text_bot_var['messages'] = [];
 }
-foreach (['welcome', 'back_home', 'no_services', 'support_prompt', 'test_disabled', 'test_limit'] as $agentMessageKey) {
+foreach (['welcome', 'back_home', 'no_services', 'support_prompt', 'test_disabled', 'test_limit', 'add_balance'] as $agentMessageKey) {
     if (array_key_exists($agentMessageKey, $storedAgentMessages)) {
         $text_bot_var['messages'][$agentMessageKey] = (string) $storedAgentMessages[$agentMessageKey];
     }
@@ -267,6 +267,7 @@ $agentEditableMessages = [
     "متن راهنمای پشتیبانی" => "support_prompt",
     "متن تست غیرفعال" => "test_disabled",
     "متن پایان سهمیه تست" => "test_limit",
+    "متن مرحله افزایش موجودی" => "add_balance",
 ];
 $isAgentBotAdmin = in_array($from_id, $admin_ids) || in_array($from_id, $admin_idsmain);
 $agentAdminIds = array_map('strval', array_merge(
@@ -1540,7 +1541,8 @@ $textonebuy
             ]
         ]
     ]);
-    Editmessagetext($from_id, $message_id, $text_bot_var['text_account']['add_balance'], $bakinfos);
+    $agentBalancePrompt = (string) ($setting['agent_bot_messages']['add_balance'] ?? ($text_bot_var['text_account']['add_balance'] ?? 'برای افزایش موجودی حساب خود، مبلغ موردنظر را به تومان ارسال کنید.'));
+    Editmessagetext($from_id, $message_id, $agentBalancePrompt, $bakinfos);
     step("get_price", $from_id);
 } elseif ($user['step'] == "get_price") {
     if (!ctype_digit($text) || (int)$text < 1000) {
