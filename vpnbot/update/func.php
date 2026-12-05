@@ -54,8 +54,8 @@ function yazidSaveAgentCards(array &$settings, array $cards, string $botToken): 
         $settings['agent_card_holder'] = $cards[0]['holder'];
         $settings['agent_card_description'] = $cards[0]['description'] ?? '';
         $settings['cart_info'] = "💳 شماره کارت: " . $cards[0]['number']
-            . "\\n👤 به نام: " . $cards[0]['holder']
-            . (($cards[0]['description'] ?? '') !== '' ? "\\n\\n📝 توضیحات: " . $cards[0]['description'] : '');
+            . "\n👤 به نام: " . $cards[0]['holder']
+            . (($cards[0]['description'] ?? '') !== '' ? "\n\n📝 توضیحات: " . $cards[0]['description'] : '');
     } else {
         unset($settings['agent_card_number'], $settings['agent_card_holder'], $settings['agent_card_description'], $settings['cart_info']);
     }
