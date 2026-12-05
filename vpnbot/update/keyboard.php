@@ -39,7 +39,7 @@ if (!in_array((string) $from_id, array_map('strval', $admin_ids_decoded), true)
 }
 // The reseller storefront main menu must be a persistent ReplyKeyboard,
 // not inline buttons attached to the welcome message.
-$keyboard = ['keyboard' => [], 'resize_keyboard' => true, 'one_time_keyboard' => false, 'is_persistent' => true];
+$keyboard = ['keyboard' => [], 'resize_keyboard' => true, 'one_time_keyboard' => true, 'is_persistent' => false];
 $tempArray = [];
 foreach ($keyboarddate as $button) {
     $tempArray[] = ['text' => $button['text']];
@@ -134,8 +134,8 @@ $keyboardprice = json_encode([
         ],
     ],
     'resize_keyboard' => true,
-    'one_time_keyboard' => false,
-    'is_persistent' => true
+    'one_time_keyboard' => true,
+    'is_persistent' => false
 ]);
 
 $keyboard_change_price = json_encode([
