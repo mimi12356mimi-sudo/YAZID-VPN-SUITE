@@ -1258,10 +1258,6 @@ $keyboardagent = [
     'one_time_keyboard' => false,
     'is_persistent' => true
 ];
-if ($panelechekc === 0) {
-    unset($keyboardagent['inline_keyboard'][2][0]);
-    $keyboardagent['inline_keyboard'][2] = array_values($keyboardagent['inline_keyboard'][2]);
-}
 $keyboardagent = json_encode($keyboardagent, JSON_UNESCAPED_UNICODE);
 $Swapinokey = json_encode([
     'inline_keyboard' => [
