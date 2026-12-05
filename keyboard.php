@@ -1252,6 +1252,7 @@ $keyboardagent = [
         [['text' => 'آمار و عملکرد فروش'], ['text' => 'سوابق فروش']],
         [['text' => $textbotlang['users']['agent']['customnameusername'] ?? 'تنظیم نام کاربری'], ['text' => $textbotlang['textbot']['accountWallet'] ?? 'حساب کاربری و کیف پول']],
         [['text' => $textbotlang['textbot']['support'] ?? 'پشتیبانی']],
+        [['text' => $textbotlang['users']['backbtn'] ?? 'بازگشت به منوی اصلی']],
     ],
     'resize_keyboard' => true,
     'one_time_keyboard' => false,
