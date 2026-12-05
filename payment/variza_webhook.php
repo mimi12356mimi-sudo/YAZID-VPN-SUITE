@@ -87,6 +87,7 @@ if (!$payment) {
     error_log("variza webhook: unknown slug {$slug}");
     variza_webhook_respond(404, 'order not found');
 }
+setPaymentBotContext($payment);
 
 // Already settled — idempotent. The retry policy sends up to 5 times.
 if ($payment['payment_Status'] === 'paid') {
