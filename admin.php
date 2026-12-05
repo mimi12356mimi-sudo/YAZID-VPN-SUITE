@@ -2816,9 +2816,20 @@ elseif ($datain == "systemsms") {
         }
         $body = trim((string) ($response['body'] ?? ''));
         $decodedBody = base64_decode($body, true);
-        $probe = ($decodedBody !== false && $decodedBody !== '') ? $decodedBody : $body;
-        if ($probe === '' || stripos($probe, 'client') === false || stripos($probe, 'remote ') === false) {
-            sendmessage($from_id, "❌ لینک پاسخ معتبر OpenVPN نداد. مطمئن شو لینک را از قسمت Subscription یک کاربر آزمایشی در VPN-UI کپی کرده‌ای، نه لینک صفحه ورود یا آدرس پنل.", $backadmin, 'HTML');
+        $probe = ($decodedBody !== false && $decodedBody !== '') ? trim($decodedBody) : $body;
+        $isHtmlLogin = stripos($probe, '<html') !== false || stripos($probe, '<!doctype') !== false
+            || stripos($probe, 'name="password"') !== false;
+        $isJsonError = false;
+        $jsonProbe = json_decode($probe, true);
+        if (is_array($jsonProbe) && array_key_exists('success', $jsonProbe) && empty($jsonProbe['success'])) {
+            $isJsonError = true;
+        }
+        // VPN-UI subscription endpoints can return a protocol-labelled
+        // subscription list (e.g. "OpenVPN"), not only a raw .ovpn file.
+        $isOpenVpnSubscription = stripos($probe, 'openvpn') !== false
+            || (stripos($probe, 'client') !== false && stripos($probe, 'remote ') !== false);
+        if ($probe === '' || $isHtmlLogin || $isJsonError || !$isOpenVpnSubscription) {
+            sendmessage($from_id, "❌ پاسخ لینک، سابسکریپشن OpenVPN معتبری نیست یا پنل صفحه ورود برگردانده است. لینک کامل Subscription کاربر آزمایشی را کپی کن؛ لینک صفحه ورود پنل قابل قبول نیست.", $backadmin, 'HTML');
             return;
         }
         $parsedPath = (string) (parse_url($text, PHP_URL_PATH) ?? '');
