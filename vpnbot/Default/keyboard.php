@@ -8,10 +8,10 @@ $text_bot_var =  json_decode(file_get_contents(__DIR__ . '/text.json'), true);
 $buttonTexts = is_array($text_bot_var['btn_keyboard'] ?? null) ? $text_bot_var['btn_keyboard'] : [];
 $buttonLabel = static function (string $key, string $fallback) use ($buttonTexts): string {
     $value = trim((string) ($buttonTexts[$key] ?? $fallback));
-    // ReplyKeyboard buttons accept plain text only (no Telegram message entities).
-    // Keep the emoji fallback once; never append a second ordinary emoji.
-    $value = preg_replace('#<tg-emoji\\b[^>]*>(.*?)</tg-emoji>#isu', '$1', $value) ?? $value;
-    return trim(strip_tags($value));
+    // Preserve Telegram custom-emoji markup. botapi.php converts it to
+    // KeyboardButton.icon_custom_emoji_id (Bot API 9.4+) without duplicating
+    // the fallback glyph in the visible button label.
+    return $value;
 };
 $keyboarddate = [
     'text_sell' => ['text' => $buttonLabel('buy', '🛍 خرید اشتراک'), 'callback_data' => 'buy', 'style' => 'primary'],
