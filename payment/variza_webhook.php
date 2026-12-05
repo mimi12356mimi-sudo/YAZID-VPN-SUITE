@@ -41,23 +41,6 @@ if ($sigHeader === '' && function_exists('getallheaders')) {
     }
 }
 
-$secret = trim((string) getPaySettingValue('variza_webhook_secret', ''));
-if ($secret === '' || $secret === '0') {
-    error_log('variza webhook: webhook_secret not configured');
-    variza_webhook_respond(500, 'not configured');
-}
-
-$provided = $sigHeader;
-if (str_starts_with($provided, 'sha256=')) {
-    $provided = substr($provided, 7);
-}
-
-$expected = hash_hmac('sha256', $raw, $secret);
-if (!hash_equals($expected, $provided)) {
-    error_log('variza webhook: signature mismatch');
-    variza_webhook_respond(400, 'invalid signature');
-}
-
 $data = json_decode($raw, true);
 if (!is_array($data)) {
     variza_webhook_respond(400, 'invalid json');
@@ -88,6 +71,19 @@ if (!$payment) {
     variza_webhook_respond(404, 'order not found');
 }
 setPaymentBotContext($payment);
+
+$secret = trim((string) getPaySettingValue('variza_webhook_secret', ''));
+if ($secret === '' || $secret === '0') {
+    error_log('variza webhook: webhook_secret not configured for order ' . $payment['id_order']);
+    variza_webhook_respond(500, 'not configured');
+}
+$provided = $sigHeader;
+if (str_starts_with($provided, 'sha256=')) $provided = substr($provided, 7);
+$expected = hash_hmac('sha256', $raw, $secret);
+if (!hash_equals($expected, $provided)) {
+    error_log('variza webhook: signature mismatch for order ' . $payment['id_order']);
+    variza_webhook_respond(400, 'invalid signature');
+}
 
 // Already settled — idempotent. The retry policy sends up to 5 times.
 if ($payment['payment_Status'] === 'paid') {
