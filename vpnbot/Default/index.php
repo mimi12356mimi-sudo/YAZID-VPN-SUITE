@@ -1227,12 +1227,23 @@ if (($text == $text_bot_var['btn_keyboard']['buy'] || $datain == 'buy') && $sett
         step('home', $from_id);
         return;
     }
-    $activateInvoice = $pdo->prepare("UPDATE invoice SET Status = 'active' WHERE id_invoice = ? AND id_user = ? AND bottype = ? AND Status = 'unpaid'");
+    // The panel has already created the account. Never stop delivery just
+    // because MySQL reports zero changed rows (for example, an already-active
+    // invoice); verify the exact invoice and repair its state if necessary.
+    $activateInvoice = $pdo->prepare("UPDATE invoice SET Status = 'active' WHERE id_invoice = ? AND id_user = ? AND bottype = ?");
     $activateInvoice->execute([$randomString, $from_id, $ApiToken]);
-    if ($activateInvoice->rowCount() !== 1) {
-        sendmessage($from_id, "⚠️ سرویس ساخته شد اما ثبت سفارش در دیتابیس کامل نشد. لطفاً با پشتیبانی تماس بگیر و کد پیگیری را ارسال کن: <code>{$randomString}</code>", null, 'HTML');
-        step('home', $from_id);
-        return;
+    $invoiceCheck = $pdo->prepare("SELECT id_invoice, Status FROM invoice WHERE id_invoice = ? AND id_user = ? AND bottype = ? LIMIT 1");
+    $invoiceCheck->execute([$randomString, $from_id, $ApiToken]);
+    $savedInvoice = $invoiceCheck->fetch(PDO::FETCH_ASSOC);
+    if (!$savedInvoice) {
+        $repairInvoice = $pdo->prepare("INSERT INTO invoice (id_user, id_invoice, username, time_sell, Service_location, name_product, price_product, Volume, Service_time, Status, bottype, note, notifctions) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)");
+        $repairInvoice->execute([$from_id, $randomString, $username_ac, $date, $marzban_list_get['name_panel'], $datafactor['name_product'], $datafactor['price_product'], $datafactor['Volume_constraint'], $datafactor['Service_time'], $ApiToken, $userdate['note'], $notifctions]);
+        $invoiceCheck->execute([$randomString, $from_id, $ApiToken]);
+        $savedInvoice = $invoiceCheck->fetch(PDO::FETCH_ASSOC);
+    }
+    if (!$savedInvoice || strtolower((string) $savedInvoice['Status']) !== 'active') {
+        error_log('[YAZID reseller bot] Service created but invoice state could not be verified. invoice=' . $randomString . ' user=' . $from_id);
+        sendmessage($from_id, "⚠️ سرویس در پنل ساخته شد؛ اما ثبت آن در فهرست سرویس‌ها نیاز به بررسی دارد. کد پیگیری: <code>{$randomString}</code>", null, 'HTML');
     }
     $configqr = "";
     $output_config_link = "";
@@ -1316,10 +1327,16 @@ if (($text == $text_bot_var['btn_keyboard']['buy'] || $datain == 'buy') && $sett
     if (($marzban_list_get['type'] ?? '') === 'vpn_ui') {
         sendmessage($from_id, $textcreatuser, null, 'HTML');
         $openVpnData = is_array($dataoutput['openvpn'] ?? null) ? $dataoutput['openvpn'] : [];
+        $sentOpenVpn = false;
         foreach (['udp', 'tcp'] as $openVpnProtocol) {
             if (!empty($openVpnData['profiles'][$openVpnProtocol])) {
-                sendOpenVpnFile($from_id, $openVpnData, $openVpnProtocol);
+                $sent = sendOpenVpnFile($from_id, $openVpnData, $openVpnProtocol);
+                $sentOpenVpn = $sentOpenVpn || (is_array($sent) && !empty($sent['ok']));
             }
+        }
+        if (!$sentOpenVpn) {
+            error_log('[YAZID reseller bot] VPN-UI account created but OpenVPN file delivery failed. invoice=' . $randomString);
+            sendmessage($from_id, "⚠️ سرویس ساخته شد اما ارسال فایل OpenVPN از تلگرام ناموفق بود. از بخش «سرویس‌های من» دوباره دریافت کن یا کد پیگیری را به پشتیبانی بده: <code>{$randomString}</code>", null, 'HTML');
         }
     } elseif ($marzban_list_get['type'] == "Manualsale" || $marzban_list_get['type'] == "ibsng") {
         sendmessage($from_id, $textcreatuser, null, 'HTML');
