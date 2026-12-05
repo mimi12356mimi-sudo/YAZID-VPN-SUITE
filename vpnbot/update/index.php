@@ -1599,25 +1599,34 @@ $textonebuy
     $cardDescription = trim((string)($selectedCard['description'] ?? ''));
     $cardDetails = "💳 شماره کارت: <code>" . htmlspecialchars($cardNumber, ENT_QUOTES, 'UTF-8') . "</code>\n👤 به نام: <b>" . htmlspecialchars($cardHolder, ENT_QUOTES, 'UTF-8') . "</b>";
     if ($cardDescription !== '') $cardDetails .= "\n\n📝 توضیحات: " . htmlspecialchars($cardDescription, ENT_QUOTES, 'UTF-8');
+    $exactAmountRial = $exactAmount * 10;
+    $expiresAt = time() + 3600;
     $cardMarkup = json_encode([
         'inline_keyboard' => [
             [
                 ['text' => '📋 کپی شماره کارت', 'copy_text' => ['text' => $cardNumber]],
-                ['text' => '📋 کپی مبلغ دقیق', 'copy_text' => ['text' => (string)$exactAmount]],
+                ['text' => '📋 کپی مبلغ (ریال)', 'copy_text' => ['text' => (string)$exactAmountRial]],
             ],
             [
                 ['text' => '✅ پرداخت کردم | ارسال رسید', 'callback_data' => 'agentpay_receipt'],
             ],
         ]
     ], JSON_UNESCAPED_UNICODE);
+    $paymentState = json_encode([
+        'id_order' => $randomString,
+        'created_at' => time(),
+        'expires_at' => $expiresAt,
+        'exact_amount_toman' => $exactAmount,
+        'exact_amount_rial' => $exactAmountRial,
+    ], JSON_UNESCAPED_UNICODE);
+    update('user', 'Processing_value', $paymentState, 'id', $from_id);
     sendmessage(
         $from_id,
-        "💳 مبلغ پایه: " . number_format($baseAmount) . " تومان\n🔐 مبلغ دقیق واریز: <b>" . number_format($exactAmount) . " تومان</b>\n\nلطفاً دقیقاً همین مبلغ را واریز کن. پس از واریز، دکمه «پرداخت کردم | ارسال رسید» را بزن و تصویر رسید را ارسال کن.\n\n" . $cardDetails,
+        "💳 مبلغ پایه: " . number_format($baseAmount) . " تومان\n🔐 مبلغ دقیق واریز: <b>" . number_format($exactAmountRial) . " ریال</b>\n\n📋 مبلغ قابل کپی به ریال در دکمه پایین قرار دارد.\n⏳ مهلت پرداخت: یک ساعت تا " . date('H:i', $expiresAt) . "\n🧾 فاکتور با کد <code>{$randomString}</code> پس از پایان مهلت منقضی می‌شود.\n\nلطفاً دقیقاً همین مبلغ را واریز کن. پس از واریز، دکمه «پرداخت کردم | ارسال رسید» را بزن و تصویر رسید را ارسال کن.\n\n" . $cardDetails,
         $cardMarkup,
         'HTML'
     );
     step("getresidcart", $from_id);
-    savedata("clear", "id_order", $randomString);
 } elseif (str_starts_with((string)$datain, 'agentpay_') && $datain !== 'agentpay_card' && $datain !== 'agentpay_cancel') {
     $baseAmount = (int)($user['Processing_value'] ?? 0);
     if ($baseAmount < 1 || ($user['step'] ?? '') !== 'agent_payment_method') {
@@ -1716,18 +1725,27 @@ $textonebuy
     step('home', $from_id);
 } elseif ($datain === "agentpay_receipt") {
     $userdate = json_decode((string)($user['Processing_value'] ?? ''), true);
-    $orderId = (string)($userdate['id_order'] ?? '');
-    $receiptOrderStmt = $pdo->prepare("SELECT id_order, payment_Status FROM payment_report WHERE id_order = ? AND id_user = ? AND bottype = ? LIMIT 1");
+    $orderId = is_array($userdate) ? (string)($userdate['id_order'] ?? '') : '';
+    $receiptOrderStmt = $pdo->prepare("SELECT id_order, payment_Status, time FROM payment_report WHERE id_order = ? AND id_user = ? AND bottype = ? LIMIT 1");
     $receiptOrderStmt->execute([$orderId, $from_id, $ApiToken]);
     $receiptOrder = $receiptOrderStmt->fetch(PDO::FETCH_ASSOC);
-    if (!$receiptOrder || $receiptOrder['payment_Status'] !== 'Unpaid') {
-        sendmessage($from_id, "❌ سفارش پرداخت معتبر نیست یا قبلاً بررسی شده است. دوباره از افزایش موجودی شروع کن.", $keyboard, 'HTML');
+    $createdAt = $receiptOrder ? strtotime((string)$receiptOrder['time']) : false;
+    $isExpired = !$receiptOrder || !$createdAt || (time() - $createdAt) > 3600;
+    if ($isExpired) {
+        if ($receiptOrder && $receiptOrder['payment_Status'] === 'Unpaid') update('payment_report', 'payment_Status', 'expired', 'id_order', $orderId);
+        telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id, 'text' => 'مهلت یک‌ساعته فاکتور تمام شده است.', 'show_alert' => true]);
+        sendmessage($from_id, "⌛️ فاکتور <code>{$orderId}</code> منقضی شده است. مهلت پرداخت یک ساعت بود؛ لطفاً دوباره افزایش موجودی را آغاز کن.", $keyboard, 'HTML');
         step('home', $from_id);
+        return;
+    }
+    if ($receiptOrder['payment_Status'] !== 'Unpaid') {
+        telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id, 'text' => 'این فاکتور قبلاً بررسی شده است.', 'show_alert' => true]);
+        sendmessage($from_id, "❌ این فاکتور قبلاً بررسی یا پرداخت شده است.", $keyboard, 'HTML');
         return;
     }
     step('getresidcart_waiting', $from_id);
     if (!empty($callback_query_id)) telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id, 'text' => 'منتظر تصویر رسید هستیم']);
-    sendmessage($from_id, "📸 حالا تصویر رسید واریز را به‌صورت عکس یا فایل ارسال کن. تا زمان ارسال رسید، کیف پول شارژ نمی‌شود.", $backuser, 'HTML');
+    sendmessage($from_id, "📸 حالا تصویر رسید واریز را به‌صورت عکس یا فایل ارسال کن. تا زمان تأیید مدیر، کیف پول شارژ نمی‌شود.", $backuser, 'HTML');
 } elseif ($user['step'] == "getresidcart") {
     sendmessage($from_id, "برای ارسال رسید، ابتدا دکمه «پرداخت کردم | ارسال رسید» را زیر اطلاعات کارت بزن.", null, 'HTML');
     return;
@@ -1736,16 +1754,28 @@ $textonebuy
         sendmessage($from_id, "❌ لطفاً تصویر رسید را به‌صورت عکس یا فایل ارسال کن.", $backuser, 'HTML');
         return;
     }
-    $userdate = json_decode($user['Processing_value'], true);
-    $PaymentReport = select("payment_report", '*', "id_order", $userdate['id_order'], "select");
+    $userdate = json_decode((string)$user['Processing_value'], true);
+    $orderId = is_array($userdate) ? (string)($userdate['id_order'] ?? '') : '';
+    $PaymentReport = select("payment_report", '*', "id_order", $orderId, "select");
+    $createdAt = $PaymentReport ? strtotime((string)$PaymentReport['time']) : false;
+    if (!$PaymentReport || $PaymentReport['payment_Status'] !== 'Unpaid' || !$createdAt || (time() - $createdAt) > 3600) {
+        if ($PaymentReport && $PaymentReport['payment_Status'] === 'Unpaid') update('payment_report', 'payment_Status', 'expired', 'id_order', $orderId);
+        step('home', $from_id);
+        sendmessage($from_id, "⌛️ فاکتور <code>{$orderId}</code> منقضی شده یا معتبر نیست. مهلت پرداخت یک ساعت است؛ دوباره افزایش موجودی را آغاز کن.", $keyboard, 'HTML');
+        return;
+    }
     $Confirm_pay = json_encode([
         'inline_keyboard' => [
             [
-                ['text' => 'تأیید پرداخت', 'callback_data' => "Confirm_pay_{$userdate['id_order']}", 'style' => 'success'],
-                ['text' => 'رد پرداخت', 'callback_data' => "reject_pay_{$userdate['id_order']}", 'style' => 'danger'],
+                ['text' => '✅ تأیید و شارژ خودکار', 'callback_data' => "Confirm_pay_{$orderId}", 'style' => 'success'],
+                ['text' => '❌ رد پرداخت', 'callback_data' => "reject_pay_{$orderId}", 'style' => 'danger'],
+            ],
+            [
+                ['text' => '💰 افزایش موجودی دستی', 'callback_data' => "addbalanceuser_{$from_id}"],
+                ['text' => '⛔️ مسدود کردن کاربر', 'callback_data' => "blockagentuser_{$from_id}", 'style' => 'danger'],
             ]
         ]
-    ]);
+    ], JSON_UNESCAPED_UNICODE);
     $format_price_cart = number_format($PaymentReport['price']);
     $textsendrasid = "
 ⭕️ یک پرداخت جدید انجام شده است .
@@ -1763,15 +1793,12 @@ $textonebuy
     )))));
     foreach ($paymentAdmins as $id_admin) {
         if ($photo) {
-            telegram('sendphoto', [
-                'chat_id' => $id_admin,
-                'photo' => $photoid,
-                'caption' => "🖼 تصویر رسید ارسالی",
-                'parse_mode' => "HTML",
-            ]);
+            telegram('sendphoto', ['chat_id' => $id_admin, 'photo' => $photoid, 'caption' => $textsendrasid, 'parse_mode' => 'HTML', 'reply_markup' => $Confirm_pay]);
+        } elseif ($document) {
+            telegram('sendDocument', ['chat_id' => $id_admin, 'document' => $fileid, 'caption' => $textsendrasid, 'parse_mode' => 'HTML', 'reply_markup' => $Confirm_pay]);
+        } else {
+            sendmessage($id_admin, $textsendrasid, $Confirm_pay, 'HTML');
         }
-        sendmessage($id_admin, $textsendrasid, $Confirm_pay, 'HTML');
-        step('home', $id_admin);
     }
     // Send the same review request to the reseller's own report group.
     $agentPaymentGroup = trim((string) ($setting['agent_report_group'] ?? ''));
@@ -1789,6 +1816,11 @@ $textonebuy
             $groupPayload['caption'] = $textsendrasid;
             unset($groupPayload['text']);
             telegram('sendphoto', $groupPayload);
+        } elseif ($document) {
+            $groupPayload['document'] = $fileid;
+            $groupPayload['caption'] = $textsendrasid;
+            unset($groupPayload['text']);
+            telegram('sendDocument', $groupPayload);
         } else {
             telegram('sendmessage', $groupPayload);
         }
