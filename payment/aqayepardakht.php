@@ -25,6 +25,7 @@ if (!is_array($payment_row) || $payment_row['Payment_Method'] !== "aqayepardakht
     exit('order not found');
 }
 setPaymentBotContext($payment_row);
+$setting = config_all('setting');
 if ($payment_row['payment_Status'] == "expire") {
     exit('order expired');
 }
