@@ -1255,6 +1255,24 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
                 'callback_data' => "disorder-"
             )
         );
+        // Keep the subscription and configuration actions as separate rows.
+        // Subscription is a native Telegram copy button when a short URL exists.
+        $activeSubscriptionUrl = trim((string) ($DataUserOut['subscription_url'] ?? ''));
+        if (($marzban['sublink'] ?? '') !== 'onsublink' || $activeSubscriptionUrl === '') {
+            unset($keyboarddate['linksub']);
+        } elseif (filter_var($activeSubscriptionUrl, FILTER_VALIDATE_URL) && mb_strlen($activeSubscriptionUrl, 'UTF-8') <= 256) {
+            $keyboarddate['linksub']['copy_text'] = ['text' => $activeSubscriptionUrl];
+        }
+        // Short single V2Ray links can be copied directly. VPN-UI OpenVPN
+        // remains a download action so the original .ovpn file is preserved.
+        $activeConfigLinks = is_array($DataUserOut['links'] ?? null) ? $DataUserOut['links'] : [];
+        if (($marzban['type'] ?? '') !== 'vpn_ui' && count($activeConfigLinks) === 1) {
+            $singleConfigLink = trim((string) reset($activeConfigLinks));
+            if ($singleConfigLink !== '' && filter_var($singleConfigLink, FILTER_VALIDATE_URL)
+                && mb_strlen($singleConfigLink, 'UTF-8') <= 256) {
+                $keyboarddate['config']['copy_text'] = ['text' => $singleConfigLink];
+            }
+        }
         if ($nameloc['name_product'] == $textbotlang['common']['labels']['testService1']) {
             unset($keyboarddate['transfor']);
             unset($keyboarddate['Extra_time']);
@@ -1309,8 +1327,27 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
             unset($keyboarddate['Extra_volume']);
         $tempArray = [];
         $keyboardsetting = ['inline_keyboard' => []];
-        foreach ($keyboarddate as $keyboardtext) {
-            $tempArray[] = ['text' => $keyboardtext['text'], 'callback_data' => $keyboardtext['callback_data'] . $username];
+        foreach ($keyboarddate as $keyboardKey => $keyboardtext) {
+            $button = ['text' => $keyboardtext['text']];
+            if (isset($keyboardtext['copy_text']['text'])) {
+                $button['copy_text'] = $keyboardtext['copy_text'];
+            } else {
+                // Subscription/config handlers resolve invoice IDs, while all
+                // other service actions intentionally continue using username.
+                $identifier = in_array($keyboardKey, ['linksub', 'config'], true)
+                    ? (string) $nameloc['id_invoice']
+                    : $username;
+                $button['callback_data'] = $keyboardtext['callback_data'] . $identifier;
+            }
+            if (in_array($keyboardKey, ['linksub', 'config'], true)) {
+                if (count($tempArray) > 0) {
+                    $keyboardsetting['inline_keyboard'][] = $tempArray;
+                    $tempArray = [];
+                }
+                $keyboardsetting['inline_keyboard'][] = [$button];
+                continue;
+            }
+            $tempArray[] = $button;
             if (count($tempArray) == 2 or $keyboardtext['text'] == $textbotlang['users']['status']['btnRefresh']) {
                 $keyboardsetting['inline_keyboard'][] = $tempArray;
                 $tempArray = [];
