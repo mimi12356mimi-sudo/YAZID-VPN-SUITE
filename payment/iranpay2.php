@@ -106,6 +106,7 @@ if (!$Payment_report) {
     cubepay_emit('notfound', languagechange(dirname(__DIR__)), $data_order_id, null);
     return;
 }
+setPaymentBotContext($Payment_report);
 $token_cubepay = trim((string) config_get('pay', "apiternado"));
 if ($token_cubepay === '' || $token_cubepay === '0' || $Payment_report['Payment_Method'] !== "Currency Rial 2") {
     cubepay_emit('notfound', languagechange(dirname(__DIR__)), $data_order_id, null);
