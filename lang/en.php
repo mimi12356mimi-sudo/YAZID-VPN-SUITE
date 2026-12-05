@@ -1707,7 +1707,8 @@ Description:  %s ',
 Status: approved (%s)',
                 ],
                 'agentbot' => [
-                        'askToken' => 'Send the bot token.',
+                        'askToken' => 'Send the panel API token.',
+                        'askSanaeiApiToken' => "🔐 Send the 3x-ui (Sanaei) panel API token.\n\nHow to get it:\n1) Sign in to your 3x-ui panel.\n2) Open Settings, then Security.\n3) Select the API Token tab.\n4) Click + New token, enter a name such as YAZID, and confirm.\n5) Copy the full token immediately; it is shown only once, then send it here.\n\n⚠️ This is the PANEL API token, not your Telegram Bot Token. Keep it secret. If API Token is unavailable, check or update your 3x-ui version."
                         'limitReached' => 'The agent-bot creation limit has been reached (15 bots maximum).',
                         'alreadyInstalled' => 'This bot is already installed and cannot be installed again.',
                         'intro' => 'To create a dedicated sales bot for an agent, send the bot token.',
