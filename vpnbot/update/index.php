@@ -1627,7 +1627,7 @@ $textonebuy
         'HTML'
     );
     step("getresidcart", $from_id);
-} elseif (str_starts_with((string)$datain, 'agentpay_') && $datain !== 'agentpay_card' && $datain !== 'agentpay_cancel') {
+} elseif (str_starts_with((string)$datain, 'agentpay_') && !in_array($datain, ['agentpay_card', 'agentpay_cancel', 'agentpay_receipt'], true)) {
     $baseAmount = (int)($user['Processing_value'] ?? 0);
     if ($baseAmount < 1 || ($user['step'] ?? '') !== 'agent_payment_method') {
         sendmessage($from_id, "❌ درخواست پرداخت منقضی شده است. دوباره افزایش موجودی را آغاز کن.", $keyboard, 'HTML');
