@@ -1505,7 +1505,11 @@ $textonebuy
                 
 توضیحات: " . htmlspecialchars("$caption $text") . "
 ✍️ در صورت درست بودن رسید پرداخت را تایید نمایید.";
-    foreach ($admin_ids as $id_admin) {
+    $paymentAdmins = array_values(array_unique(array_filter(array_map('strval', array_merge(
+        is_array($admin_ids) ? $admin_ids : [],
+        !empty($dataBase['id_user']) ? [(string) $dataBase['id_user']] : []
+    )))));
+    foreach ($paymentAdmins as $id_admin) {
         if ($photo) {
             telegram('sendphoto', [
                 'chat_id' => $id_admin,
