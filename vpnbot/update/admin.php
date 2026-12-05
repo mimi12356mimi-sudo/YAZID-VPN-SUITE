@@ -423,7 +423,11 @@ if ($text == "📞 تنظیم نام کاربری پشتیبانی") {
 
     sendmessage($from_id, $textbotlang['Admin']['Payment']['reasonRejecting'], $backadmin, 'HTML');
     step('reject-dec', $from_id);
-    Editmessagetext($from_id, $message_id, $text_inline, null);
+    if (!empty($caption_inline)) {
+        Editmessagecaption($from_id, $message_id, $text_reject, null, 'HTML');
+    } else {
+        Editmessagetext($from_id, $message_id, $text_inline, null, 'HTML');
+    }
 } elseif ($user['step'] == "reject-dec") {
     $Payment_report = select("payment_report", "*", "id_order", $user['Processing_value_one'], "select");
     update("payment_report", "dec_not_confirmed", $text, "id_order", $user['Processing_value_one']);
