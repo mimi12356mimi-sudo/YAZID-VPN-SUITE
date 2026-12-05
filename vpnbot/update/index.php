@@ -1472,7 +1472,8 @@ $textonebuy
     $baseAmount = (int)$text;
     update("user", "Processing_value", $baseAmount, "id", $from_id);
     $agentPayRows = [];
-    $cardReady = trim((string)($setting['agent_card_number'] ?? '')) !== '' && trim((string)($setting['agent_card_holder'] ?? '')) !== '';
+    $agentCards = yazidAgentCardsFromSettings($setting);
+    $cardReady = count($agentCards) > 0;
     if ($cardReady) $agentPayRows[] = [['text' => '💳 کارت‌به‌کارت نماینده', 'callback_data' => 'agentpay_card']];
     if (getPaySettingValue('zarinpalstatus', 'offzarinpal') === 'onzarinpal' && trim((string)getPaySettingValue('merchant_zarinpal', '0')) !== '0') $agentPayRows[] = [['text' => 'زرین‌پال', 'callback_data' => 'agentpay_zarinpal']];
     if (getPaySettingValue('statusaqayepardakht', 'offaqayepardakht') === 'onaqayepardakht' && trim((string)getPaySettingValue('merchant_id_aqayepardakht', '0')) !== '0') $agentPayRows[] = [['text' => 'آقای پرداخت', 'callback_data' => 'agentpay_aqayepardakht']];
@@ -1500,21 +1501,24 @@ $textonebuy
         return;
     }
     $baseAmount = (int)($user['Processing_value'] ?? 0);
-    $cardNumber = trim((string)($setting['agent_card_number'] ?? ''));
-    $cardHolder = trim((string)($setting['agent_card_holder'] ?? ''));
-    if ($baseAmount < 1 || $cardNumber === '' || $cardHolder === '') {
-        sendmessage($from_id, "❌ اطلاعات کارت نماینده کامل نیست یا مبلغ شارژ منقضی شده است.", $keyboard, 'HTML');
+    $agentCards = yazidAgentCardsFromSettings($setting);
+    if ($baseAmount < 1 || !$agentCards) {
+        sendmessage($from_id, "❌ مبلغ شارژ منقضی شده یا هیچ کارت فعالی برای این نمایندگی ثبت نشده است.", $keyboard, 'HTML');
         step('home', $from_id);
         return;
     }
+    $selectedCard = $agentCards[random_int(0, count($agentCards) - 1)];
+    $cardNumber = $selectedCard['number'];
+    $cardHolder = $selectedCard['holder'];
     $randomString = generatePaymentOrderId();
     $exactAmount = $baseAmount + random_int(11, 99);
     $stmt = $pdo->prepare("INSERT INTO payment_report (id_user,id_order,time,price,payment_Status,Payment_Method,id_invoice,bottype) VALUES (?,?,?,?,?,?,?,?)");
     $stmt->execute([$from_id, $randomString, date('Y/m/d H:i:s'), $exactAmount, 'Unpaid', 'cart to cart', '0 | 0', $ApiToken]);
-    $cardDescription = trim((string)($setting['agent_card_description'] ?? ''));
+    $cardDescription = trim((string)($selectedCard['description'] ?? ''));
     $cardDetails = "💳 شماره کارت: <code>" . htmlspecialchars($cardNumber, ENT_QUOTES, 'UTF-8') . "</code>\n👤 به نام: <b>" . htmlspecialchars($cardHolder, ENT_QUOTES, 'UTF-8') . "</b>";
     if ($cardDescription !== '') $cardDetails .= "\n\n📝 توضیحات: " . htmlspecialchars($cardDescription, ENT_QUOTES, 'UTF-8');
-    sendmessage($from_id, "💳 مبلغ پایه: " . number_format($baseAmount) . " تومان\n🔐 مبلغ دقیق واریز: <b>" . number_format($exactAmount) . " تومان</b>\n\nلطفاً دقیقاً همین مبلغ را واریز کن.\n\n" . $cardDetails, $backuser, 'HTML');
+    $cardMarkup = json_encode(['inline_keyboard' => [[['text' => '📋 کپی شماره کارت', 'copy_text' => ['text' => $cardNumber]]]]], JSON_UNESCAPED_UNICODE);
+    sendmessage($from_id, "💳 مبلغ پایه: " . number_format($baseAmount) . " تومان\n🔐 مبلغ دقیق واریز: <b>" . number_format($exactAmount) . " تومان</b>\n\nلطفاً دقیقاً همین مبلغ را واریز کن.\n\n" . $cardDetails, $cardMarkup, 'HTML');
     step("getresidcart", $from_id);
     savedata("clear", "id_order", $randomString);
 } elseif (str_starts_with((string)$datain, 'agentpay_') && $datain !== 'agentpay_card' && $datain !== 'agentpay_cancel') {
