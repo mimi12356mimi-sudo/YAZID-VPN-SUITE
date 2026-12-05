@@ -1018,13 +1018,115 @@ if ($text == "📞 تنظیم نام کاربری پشتیبانی") {
     step("home", $from_id);
     sendmessage($from_id, "✅ درگاه و تنظیمات مالی آن برای همین نمایندگی ذخیره و فعال شد.\n\nقبل از دریافت پرداخت واقعی، Callback/Webhook درگاه را بررسی کن.", $keyboardadmin, 'HTML');
     return;
+} elseif ($datain === 'agentcards_menu') {
+    $agentCards = yazidAgentCardsFromSettings($setting);
+    $cardLines = ["💳 <b>مدیریت کارت‌های بانکی نمایندگی</b>", "", "تعداد کارت‌های ثبت‌شده: " . count($agentCards), ""];
+    $cardButtons = [];
+    foreach ($agentCards as $cardIndex => $card) {
+        $cardLines[] = ($cardIndex + 1) . ". <code>" . htmlspecialchars($card['number'], ENT_QUOTES, 'UTF-8') . "</code>";
+        $cardLines[] = "👤 " . htmlspecialchars($card['holder'], ENT_QUOTES, 'UTF-8');
+        if (($card['description'] ?? '') !== '') $cardLines[] = "📝 " . htmlspecialchars($card['description'], ENT_QUOTES, 'UTF-8');
+        $cardLines[] = "";
+        $cardButtons[] = [['text' => '🗑 حذف کارت ' . ($cardIndex + 1), 'callback_data' => 'agentcards_delete_' . $cardIndex]];
+    }
+    if (!$agentCards) $cardLines[] = "هنوز هیچ کارتی ثبت نشده است.";
+    $cardButtons[] = [['text' => '➕ افزودن کارت جدید', 'callback_data' => 'agentcards_add']];
+    $cardButtons[] = [['text' => '🔙 بازگشت به امور مالی', 'callback_data' => 'agentfinance_back']];
+    sendmessage($from_id, implode("\n", $cardLines), json_encode(['inline_keyboard' => $cardButtons], JSON_UNESCAPED_UNICODE), 'HTML');
+    step("home", $from_id);
+    return;
+} elseif ($datain === 'agentcards_add') {
+    step("agent_card_number", $from_id);
+    sendmessage($from_id, "➕ <b>افزودن کارت بانکی</b>\n\nشماره کارت ۱۶ رقمی را بدون فاصله ارسال کن.", $backadmin, 'HTML');
+    return;
+} elseif (preg_match('/^agentcards_delete_(\\d+)$/', (string)$datain, $cardDeleteMatch)) {
+    $agentCards = yazidAgentCardsFromSettings($setting);
+    $deleteIndex = (int)$cardDeleteMatch[1];
+    if (!isset($agentCards[$deleteIndex])) {
+        sendmessage($from_id, "❌ این کارت قبلاً حذف شده یا وجود ندارد.", $keyboardadmin, 'HTML');
+        return;
+    }
+    array_splice($agentCards, $deleteIndex, 1);
+    if (!yazidSaveAgentCards($setting, $agentCards, (string)$ApiToken)) {
+        sendmessage($from_id, "❌ ذخیره حذف کارت ناموفق بود. دوباره تلاش کن.", $keyboardadmin, 'HTML');
+        return;
+    }
+    $cardLines = ["✅ کارت انتخاب‌شده حذف شد.", "", "کارت‌های باقی‌مانده: " . count($agentCards)];
+    $cardButtons = [];
+    foreach ($agentCards as $cardIndex => $card) {
+        $cardLines[] = ($cardIndex + 1) . ". <code>" . htmlspecialchars($card['number'], ENT_QUOTES, 'UTF-8') . "</code> — " . htmlspecialchars($card['holder'], ENT_QUOTES, 'UTF-8');
+        $cardButtons[] = [['text' => '🗑 حذف کارت ' . ($cardIndex + 1), 'callback_data' => 'agentcards_delete_' . $cardIndex]];
+    }
+    $cardButtons[] = [['text' => '➕ افزودن کارت جدید', 'callback_data' => 'agentcards_add']];
+    $cardButtons[] = [['text' => '🔙 بازگشت به امور مالی', 'callback_data' => 'agentfinance_back']];
+    sendmessage($from_id, implode("\n", $cardLines), json_encode(['inline_keyboard' => $cardButtons], JSON_UNESCAPED_UNICODE), 'HTML');
+    step("home", $from_id);
+    return;
+} elseif (in_array(($user['step'] ?? ''), ['agent_card_number', 'get_agent_card_number'], true)) {
+    $number = preg_replace('/\\D+/', '', (string)$text);
+    if (!preg_match('/^\\d{16}$/', $number)) {
+        sendmessage($from_id, "❌ شماره کارت باید دقیقاً ۱۶ رقم باشد. دوباره ارسال کن.", $backadmin, 'HTML');
+        return;
+    }
+    update("user", "Processing_value_one", $number, "id", $from_id);
+    step("agent_card_holder", $from_id);
+    sendmessage($from_id, "👤 نام و نام خانوادگی صاحب کارت را ارسال کن.", $backadmin, 'HTML');
+    return;
+} elseif (in_array(($user['step'] ?? ''), ['agent_card_holder', 'get_agent_card_holder'], true)) {
+    $holder = trim((string)$text);
+    if ($holder === '' || mb_strlen($holder) > 100) {
+        sendmessage($from_id, "❌ نام صاحب کارت معتبر نیست؛ دوباره ارسال کن (حداکثر ۱۰۰ نویسه).", $backadmin, 'HTML');
+        return;
+    }
+    update("user", "Processing_value_tow", $holder, "id", $from_id);
+    step("agent_card_description", $from_id);
+    sendmessage($from_id, "📝 توضیحات کارت را بفرست؛ اگر توضیحی نداری «ندارد» ارسال کن.", $backadmin, 'HTML');
+    return;
+} elseif (in_array(($user['step'] ?? ''), ['agent_card_description', 'get_agent_card_description'], true)) {
+    $description = trim((string)$text);
+    if ($description === '' || mb_strlen($description) > 500) {
+        sendmessage($from_id, "❌ توضیحات معتبر نیست؛ دوباره ارسال کن (حداکثر ۵۰۰ نویسه).", $backadmin, 'HTML');
+        return;
+    }
+    $agentCards = yazidAgentCardsFromSettings($setting);
+    $newNumber = preg_replace('/\\D+/', '', (string)($user['Processing_value_one'] ?? ''));
+    $newHolder = trim((string)($user['Processing_value_tow'] ?? ''));
+    if (!preg_match('/^\\d{16}$/', $newNumber) || $newHolder === '') {
+        step("home", $from_id);
+        sendmessage($from_id, "❌ اطلاعات کارت ناقص شد؛ افزودن کارت را دوباره آغاز کن.", $keyboardadmin, 'HTML');
+        return;
+    }
+    foreach ($agentCards as $existingCard) {
+        if ($existingCard['number'] === $newNumber) {
+            step("home", $from_id);
+            sendmessage($from_id, "❌ این شماره کارت قبلاً ثبت شده است.", $keyboardadmin, 'HTML');
+            return;
+        }
+    }
+    if (count($agentCards) >= 50) {
+        step("home", $from_id);
+        sendmessage($from_id, "❌ حداکثر ۵۰ کارت می‌توانی ثبت کنی.", $keyboardadmin, 'HTML');
+        return;
+    }
+    $agentCards[] = ['number' => $newNumber, 'holder' => $newHolder, 'description' => $description === 'ندارد' ? '' : $description];
+    if (!yazidSaveAgentCards($setting, $agentCards, (string)$ApiToken)) {
+        sendmessage($from_id, "❌ ذخیره کارت ناموفق بود. دوباره تلاش کن.", $keyboardadmin, 'HTML');
+        return;
+    }
+    step("home", $from_id);
+    sendmessage($from_id, "✅ کارت جدید با موفقیت اضافه شد. از این پس هنگام پرداخت کارت‌به‌کارت، یکی از کارت‌های فعال به‌صورت تصادفی نمایش داده می‌شود.", json_encode(['inline_keyboard' => [
+        [['text' => '💳 مشاهده و مدیریت کارت‌ها', 'callback_data' => 'agentcards_menu']],
+        [['text' => '🔙 امور مالی', 'callback_data' => 'agentfinance_back']]
+    ]], JSON_UNESCAPED_UNICODE), 'HTML');
+    return;
 } elseif ($datain === 'agentfinance_back') {
     step("home", $from_id);
     sendmessage($from_id, "به پنل مدیریت برگشتی.", $keyboardadmin, 'HTML');
     return;
 } elseif ($text === "💰 امور مالی") {
+    $agentCardsForFinance = yazidAgentCardsFromSettings($setting);
     $financeMethods = [
-        ['name' => 'کارت‌به‌کارت اختصاصی نمایندگی', 'enabled' => trim((string)($setting['agent_card_number'] ?? '')) !== '' && trim((string)($setting['agent_card_holder'] ?? '')) !== ''],
+        ['name' => 'کارت‌به‌کارت اختصاصی نمایندگی (' . count($agentCardsForFinance) . ' کارت)', 'enabled' => count($agentCardsForFinance) > 0],
         ['name' => 'زرین‌پال', 'enabled' => getPaySettingValue('zarinpalstatus', 'offzarinpal') === 'onzarinpal'],
         ['name' => 'آقای پرداخت', 'enabled' => getPaySettingValue('statusaqayepardakht', 'offaqayepardakht') === 'onaqayepardakht'],
         ['name' => 'واریزا', 'enabled' => getPaySettingValue('variza_status', 'offvariza') === 'onvariza'],
@@ -1040,9 +1142,10 @@ if ($text == "📞 تنظیم نام کاربری پشتیبانی") {
     }
     $financeLines[] = "";
     $financeLines[] = "گروه گزارش پرداخت: " . (trim((string)($setting['agent_report_group'] ?? '')) !== '' ? "تنظیم شده" : "تنظیم نشده");
-    $financeLines[] = "برای ثبت شماره کارت و نام صاحب کارت از دکمه «💳 تنظیم اطلاعات کارت» استفاده کن.";
+    $financeLines[] = "کارت‌های بانکی ثبت‌شده: " . count($agentCardsForFinance);
     $financeLines[] = "وضعیت تنظیمات مستقل درگاه‌ها: " . (!empty($setting['agent_payment_configured']) ? "فعال" : "هنوز پیکربندی نشده");
     $financeMarkup = json_encode(['inline_keyboard' => [
+        [['text' => '💳 مدیریت کارت‌های بانکی', 'callback_data' => 'agentcards_menu']],
         [['text' => '🔐 تنظیم درگاه‌های آنلاین', 'callback_data' => 'agentgateway_menu']],
         [['text' => 'بازگشت به پنل', 'callback_data' => 'agentfinance_back']]
     ]], JSON_UNESCAPED_UNICODE);
@@ -1142,45 +1245,7 @@ if ($text == "📞 تنظیم نام کاربری پشتیبانی") {
 } elseif ($text == "📝 تنظیم متون") {
     sendmessage($from_id, "📌 برای تغییر متن یکی از گزینه های زیر را انتخاب نمایید", $keyboard_change_price, 'HTML');
 } elseif (in_array($text, ["تنظیم کارت دریافت وجه", "💳 تنظیم شماره کارت", "💳 تنظیم اطلاعات کارت"], true)) {
-    $currentCard = "💳 <b>اطلاعات کارت دریافت وجه همین نمایندگی</b>\n\n"
-        . "شماره کارت: <code>" . htmlspecialchars((string)($setting['agent_card_number'] ?? 'ثبت نشده'), ENT_QUOTES, 'UTF-8') . "</code>\n"
-        . "نام صاحب کارت: " . htmlspecialchars((string)($setting['agent_card_holder'] ?? 'ثبت نشده'), ENT_QUOTES, 'UTF-8') . "\n"
-        . "توضیحات: " . htmlspecialchars((string)($setting['agent_card_description'] ?? $setting['cart_info'] ?? 'ثبت نشده'), ENT_QUOTES, 'UTF-8');
-    sendmessage($from_id, $currentCard . "\n\nابتدا شماره کارت ۱۶ رقمی را بدون فاصله ارسال کن.", $backadmin, 'HTML');
-    step("get_agent_card_number", $from_id);
-} elseif (($user['step'] ?? '') === "get_agent_card_number") {
-    $number = preg_replace('/\D+/', '', (string)$text);
-    if (!preg_match('/^\d{16}$/', $number)) {
-        sendmessage($from_id, "❌ شماره کارت باید دقیقاً ۱۶ رقم باشد. دوباره ارسال کن.", $backadmin, 'HTML');
-        return;
-    }
-    $setting['agent_card_number'] = $number;
-    update("botsaz", "setting", json_encode($setting, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), "bot_token", $ApiToken);
-    sendmessage($from_id, "✅ شماره کارت ذخیره شد. حالا نام و نام خانوادگی صاحب کارت را دقیقاً ارسال کن.", $backadmin, 'HTML');
-    step("get_agent_card_holder", $from_id);
-} elseif (($user['step'] ?? '') === "get_agent_card_holder") {
-    $holder = trim((string)$text);
-    if ($holder === '' || mb_strlen($holder) > 100) {
-        sendmessage($from_id, "❌ نام صاحب کارت معتبر نیست؛ دوباره ارسال کن (حداکثر ۱۰۰ نویسه).", $backadmin, 'HTML');
-        return;
-    }
-    $setting['agent_card_holder'] = $holder;
-    update("botsaz", "setting", json_encode($setting, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), "bot_token", $ApiToken);
-    sendmessage($from_id, "✅ نام صاحب کارت ذخیره شد. حالا توضیحات پرداخت را ارسال کن؛ اگر توضیحی نداری «ندارد» بفرست.", $backadmin, 'HTML');
-    step("get_agent_card_description", $from_id);
-} elseif (($user['step'] ?? '') === "get_agent_card_description") {
-    $description = trim((string)$text);
-    if ($description === '' || mb_strlen($description) > 1000) {
-        sendmessage($from_id, "❌ توضیحات معتبر نیست؛ دوباره ارسال کن (حداکثر ۱۰۰۰ نویسه).", $backadmin, 'HTML');
-        return;
-    }
-    $setting['agent_card_description'] = $description === 'ندارد' ? '' : $description;
-    $setting['cart_info'] = "💳 شماره کارت: " . (string)$setting['agent_card_number']
-        . "\n👤 به نام: " . (string)$setting['agent_card_holder']
-        . (($setting['agent_card_description'] ?? '') !== '' ? "\n\n📝 توضیحات: " . (string)$setting['agent_card_description'] : '');
-    update("botsaz", "setting", json_encode($setting, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), "bot_token", $ApiToken);
-    step("home", $from_id);
-    sendmessage($from_id, "✅ اطلاعات کارت با موفقیت ذخیره شد و از این پس نام صاحب کارت هم به مشتری نمایش داده می‌شود.", $keyboardadmin, 'HTML');
+    sendmessage($from_id, "مدیریت کارت‌های بانکی به بخش «💰 امور مالی» منتقل شده است.", json_encode(['inline_keyboard' => [[['text' => '💳 مدیریت کارت‌ها', 'callback_data' => 'agentcards_menu']]]], JSON_UNESCAPED_UNICODE), 'HTML');
 } elseif ($text == "دکمه خرید") {
     sendmessage($from_id, "📌 جهت تنظیم متن جدید را ارسال نمایید. توضیحات فعلی :", $backadmin, 'HTML');
     sendmessage($from_id, $text_bot_var['btn_keyboard']['buy'], $backadmin, 'HTML');
