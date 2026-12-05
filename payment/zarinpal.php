@@ -27,6 +27,7 @@ if (!is_array($Payment_reports)) {
     exit('order not found');
 }
 setPaymentBotContext($Payment_reports);
+$setting = config_all('setting');
 if ($Payment_reports['payment_Status'] == "expire") {
     exit('order expired');
 }
