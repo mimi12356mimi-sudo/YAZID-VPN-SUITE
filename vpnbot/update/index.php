@@ -50,8 +50,19 @@ if (empty($datain) && strtolower((string) $Chat_type) === 'private') {
         'سرویس تست' => 'test',
         'سرویس های من' => 'backorder',
         'سرویس‌های من' => 'backorder',
+        'سرویس من' => 'backorder',
+        'لیست سرویس های من' => 'backorder',
+        'لیست سرویس‌های من' => 'backorder',
+        'سرویس های خریداری شده' => 'backorder',
         'حساب کاربری و کیف پول' => 'account',
         'مشخصات کاربری' => 'account',
+        'مشخصات کاربر' => 'account',
+        'اطلاعات کاربری' => 'account',
+        'اطلاعات کاربر' => 'account',
+        'حساب کاربری' => 'account',
+        'پروفایل کاربری' => 'account',
+        'پروفایل' => 'account',
+        'کیف پول' => 'account',
         'پشتیبانی' => 'support',
         'پنل مدیریت' => 'admin',
     ];
@@ -77,9 +88,30 @@ if (empty($datain) && strtolower((string) $Chat_type) === 'private') {
     if ($incomingLabel !== '' && isset($replyMenuActions[$incomingLabel])) {
         $datain = $replyMenuActions[$incomingLabel];
     }
+
+    // Last-resort semantic routing: Telegram ReplyKeyboard buttons return only
+    // visible text. If an old keyboard is still cached on the user's device,
+    // its previous title may differ from text.json. Recognize the two core
+    // actions by their Persian meaning as well as by exact configured labels.
+    if ($incomingLabel !== '' && empty($datain)) {
+        $has = static function (string $word) use ($incomingLabel): bool {
+            return function_exists('mb_strpos')
+                ? mb_strpos($incomingLabel, $word, 0, 'UTF-8') !== false
+                : strpos($incomingLabel, $word) !== false;
+        };
+        if ($has('سرویس') && ($has('من') || $has('خریداری') || $has('لیست'))) {
+            $datain = 'backorder';
+        } elseif (
+            $has('مشخصات') || $has('اطلاعات') || $has('پروفایل') ||
+            $has('کیف پول') || ($has('حساب') && $has('کاربر'))
+        ) {
+            $datain = 'account';
+        }
+    }
 }
-// Remove legacy inline markup when a customer taps one of the old menu actions.
-if (in_array((string) $datain, ['buy', 'test', 'backorder', 'account', 'support', 'admin', 'backuser'], true) && !empty($message_id)) {
+// Only remove an old inline keyboard for an actual callback query. A ReplyKeyboard
+// tap is a new user message and has no inline markup to edit.
+if (in_array((string) $datain, ['buy', 'test', 'backorder', 'account', 'support', 'admin', 'backuser'], true) && !empty($callback_query_id) && !empty($message_id)) {
     telegram('editMessageReplyMarkup', [
         'chat_id' => $from_id,
         'message_id' => $message_id,
