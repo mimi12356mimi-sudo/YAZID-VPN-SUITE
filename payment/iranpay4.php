@@ -40,8 +40,8 @@ if ($order_id === '') {
 }
 
 $payment = select("payment_report", "*", "id_order", $order_id, "select");
-if (!$payment) {
-    iranpay4_finish(false, $failedTitle, 'این سفارش پیدا نشد.');
+if (!$payment || ($payment['Payment_Method'] ?? '') !== 'AbanGateway') {
+    iranpay4_finish(false, $failedTitle, 'این سفارش برای آبان‌گیت‌وی پیدا نشد.');
 }
 setPaymentBotContext($payment);
 $setting = config_all('setting');
