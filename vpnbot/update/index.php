@@ -23,6 +23,21 @@ $text_bot_var = json_decode(file_get_contents(__DIR__ . '/text.json'), true);
 if (!checktelegramip())
     die("Unauthorized access");
 
+// ReplyKeyboard buttons send their visible text instead of callback_data.
+if (empty($datain) && strtolower((string) $Chat_type) === 'private') {
+    $replyMenuActions = [
+        'خرید اشتراک' => 'buy',
+        'سرویس تست' => 'test',
+        'سرویس‌های من' => 'backorder',
+        'حساب کاربری و کیف پول' => 'account',
+        'پشتیبانی' => 'support',
+        'پنل مدیریت' => 'admin',
+    ];
+    if (isset($replyMenuActions[(string) $text])) {
+        $datain = $replyMenuActions[(string) $text];
+    }
+}
+
 $textbotlang = languagechange();
 $dataBase = select("botsaz", "*", "bot_token", $ApiToken, "select");
 $agentWebhookSecret = ensureAgentWebhookSecret($dataBase);
