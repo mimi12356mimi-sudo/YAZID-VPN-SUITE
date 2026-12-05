@@ -1324,7 +1324,29 @@ if (($text == $text_bot_var['btn_keyboard']['buy'] || $datain == 'buy') && $sett
         $textcreatuser = str_replace('{password}', $dataoutput['subscription_url'], $textcreatuser);
         update("invoice", "user_info", $dataoutput['subscription_url'], "id_invoice", $randomString);
     }
-    if ($marzban_list_get['type'] == "Manualsale" | $marzban_list_get['type'] == "ibsng") {
+    if (($marzban_list_get['type'] ?? '') === 'vpn_ui') {
+        $textcreatuser = str_replace("<code>OpenVPN</code>", "", $textcreatuser);
+        if (($marzban_list_get['sublink'] ?? '') === 'onsublink' && !empty($dataoutput['subscription_url'])) {
+            $textcreatuser .= "\n\n🔗 لینک اشتراک:\n<code>" . htmlspecialchars((string) $dataoutput['subscription_url'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</code>";
+        }
+        sendmessage($from_id, $textcreatuser, null, 'HTML');
+        $openVpnData = is_array($dataoutput['openvpn'] ?? null) ? $dataoutput['openvpn'] : [];
+        $sentOpenVpn = false;
+        foreach (['udp', 'tcp'] as $openVpnProtocol) {
+            if (!empty($openVpnData['profiles'][$openVpnProtocol])) {
+                $sent = sendOpenVpnFile($from_id, $openVpnData, $openVpnProtocol);
+                $sentOpenVpn = $sentOpenVpn || (is_array($sent) && !empty($sent['ok']));
+            }
+        }
+        if (!$sentOpenVpn && !empty($openVpnData['content'])) {
+            $sent = sendOpenVpnFile($from_id, $openVpnData);
+            $sentOpenVpn = is_array($sent) && !empty($sent['ok']);
+        }
+        if (!$sentOpenVpn) {
+            error_log('[YAZID reseller bot] VPN-UI account created but OpenVPN file delivery failed. invoice=' . $randomString);
+            sendmessage($from_id, "⚠️ سرویس ساخته شد اما ارسال فایل OpenVPN از تلگرام ناموفق بود. کد پیگیری: <code>{$randomString}</code>", null, 'HTML');
+        }
+    } elseif ($marzban_list_get['type'] == "Manualsale" || $marzban_list_get['type'] == "ibsng") {
         sendmessage($from_id, $textcreatuser, null, 'HTML');
     } else {
         if (count($dataoutput['configs']) != 1 and $marzban_list_get['config'] == "onconfig") {
