@@ -693,7 +693,7 @@ function config_all(string $scope, bool $fresh = false): array
         $raw = $stmt->fetchColumn();
         $agentSettings = is_string($raw) ? json_decode($raw, true) : [];
         if (is_array($agentSettings)) {
-            if (!empty($agentSettings['agent_report_group'])) $values['Channel_Report'] = $agentSettings['agent_report_group'];
+            $values['Channel_Report'] = trim((string)($agentSettings['agent_report_group'] ?? ''));
             if (isset($agentSettings['channel'])) $values['channel'] = $agentSettings['channel'];
         }
     }
