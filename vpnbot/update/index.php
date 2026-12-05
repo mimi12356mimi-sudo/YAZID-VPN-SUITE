@@ -1599,8 +1599,23 @@ $textonebuy
     $cardDescription = trim((string)($selectedCard['description'] ?? ''));
     $cardDetails = "💳 شماره کارت: <code>" . htmlspecialchars($cardNumber, ENT_QUOTES, 'UTF-8') . "</code>\n👤 به نام: <b>" . htmlspecialchars($cardHolder, ENT_QUOTES, 'UTF-8') . "</b>";
     if ($cardDescription !== '') $cardDetails .= "\n\n📝 توضیحات: " . htmlspecialchars($cardDescription, ENT_QUOTES, 'UTF-8');
-    $cardMarkup = json_encode(['inline_keyboard' => [[['text' => '📋 کپی شماره کارت', 'copy_text' => ['text' => $cardNumber]]]]], JSON_UNESCAPED_UNICODE);
-    sendmessage($from_id, "💳 مبلغ پایه: " . number_format($baseAmount) . " تومان\n🔐 مبلغ دقیق واریز: <b>" . number_format($exactAmount) . " تومان</b>\n\nلطفاً دقیقاً همین مبلغ را واریز کن.\n\n" . $cardDetails, $cardMarkup, 'HTML');
+    $cardMarkup = json_encode([
+        'inline_keyboard' => [
+            [
+                ['text' => '📋 کپی شماره کارت', 'copy_text' => ['text' => $cardNumber]],
+                ['text' => '📋 کپی مبلغ دقیق', 'copy_text' => ['text' => (string)$exactAmount]],
+            ],
+            [
+                ['text' => '✅ پرداخت کردم | ارسال رسید', 'callback_data' => 'agentpay_receipt'],
+            ],
+        ]
+    ], JSON_UNESCAPED_UNICODE);
+    sendmessage(
+        $from_id,
+        "💳 مبلغ پایه: " . number_format($baseAmount) . " تومان\n🔐 مبلغ دقیق واریز: <b>" . number_format($exactAmount) . " تومان</b>\n\nلطفاً دقیقاً همین مبلغ را واریز کن. پس از واریز، دکمه «پرداخت کردم | ارسال رسید» را بزن و تصویر رسید را ارسال کن.\n\n" . $cardDetails,
+        $cardMarkup,
+        'HTML'
+    );
     step("getresidcart", $from_id);
     savedata("clear", "id_order", $randomString);
 } elseif (str_starts_with((string)$datain, 'agentpay_') && $datain !== 'agentpay_card' && $datain !== 'agentpay_cancel') {
@@ -1699,7 +1714,28 @@ $textonebuy
     $paymentKeyboard = json_encode(['inline_keyboard' => [[['text' => 'پرداخت آنلاین', 'url' => $paymentUrl]]]], JSON_UNESCAPED_UNICODE);
     sendmessage($from_id, "✅ فاکتور پرداخت ساخته شد.\n🧾 کد پیگیری: <code>{$randomString}</code>\n💰 مبلغ: <b>" . number_format($baseAmount) . " تومان</b>\n\nپس از پرداخت، کیف پول به‌صورت خودکار شارژ می‌شود.", $paymentKeyboard, 'HTML');
     step('home', $from_id);
+} elseif ($datain === "agentpay_receipt") {
+    $userdate = json_decode((string)($user['Processing_value'] ?? ''), true);
+    $orderId = (string)($userdate['id_order'] ?? '');
+    $receiptOrderStmt = $pdo->prepare("SELECT id_order, payment_Status FROM payment_report WHERE id_order = ? AND id_user = ? AND bottype = ? LIMIT 1");
+    $receiptOrderStmt->execute([$orderId, $from_id, $ApiToken]);
+    $receiptOrder = $receiptOrderStmt->fetch(PDO::FETCH_ASSOC);
+    if (!$receiptOrder || $receiptOrder['payment_Status'] !== 'Unpaid') {
+        sendmessage($from_id, "❌ سفارش پرداخت معتبر نیست یا قبلاً بررسی شده است. دوباره از افزایش موجودی شروع کن.", $keyboard, 'HTML');
+        step('home', $from_id);
+        return;
+    }
+    step('getresidcart_waiting', $from_id);
+    if (!empty($callback_query_id)) telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id, 'text' => 'منتظر تصویر رسید هستیم']);
+    sendmessage($from_id, "📸 حالا تصویر رسید واریز را به‌صورت عکس یا فایل ارسال کن. تا زمان ارسال رسید، کیف پول شارژ نمی‌شود.", $backuser, 'HTML');
 } elseif ($user['step'] == "getresidcart") {
+    sendmessage($from_id, "برای ارسال رسید، ابتدا دکمه «پرداخت کردم | ارسال رسید» را زیر اطلاعات کارت بزن.", null, 'HTML');
+    return;
+} elseif ($user['step'] == "getresidcart_waiting") {
+    if (!$photo && !$document) {
+        sendmessage($from_id, "❌ لطفاً تصویر رسید را به‌صورت عکس یا فایل ارسال کن.", $backuser, 'HTML');
+        return;
+    }
     $userdate = json_decode($user['Processing_value'], true);
     $PaymentReport = select("payment_report", '*', "id_order", $userdate['id_order'], "select");
     $Confirm_pay = json_encode([
