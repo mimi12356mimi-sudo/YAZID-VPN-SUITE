@@ -37,7 +37,7 @@ if (!in_array($from_id, $admin_ids_decoded) && !in_array($from_id, $admin_idsmai
 }
 // The reseller storefront uses a persistent ReplyKeyboard so its main
 // buttons stay at the bottom of Telegram instead of being attached inline.
-$keyboard = ['keyboard' => [], 'resize_keyboard' => true, 'one_time_keyboard' => false, 'is_persistent' => true];
+$keyboard = ['keyboard' => [], 'resize_keyboard' => true, 'one_time_keyboard' => true, 'is_persistent' => false];
 $tempArray = [];
 foreach ($keyboarddate as $button) {
     $tempArray[] = ['text' => $button['text']];
@@ -132,8 +132,8 @@ $keyboardprice = json_encode([
         ],
     ],
     'resize_keyboard' => true,
-    'one_time_keyboard' => false,
-    'is_persistent' => true
+    'one_time_keyboard' => true,
+    'is_persistent' => false
 ]);
 
 $keyboard_change_price = json_encode([
