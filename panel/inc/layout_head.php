@@ -117,7 +117,7 @@ foreach ($appearance as $key => $value) {
 
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-brand">
-        <div class="brand-mark"><img src="../assets/yazid-logo.svg" alt="YAZID VPN"></div>
+        <div class="brand-mark"><img src="../assets/yazid-logo.svg" alt="YAZID"></div>
         <div class="brand-name">YAZID<span>VPN MANAGEMENT</span></div>
       </div>
       <nav class="sidebar-nav">
