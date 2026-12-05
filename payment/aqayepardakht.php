@@ -24,6 +24,7 @@ if (!is_array($payment_row) || $payment_row['Payment_Method'] !== "aqayepardakht
     http_response_code(404);
     exit('order not found');
 }
+setPaymentBotContext($payment_row);
 if ($payment_row['payment_Status'] == "expire") {
     exit('order expired');
 }
