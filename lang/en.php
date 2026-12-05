@@ -2182,7 +2182,7 @@ User groups: f,n,n2
 ❌ If you want the panel to be shown for all user groups, send the text all',
                         'userGroupChanged' => '📌 User group changed successfully',
                         'btnSubLinkDomain' => '🔗 Subscription link domain',
-                        'askSubLinkSample' => '📌 For VPN-UI, first create a test user in the panel. Copy that user’s complete Subscription URL and send it here.\n\nExample: <code>https://sub.example.com:2097/sub/TEST_SUB_ID</code>\n\nThe bot will test the URL and save the base path only if it receives a valid OpenVPN profile. It will append each customer’s own subscription ID automatically.' ,
+                        'askSubLinkSample' => '📌 For VPN-UI, first create a test user in the panel. Copy that user’s complete Subscription URL and send it here.\n\nExample: <code>https://sub.example.com:2097/sub/TEST_SUB_ID or https://sub.example.com:2097/sub/PANEL_PATH/TEST_SUB_ID</code>\n\nThe bot will test the URL and save the base path only if it receives a valid OpenVPN profile. It will append each customer’s own subscription ID automatically.' ,
                         'subLinkInactive' => '❌ Could not connect to the subscription link
 
 🔗 Link: <code>%s</code>
