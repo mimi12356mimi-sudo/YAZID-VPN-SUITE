@@ -15,6 +15,59 @@ function readJsonFileIfExists($path, $default = [])
     return is_array($decoded) ? $decoded : $default;
 }
 
+function yazidAgentCardsFromSettings(array $settings): array
+{
+    $raw = $settings['agent_cards'] ?? [];
+    $cards = [];
+    if (is_array($raw)) {
+        foreach ($raw as $card) {
+            if (!is_array($card)) continue;
+            $number = preg_replace('/\\D+/', '', (string)($card['number'] ?? $card['cardnumber'] ?? ''));
+            $holder = trim((string)($card['holder'] ?? $card['namecard'] ?? ''));
+            $description = trim((string)($card['description'] ?? ''));
+            if (preg_match('/^\\d{16}$/', $number) && $holder !== '') {
+                $cards[] = ['number' => $number, 'holder' => $holder, 'description' => $description];
+            }
+        }
+    }
+    if (!$cards) {
+        $number = preg_replace('/\\D+/', '', (string)($settings['agent_card_number'] ?? ''));
+        $holder = trim((string)($settings['agent_card_holder'] ?? ''));
+        if (preg_match('/^\\d{16}$/', $number) && $holder !== '') {
+            $cards[] = [
+                'number' => $number,
+                'holder' => $holder,
+                'description' => trim((string)($settings['agent_card_description'] ?? '')),
+            ];
+        }
+    }
+    return $cards;
+}
+
+function yazidSaveAgentCards(array &$settings, array $cards, string $botToken): bool
+{
+    global $pdo;
+    $cards = array_values($cards);
+    $settings['agent_cards'] = $cards;
+    if ($cards) {
+        $settings['agent_card_number'] = $cards[0]['number'];
+        $settings['agent_card_holder'] = $cards[0]['holder'];
+        $settings['agent_card_description'] = $cards[0]['description'] ?? '';
+        $settings['cart_info'] = "💳 شماره کارت: " . $cards[0]['number']
+            . "\\n👤 به نام: " . $cards[0]['holder']
+            . (($cards[0]['description'] ?? '') !== '' ? "\\n\\n📝 توضیحات: " . $cards[0]['description'] : '');
+    } else {
+        unset($settings['agent_card_number'], $settings['agent_card_holder'], $settings['agent_card_description'], $settings['cart_info']);
+    }
+    try {
+        $stmt = $pdo->prepare("UPDATE botsaz SET setting = ? WHERE bot_token = ?");
+        return $stmt->execute([json_encode($settings, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), $botToken]);
+    } catch (Throwable $e) {
+        error_log('Unable to save reseller card list: ' . $e->getMessage());
+        return false;
+    }
+}
+
 function yazidSendAgentReport(string $topic, string $message): bool
 {
     global $setting;
