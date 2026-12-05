@@ -1553,7 +1553,7 @@ $textonebuy
     } elseif ($gateway === 'aqayepardakht') {
         if ($baseAmount < 5000) { sendmessage($from_id, "حداقل مبلغ آقای پرداخت ۵٬۰۰۰ تومان است.", null, 'HTML'); return; }
         $pay = createPayaqayepardakht($baseAmount, $randomString);
-        if (empty($pay['transid']) || (string)($pay['code'] ?? '') !== '1') { sendmessage($from_id, "❌ ساخت لینک آقای پرداخت ناموفق بود.", $keyboard, 'HTML'); step('home', $from_id); return; }
+        if (empty($pay['transid']) || (string)($pay['status'] ?? '') !== 'success') { sendmessage($from_id, "❌ ساخت لینک آقای پرداخت ناموفق بود.", $keyboard, 'HTML'); step('home', $from_id); return; }
         $method = 'aqayepardakht'; $paymentUrl = 'https://panel.aqayepardakht.ir/startpay/' . rawurlencode((string)$pay['transid']); $dec = (string)$pay['transid'];
     } elseif ($gateway === 'variza') {
         $pay = createPayVariza($baseAmount, $randomString);
