@@ -317,30 +317,15 @@ function telegram($method, $datas = [], $botToken = null)
         return is_array($decoded) ? $decoded : ['ok' => false, 'description' => 'Invalid Telegram response'];
     };
     $result = $send($datas);
-    // Never silently downgrade premium keyboard icons to ordinary emoji.
-    // Telegram only accepts icon_custom_emoji_id for eligible bot owners;
-    // if Telegram rejects it, preserve the original error for diagnosis.
-    $hasPremiumKeyboardIcon = false;
-    if (is_array($datas) && isset($datas['reply_markup']) && is_string($datas['reply_markup'])) {
-        $sentMarkup = json_decode($datas['reply_markup'], true);
-        if (is_array($sentMarkup)) {
-            foreach (['keyboard', 'inline_keyboard'] as $keyboardKey) {
-                foreach (($sentMarkup[$keyboardKey] ?? []) as $row) {
-                    foreach ((array) $row as $button) {
-                        if (is_array($button) && !empty($button['icon_custom_emoji_id'])) {
-                            $hasPremiumKeyboardIcon = true;
-                            break 3;
-                        }
-                    }
-                }
-            }
-        }
-    }
-    if (empty($result['ok']) && $hasPremiumEmoji && is_array($datas) && !$hasPremiumKeyboardIcon) {
+    // If Telegram rejects premium custom emoji (for example because a bot
+    // cannot use custom icons in a particular keyboard context), retry once
+    // with the Unicode fallback. This keeps the bot responsive for every user.
+    if (empty($result['ok']) && $hasPremiumEmoji && is_array($datas)) {
         $fallbackPayload = yazidPrepareAgentEmojiPayload($datas, true);
         $result = $send($fallbackPayload);
-    } elseif (empty($result['ok']) && $hasPremiumKeyboardIcon) {
-        error_log('YAZID premium keyboard emoji rejected by Telegram: ' . (string) ($result['description'] ?? 'unknown Telegram API error'));
+        if (empty($result['ok'])) {
+            error_log('YAZID premium emoji fallback request failed: ' . (string) ($result['description'] ?? 'unknown Telegram API error'));
+        }
     }
     return $result;
 }
