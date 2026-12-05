@@ -831,6 +831,28 @@ if ($text == "📞 تنظیم نام کاربری پشتیبانی") {
     sendDocument($from_id, $csvPath, "📊 گزارش فروش YAZID VPN · " . number_format(count($rows)) . " رکورد");
     @unlink($csvPath);
     sendmessage($from_id, "✅ فایل گزارش فروش ارسال شد.", $keyboardadmin, 'HTML');
+} elseif ($text === "💰 امور مالی") {
+    $financeMethods = [
+        ['name' => 'کارت‌به‌کارت اختصاصی نمایندگی', 'enabled' => trim((string)($setting['agent_card_number'] ?? '')) !== '' && trim((string)($setting['agent_card_holder'] ?? '')) !== ''],
+        ['name' => 'زرین‌پال', 'enabled' => getPaySettingValue('zarinpalstatus', 'offzarinpal') === 'onzarinpal'],
+        ['name' => 'آقای پرداخت', 'enabled' => getPaySettingValue('statusaqayepardakht', 'offaqayepardakht') === 'onaqayepardakht'],
+        ['name' => 'واریزا', 'enabled' => getPaySettingValue('variza_status', 'offvariza') === 'onvariza'],
+        ['name' => 'آبان‌گیت‌وی', 'enabled' => getPaySettingValue('statusiranpay4', 'offiranpay4') === 'oniranpay4'],
+        ['name' => 'ترنادو / CubePay', 'enabled' => getPaySettingValue('statustarnado', 'offternado') === 'onternado'],
+        ['name' => 'درگاه ریالی ۱', 'enabled' => getPaySettingValue('statusSwapWallet', 'offnSolutions') === 'onSwapinoBot'],
+        ['name' => 'NOWPayments', 'enabled' => (string)getPaySettingValue('statusnowpayment', '0') === '1'],
+        ['name' => 'Plisio', 'enabled' => getPaySettingValue('nowpaymentstatus', 'offnowpayment') === 'onnowpayment'],
+    ];
+    $financeLines = ["💰 <b>مرکز امور مالی ربات نمایندگی</b>", "", "روش‌های پرداخت آنلاین از تنظیمات درگاه ربات اصلی به ارث می‌رسند؛ اطلاعات کارت‌به‌کارت مستقل و مخصوص همین نمایندگی است.", ""];
+    foreach ($financeMethods as $method) {
+        $financeLines[] = ($method['enabled'] ? "🟢 " : "⚪ ") . $method['name'] . " — " . ($method['enabled'] ? "فعال" : "غیرفعال");
+    }
+    $financeLines[] = "";
+    $financeLines[] = "گروه گزارش پرداخت: " . (trim((string)($setting['agent_report_group'] ?? '')) !== '' ? "تنظیم شده" : "تنظیم نشده");
+    $financeLines[] = "برای ثبت شماره کارت و نام صاحب کارت از دکمه «💳 تنظیم اطلاعات کارت» استفاده کن.";
+    sendmessage($from_id, implode("\n", $financeLines), $keyboardadmin, 'HTML');
+    step("home", $from_id);
+    return;
 } elseif ($text == "💰 تنظیمات فروشگاه") {
     sendmessage($from_id, "📌 یک گزینه را انتخاب کنید.", $keyboardprice, 'HTML');
 } elseif ($text == "⚙️ وضعیت قابلیت ها") {
