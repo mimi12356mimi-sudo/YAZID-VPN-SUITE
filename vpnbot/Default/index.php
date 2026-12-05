@@ -279,7 +279,7 @@ if ($isAgentBotAdmin && strtolower((string) $Chat_type) === 'private') {
         if (str_starts_with($messageKey, 'messages.')) {
             $messageKey = substr($messageKey, strlen('messages.'));
         }
-        if (!in_array($messageKey, ['welcome', 'back_home', 'no_services', 'support_prompt', 'test_disabled', 'test_limit'], true)) {
+        if (!in_array($messageKey, ['welcome', 'back_home', 'no_services', 'support_prompt', 'test_disabled', 'test_limit', 'add_balance'], true)) {
             update('user', 'Processing_value', '0', 'id', $from_id);
             step('home', $from_id);
             sendmessage($from_id, '❌ مسیر ویرایش معتبر نیست. دوباره از تنظیم متون انتخاب کن.', $keyboard_change_price, 'HTML');
@@ -374,7 +374,7 @@ if ($text == "/start") {
     update("user", "Processing_value_tow", "0", "id", $from_id);
     update("user", "Processing_value_four", "0", "id", $from_id);
     return;
-} elseif ($text == $text_bot_var['btn_keyboard']['wallet'] or $datain == "account") {
+} elseif (($text == $text_bot_var['btn_keyboard']['wallet'] or $datain == "account") && $text !== "دکمه حساب کاربری") {
     $dateacc = jdate('Y/m/d');
     $current_time = time();
     $timeacc = jdate('H:i:s', $current_time);
