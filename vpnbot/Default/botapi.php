@@ -57,7 +57,9 @@ function yazidPrepareAgentEmojiPayload(array $datas, bool $fallback = false): ar
                 if (!is_array($button) || !isset($button['text']) || !is_string($button['text'])) {
                     continue;
                 }
-                if ($fallback) {
+                if ($fallback || $key === 'keyboard') {
+                    // ReplyKeyboardButton does not support icon_custom_emoji_id.
+                    // Keep the Unicode fallback in its label so taps keep working.
                     $button['text'] = yazidStripPremiumEmojiTags($button['text']);
                     unset($button['icon_custom_emoji_id']);
                 } elseif (preg_match('#<tg-emoji\\b[^>]*\\bemoji-id="([0-9]{5,30})"[^>]*>.*?</tg-emoji>#isu', $button['text'], $match)) {
@@ -243,11 +245,17 @@ function yazidApplyAgentButtonStyles($replyMarkup)
                     $catalog[$id] = ['identity' => $identity, 'text' => $label, 'keyboard' => $type, 'seen_at' => time()];
                     $catalogChanged = true;
                 }
-                $style = $styles[$id] ?? 'primary';
-                if (in_array($style, ['primary', 'success', 'danger'], true)) {
-                    $button['style'] = $style;
+                // Telegram button style is supported for inline buttons only.
+                // ReplyKeyboardButton rejects this field and Telegram drops the keyboard.
+                if ($key === 'inline_keyboard') {
+                    $style = $styles[$id] ?? 'primary';
+                    if (in_array($style, ['primary', 'success', 'danger'], true)) {
+                        $button['style'] = $style;
+                    } else {
+                        unset($button['style']);
+                    }
                 } else {
-                    unset($button['style']);
+                    unset($button['style'], $button['icon_custom_emoji_id']);
                 }
                 $markup[$key][$rowIndex][$buttonIndex] = $button;
                 $changed = true;
