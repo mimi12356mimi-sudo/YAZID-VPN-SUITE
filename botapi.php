@@ -435,7 +435,9 @@ function telegram($method, $datas = [], $token = null, $allowEmojiFallback = tru
 {
     global $APIKEY;
 
-    $token = $token === null ? $APIKEY : $token;
+    $token = $token === null
+        ? (string)($GLOBALS['telegramBotTokenOverride'] ?? $APIKEY)
+        : $token;
     $url = "https://api.telegram.org/bot" . $token . "/" . $method;
 
     foreach (['chat_id', 'from_chat_id'] as $chatIdKey) {
