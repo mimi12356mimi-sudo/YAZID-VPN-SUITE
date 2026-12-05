@@ -2842,6 +2842,9 @@ elseif ($datain == "systemsms") {
     }
     outtypepanel($typepanel['type'], $textbotlang['Admin']['managepanel']['changedUrlPanel']);
     update("marzban_panel", "linksubx", $text, "name_panel", $user['Processing_value']);
+    if (($typepanel['type'] ?? '') === 'vpn_ui') {
+        update("marzban_panel", "sublink", "onsublink", "code_panel", $typepanel['code_panel']);
+    }
     step('home', $from_id);
 } elseif ($text == "🔗 uuid admin" && $adminrulecheck['rule'] == "administrator") {
     sendmessage($from_id, $textbotlang['Admin']['managepanel']['askAdminUuid'], $backadmin, 'HTML');
