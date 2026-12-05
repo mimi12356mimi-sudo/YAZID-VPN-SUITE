@@ -6550,11 +6550,11 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
         . "شناسه: <code>{$from_id}</code>";
     step('home', $from_id);
     if ($datain == "agentpanel" && $message_id) {
-        // Remove the previous inline reseller menu before showing the persistent reply keyboard.
-        telegram('editMessageReplyMarkup', [
+        // Delete the old inline-menu message itself. Telegram can otherwise
+        // keep its inline buttons visible above the new persistent reply menu.
+        telegram('deleteMessage', [
             'chat_id' => $from_id,
             'message_id' => $message_id,
-            'reply_markup' => json_encode(['inline_keyboard' => []], JSON_UNESCAPED_UNICODE)
         ]);
     }
     sendmessage($from_id, $agentWelcome, $keyboardagent, 'HTML');
