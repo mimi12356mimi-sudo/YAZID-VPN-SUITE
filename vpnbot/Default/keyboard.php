@@ -5,13 +5,21 @@ $userbot = select("user", "*", "id", $botinfo['id_user'], "select");
 $hide_panel = json_decode($botinfo['hide_panel'], true);
 $text_bot_var =  json_decode(file_get_contents(__DIR__ . '/text.json'), true);
 // keyboard bot 
+$buttonTexts = is_array($text_bot_var['btn_keyboard'] ?? null) ? $text_bot_var['btn_keyboard'] : [];
+$buttonLabel = static function (string $key, string $fallback) use ($buttonTexts): string {
+    $value = trim((string) ($buttonTexts[$key] ?? $fallback));
+    // ReplyKeyboard buttons accept plain text only (no Telegram message entities).
+    // Keep the emoji fallback once; never append a second ordinary emoji.
+    $value = preg_replace('#<tg-emoji\\b[^>]*>(.*?)</tg-emoji>#isu', '$1', $value) ?? $value;
+    return trim(strip_tags($value));
+};
 $keyboarddate = [
-    'text_sell' => ['text' => 'خرید اشتراک', 'callback_data' => 'buy', 'style' => 'primary'],
-    'text_usertest' => ['text' => 'سرویس تست', 'callback_data' => 'test', 'style' => 'primary'],
-    'text_Purchased_services' => ['text' => 'سرویس‌های من', 'callback_data' => 'backorder', 'style' => 'primary'],
-    'accountwallet' => ['text' => 'حساب کاربری و کیف پول', 'callback_data' => 'account', 'style' => 'primary'],
-    'text_support' => ['text' => 'پشتیبانی', 'callback_data' => 'support', 'style' => 'primary'],
-    'text_Admin' => ['text' => 'پنل مدیریت', 'callback_data' => 'admin', 'style' => 'primary'],
+    'text_sell' => ['text' => $buttonLabel('buy', '🛍 خرید اشتراک'), 'callback_data' => 'buy', 'style' => 'primary'],
+    'text_usertest' => ['text' => $buttonLabel('test', '🔑 سرویس تست'), 'callback_data' => 'test', 'style' => 'primary'],
+    'text_Purchased_services' => ['text' => $buttonLabel('my_service', '🛒 سرویس‌های من'), 'callback_data' => 'backorder', 'style' => 'primary'],
+    'accountwallet' => ['text' => $buttonLabel('wallet', '👤 حساب کاربری و کیف پول'), 'callback_data' => 'account', 'style' => 'primary'],
+    'text_support' => ['text' => $buttonLabel('support', '☎️ پشتیبانی'), 'callback_data' => 'support', 'style' => 'primary'],
+    'text_Admin' => ['text' => '🛠 پنل مدیریت', 'callback_data' => 'admin', 'style' => 'primary'],
 ];
 $list_admin = select("botsaz", "*", "bot_token", $ApiToken, "select");
 $admin_idsmain = select("admin", "id_admin", "rule", "administrator", "FETCH_COLUMN");
