@@ -2183,7 +2183,7 @@ nowpayments.io
 ❌ در صورتی که می خواهید پنل برای تمام گروه کاربری ها نمایش داده شود متن all را ارسال کنید',
                         'userGroupChanged' => '📌گروه کاربری با موفقیت تغییر کرد',
                         'btnSubLinkDomain' => '🔗 دامنه لینک ساب',
-                        'askSubLinkSample' => '📌 برای تنظیم لینک Subscription پنل VPN-UI، ابتدا یک کاربر آزمایشی در پنل بساز و لینک کامل Subscription همان کاربر را کپی و اینجا ارسال کن.\n\nمثال: <code>https://sub.example.com:2097/sub/TEST_SUB_ID</code>\n\nربات لینک را واقعاً آزمایش می‌کند؛ فقط اگر پاسخ معتبر OpenVPN دریافت شود، مسیر پایه را ذخیره می‌کند و شناسه اشتراک هر مشتری را خودش به انتهای آن اضافه خواهد کرد.' ,
+                        'askSubLinkSample' => '📌 برای تنظیم لینک Subscription پنل VPN-UI، ابتدا یک کاربر آزمایشی در پنل بساز و لینک کامل Subscription همان کاربر را کپی و اینجا ارسال کن.\n\nمثال: <code>https://sub.example.com:2097/sub/TEST_SUB_ID یا https://sub.example.com:2097/sub/PANEL_PATH/TEST_SUB_ID</code>\n\nربات لینک را واقعاً آزمایش می‌کند؛ فقط اگر پاسخ معتبر OpenVPN دریافت شود، مسیر پایه را ذخیره می‌کند و شناسه اشتراک هر مشتری را خودش به انتهای آن اضافه خواهد کرد.' ,
                         'subLinkInactive' => '❌ اتصال به لینک ساب برقرار نشد
 
 🔗 لینک: <code>%s</code>
