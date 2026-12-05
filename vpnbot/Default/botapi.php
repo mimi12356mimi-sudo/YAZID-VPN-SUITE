@@ -269,8 +269,19 @@ function yazidApplyAgentButtonStyles($replyMarkup)
 function yazidPayloadHasPremiumEmoji(array $datas): bool
 {
     foreach (['text', 'caption', 'reply_markup'] as $key) {
-        if (isset($datas[$key]) && is_string($datas[$key]) && stripos($datas[$key], '<tg-emoji') !== false) {
-            return true;
+        if (!isset($datas[$key]) || !is_string($datas[$key])) continue;
+        if (stripos($datas[$key], '<tg-emoji') !== false) return true;
+        if ($key === 'reply_markup') {
+            $markup = json_decode($datas[$key], true);
+            if (is_array($markup)) {
+                foreach (['keyboard', 'inline_keyboard'] as $type) {
+                    foreach (($markup[$type] ?? []) as $row) {
+                        foreach ((array)$row as $button) {
+                            if (is_array($button) && !empty($button['icon_custom_emoji_id'])) return true;
+                        }
+                    }
+                }
+            }
         }
     }
     return false;
@@ -321,6 +332,9 @@ function telegram($method, $datas = [], $botToken = null)
     // cannot use custom icons in a particular keyboard context), retry once
     // with the Unicode fallback. This keeps the bot responsive for every user.
     if (empty($result['ok']) && $hasPremiumEmoji && is_array($datas)) {
+        // Retry with plain Unicode labels and without custom icon IDs. This is
+        // required when the bot owner lacks Premium/Fragment eligibility or
+        // the receiving chat/client context does not allow custom emoji.
         $fallbackPayload = yazidPrepareAgentEmojiPayload($datas, true);
         $result = $send($fallbackPayload);
         if (empty($result['ok'])) {
