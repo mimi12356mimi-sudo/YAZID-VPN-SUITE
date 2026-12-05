@@ -1142,8 +1142,7 @@ if ($text == "📞 تنظیم نام کاربری پشتیبانی") {
     $financeLines[] = "وضعیت تنظیمات مستقل درگاه‌ها: " . (!empty($setting['agent_payment_configured']) ? "فعال" : "هنوز پیکربندی نشده");
     $financeMarkup = json_encode(['inline_keyboard' => [
         [['text' => '💳 مدیریت کارت‌های بانکی', 'callback_data' => 'agentcards_menu']],
-        [['text' => '🔐 تنظیم درگاه‌های آنلاین', 'callback_data' => 'agentgateway_menu']],
-        [['text' => 'بازگشت به پنل', 'callback_data' => 'agentfinance_menu']]
+        [['text' => '🔐 تنظیم درگاه‌های آنلاین', 'callback_data' => 'agentgateway_menu']]
     ]], JSON_UNESCAPED_UNICODE);
     sendmessage($from_id, implode("\n", $financeLines), $financeMarkup, 'HTML');
     step("home", $from_id);
