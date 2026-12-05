@@ -32,6 +32,7 @@ if (empty($datain) && strtolower((string) $Chat_type) === 'private') {
         'حساب کاربری و کیف پول' => 'account',
         'پشتیبانی' => 'support',
         'پنل مدیریت' => 'admin',
+        '🛠 پنل مدیریت' => 'admin',
     ];
     if (isset($replyMenuActions[(string) $text])) {
         $datain = $replyMenuActions[(string) $text];
@@ -155,6 +156,13 @@ if ($from_id != 0) {
     $stmt->execute();
 }
 $user = select("user", "*", "id", $from_id, "select");
+$isAgentAdmin = in_array((string) $from_id, array_map('strval', is_array($admin_ids) ? $admin_ids : []), true)
+    || (int) $from_id === (int) ($dataBase['id_user'] ?? 0);
+if (($user['User_Status'] ?? 'Active') === 'Blocked' && !$isAgentAdmin) {
+    sendmessage($from_id, '⛔️ دسترسی شما به این ربات مسدود شده است. برای پیگیری با پشتیبانی تماس بگیرید.', null, 'HTML');
+    if (!empty($callback_query_id)) telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id]);
+    return;
+}
 $user['Balance'] = json_decode(file_get_contents("data/$from_id/$from_id.json"), true)['Balance'];
 $usernameinvoice = select("invoice", "username", null, null, "FETCH_COLUMN");
 $buyreport = config_get('topic', "buyreport");
@@ -1463,12 +1471,16 @@ $textonebuy
     }
     $dateacc = date('Y/m/d H:i:s');
     $randomString = bin2hex(random_bytes(5));
+    $baseAmount = (int) $text;
+    $randomSuffix = random_int(11, 99);
+    $exactAmount = $baseAmount + $randomSuffix;
     $stmt = $pdo->prepare("INSERT INTO payment_report (id_user,id_order,time,price,payment_Status,Payment_Method,id_invoice,bottype) VALUES (?,?,?,?,?,?,?,?)");
     $payment_Status = "Unpaid";
     $Payment_Method = "cart to cart";
     $invoice = "0 | 0";
-    $stmt->execute([$from_id, $randomString, $dateacc, $text, $payment_Status, $Payment_Method, $invoice, $ApiToken]);
-    sendmessage($from_id, $setting['cart_info'], $backuser, 'HTML');
+    $stmt->execute([$from_id, $randomString, $dateacc, $exactAmount, $payment_Status, $Payment_Method, $invoice, $ApiToken]);
+    $exactAmountFormatted = number_format($exactAmount);
+    sendmessage($from_id, "💳 مبلغ پایه: " . number_format($baseAmount) . " تومان\n🔐 مبلغ اختصاصی واریز شما: <b>{$exactAmountFormatted} تومان</b>\n\nحتماً دقیقاً همین مبلغ را واریز کن؛ مبلغ رندوم برای شناسایی پرداخت تو اختصاص داده شده است.\n\n" . (string) ($setting['cart_info'] ?? 'اطلاعات کارت هنوز تنظیم نشده است.'), $backuser, 'HTML');
     step("getresidcart", $from_id);
     savedata("clear", "id_order", $randomString);
 } elseif ($user['step'] == "getresidcart") {
@@ -1504,6 +1516,26 @@ $textonebuy
         }
         sendmessage($id_admin, $textsendrasid, $Confirm_pay, 'HTML');
         step('home', $id_admin);
+    }
+    // Send the same review request to the reseller's own report group.
+    $agentPaymentGroup = trim((string) ($setting['agent_report_group'] ?? ''));
+    $agentPaymentTopic = (int) ($setting['agent_report_topics']['payments'] ?? 0);
+    if ($agentPaymentGroup !== '') {
+        $groupPayload = [
+            'chat_id' => $agentPaymentGroup,
+            'text' => $textsendrasid,
+            'parse_mode' => 'HTML',
+            'reply_markup' => $Confirm_pay,
+        ];
+        if ($agentPaymentTopic > 0) $groupPayload['message_thread_id'] = $agentPaymentTopic;
+        if ($photo) {
+            $groupPayload['photo'] = $photoid;
+            $groupPayload['caption'] = $textsendrasid;
+            unset($groupPayload['text']);
+            telegram('sendphoto', $groupPayload);
+        } else {
+            telegram('sendmessage', $groupPayload);
+        }
     }
     step('home', $from_id);
     sendmessage($from_id, "💎 رسید شما ارسال و پس از بررسی حساب کاربری شما شارژ خواهد شد.", $keyboard, 'HTML');
