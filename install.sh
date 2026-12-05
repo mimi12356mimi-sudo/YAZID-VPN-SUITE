@@ -775,35 +775,73 @@ EOF
 }
 export -f setup_mysql_root
 
+# Download a URL with retrying curl/wget. Prefer IPv4 first because some
+# VPS providers advertise broken IPv6 routes; retry normally if IPv4 fails.
+download_with_fallback() {
+    local url="$1" output="$2"
+    if command -v curl >/dev/null 2>&1; then
+        curl -4 -fLsS --connect-timeout 20 --max-time 180 --retry 3 --retry-delay 2 "$url" -o "$output"             || curl -fLsS --connect-timeout 20 --max-time 180 --retry 3 --retry-delay 2 "$url" -o "$output"
+        [ $? -eq 0 ] && [ -s "$output" ] && return 0
+    fi
+    if command -v wget >/dev/null 2>&1; then
+        wget -q --timeout=30 --tries=4 "$url" -O "$output"             && [ -s "$output" ] && return 0
+    fi
+    rm -f "$output"
+    return 1
+}
+export -f download_with_fallback
+
 # Install Composer to /usr/local/bin/composer when it is not already available.
-# The installer is verified against the official signature before it is run.
+# Download through curl/wget (not PHP allow_url_fopen) and verify the official
+# SHA-384 signature before executing the installer.
 ensure_composer() {
     if command -v composer >/dev/null 2>&1; then
         return 0
     fi
 
-    local php_bin setup expected actual
-    php_bin="$(command -v php)" || return 1
-    setup="$(mktemp /tmp/composer-setup.XXXXXX.php)"
+    local php_bin setup sigfile expected actual rc
+    php_bin="$(command -v php)" || {
+        echo "PHP CLI is required to install Composer." >&2
+        return 1
+    }
+    setup="$(mktemp /tmp/composer-setup.XXXXXX.php)" || return 1
+    sigfile="${setup}.sig"
 
-    expected="$("$php_bin" -r "echo @file_get_contents('https://composer.github.io/installer.sig');" 2>/dev/null | tr -d '[:space:]')"
-    if ! "$php_bin" -r "exit(@copy('https://getcomposer.org/installer', '$setup') ? 0 : 1);"; then
+    if ! download_with_fallback "https://composer.github.io/installer.sig" "$sigfile"; then
+        rm -f "$setup" "$sigfile"
+        echo "Could not download the official Composer signature (curl/wget)." >&2
+        return 1
+    fi
+    expected="$(tr -d '[:space:]' < "$sigfile")"
+    rm -f "$sigfile"
+    if ! [[ "$expected" =~ ^[a-fA-F0-9]{96}$ ]]; then
         rm -f "$setup"
-        echo "Failed to download the Composer installer." >&2
+        echo "The Composer signature response was empty or invalid." >&2
         return 1
     fi
 
-    actual="$("$php_bin" -r "echo hash_file('sha384', '$setup');" 2>/dev/null | tr -d '[:space:]')"
-    if [ -z "$expected" ] || [ "$expected" != "$actual" ]; then
+    if ! download_with_fallback "https://getcomposer.org/installer" "$setup"; then
+        rm -f "$setup"
+        echo "Failed to download the Composer installer from getcomposer.org." >&2
+        echo "Check outbound HTTPS/DNS, then retry the installer step." >&2
+        return 1
+    fi
+
+    actual="$(sha384sum "$setup" 2>/dev/null | awk '{print $1}')"
+    if [ -z "$actual" ] || [ "$expected" != "$actual" ]; then
         rm -f "$setup"
         echo "Composer installer signature mismatch - refusing to run it." >&2
         return 1
     fi
 
     "$php_bin" "$setup" --quiet --install-dir=/usr/local/bin --filename=composer
-    local rc=$?
+    rc=$?
     rm -f "$setup"
-    [ "$rc" -eq 0 ] && command -v composer >/dev/null 2>&1
+    if [ "$rc" -ne 0 ] || ! command -v composer >/dev/null 2>&1; then
+        echo "Composer installer ran but Composer was not installed successfully." >&2
+        return 1
+    fi
+    composer --version --no-ansi
 }
 export -f ensure_composer
 
