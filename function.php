@@ -1324,21 +1324,24 @@ function DirectPayment($order_id, $image = 'images.jpg')
             }
             return;
         }
-        $Shoppinginfo = json_encode([
-            'inline_keyboard' => [
-                [
-                    ['text' => $textbotlang['keyboard']['viewTutorial'], 'callback_data' => "helpbtn"],
-                ]
-            ]
-        ]);
-        $output_config_link = "";
+        $output_config_link = $marzban_list_get['sublink'] == "onsublink" ? ($dataoutput['subscription_url'] ?? '') : "";
+        $deliveryButtons = [];
+        if ($output_config_link !== '') {
+            $deliveryButtons[] = ['text' => $textbotlang['users']['status']['linksub'], 'callback_data' => 'subscriptionurl_' . $get_invoice['id_invoice']];
+        }
+        $hasOpenVpnProfiles = !empty($dataoutput['openvpn']['profiles']) || !empty($dataoutput['openvpn']['content']);
+        $hasOtherConfigs = is_array($dataoutput['configs'] ?? null) && count(array_filter($dataoutput['configs'], static fn($item) => is_string($item) && trim($item) !== '' && strcasecmp(trim($item), 'OpenVPN') !== 0)) > 0;
+        if ($marzban_list_get['config'] == "onconfig" && ($hasOpenVpnProfiles || $hasOtherConfigs || !empty($dataoutput['wireguard']))) {
+            $deliveryButtons[] = ['text' => $textbotlang['users']['status']['config'], 'callback_data' => 'config_' . $get_invoice['id_invoice']];
+        }
+        $deliveryButtons[] = ['text' => $textbotlang['keyboard']['viewTutorial'], 'callback_data' => 'helpbtn'];
+        $Shoppinginfo = json_encode(['inline_keyboard' => array_map(static fn($button) => [$button], $deliveryButtons)], JSON_UNESCAPED_UNICODE);
         $config = "";
         if ($marzban_list_get['config'] == "onconfig" && is_array($dataoutput['configs'])) {
             foreach ($dataoutput['configs'] as $link) {
                 $config .= "\n" . $link;
             }
         }
-        $output_config_link = $marzban_list_get['sublink'] == "onsublink" ? ($dataoutput['subscription_url'] ?? '') : "";
         $textbotlang['textbot']['afterPay'] = $marzban_list_get['type'] == "Manualsale" ? $textbotlang['textbot']['manual'] : $textbotlang['textbot']['afterPay'];
         $textbotlang['textbot']['afterPay'] = $marzban_list_get['type'] == "WGDashboard" ? $textbotlang['textbot']['wgDashboard'] : $textbotlang['textbot']['afterPay'];
         $textbotlang['textbot']['afterPay'] = $marzban_list_get['type'] == "ibsng" || $marzban_list_get['type'] == "mikrotik" ? $textbotlang['textbot']['afterPayIbsng'] : $textbotlang['textbot']['afterPay'];
