@@ -166,7 +166,9 @@ $user = select("user", "*", "id", $from_id, "select");
 // Route ReplyKeyboard labels only while the user is at the main menu.
 // During admin text editing and all purchase/input steps, user text must
 // remain ordinary input and must never trigger a storefront action.
-if (empty($datain) && strtolower((string) $Chat_type) === 'private' && in_array((string) ($user['step'] ?? ''), ['home', 'none', ''], true)) {
+$isResellerAdminForRouting = in_array((string) $from_id, array_map('strval', is_array($admin_ids ?? null) ? $admin_ids : []), true)
+    || (int) $from_id === (int) ($dataBase['id_user'] ?? 0);
+if (!$isResellerAdminForRouting && empty($datain) && strtolower((string) $Chat_type) === 'private' && in_array((string) ($user['step'] ?? ''), ['home', 'none', ''], true)) {
     $replyMenuActions = [];
     $defaultReplyActions = [
         'خرید اشتراک' => 'buy',
