@@ -1,13 +1,13 @@
 <!--
-  YAZID VPN SUITE
+  YAZID
   Main repository README
   Keep this file as the canonical public overview.
 -->
 
 <div align="center">
-  <img src="assets/yazid-logo.svg" alt="YAZID VPN SUITE" width="170">
+  <img src="assets/yazid-logo.svg" alt="YAZID" width="170">
 
-  <h1>YAZID VPN SUITE</h1>
+  <h1>YAZID</h1>
   <p><strong>سامانه یکپارچه مدیریت فروش، اشتراک و زیرساخت سرویس‌های VPN</strong></p>
   <p>از ربات تلگرام و تجربه خرید در Mini App تا پنل مدیریت، نمایندگی‌ها و اتصال چندپنلی</p>
 
@@ -18,7 +18,7 @@
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/Project-YAZID%20VPN%20SUITE-1687d9?style=for-the-badge" alt="YAZID VPN SUITE">
+    <img src="https://img.shields.io/badge/Project-YAZID-1687d9?style=for-the-badge" alt="YAZID">
     <img src="https://img.shields.io/badge/Platform-Telegram-229ED9?style=for-the-badge&logo=telegram&logoColor=white" alt="Telegram">
     <img src="https://img.shields.io/badge/Language-PHP-777BB4?style=for-the-badge&logo=php&logoColor=white" alt="PHP">
     <img src="https://img.shields.io/badge/License-AGPL--3.0-green?style=for-the-badge" alt="AGPL-3.0">
@@ -47,7 +47,7 @@
 
 ## معرفی YAZID
 
-**YAZID VPN SUITE** یک مجموعه نرم‌افزاری برای راه‌اندازی و مدیریت کسب‌وکار فروش سرویس‌های VPN و پروکسی است. هدف پروژه این است که ابزارهای موردنیاز فروشنده در یک سامانه منسجم کنار هم قرار بگیرند: ارتباط با مشتری در تلگرام، مدیریت از طریق پنل وب، تجربه خرید در Mini App، مدیریت نمایندگان، اتصال به پنل‌های سرویس‌دهنده و نگهداری نصب روی سرور.
+**YAZID** یک مجموعه نرم‌افزاری برای راه‌اندازی و مدیریت کسب‌وکار فروش سرویس‌های VPN و پروکسی است. هدف پروژه این است که ابزارهای موردنیاز فروشنده در یک سامانه منسجم کنار هم قرار بگیرند: ارتباط با مشتری در تلگرام، مدیریت از طریق پنل وب، تجربه خرید در Mini App، مدیریت نمایندگان، اتصال به پنل‌های سرویس‌دهنده و نگهداری نصب روی سرور.
 
 YAZID به یک پنل VPN خاص محدود نیست. لایه Driver برای اتصال به سرویس‌دهنده‌های مختلف طراحی شده تا مدیر بتواند متناسب با زیرساخت خود پنل‌های موردنیازش را به سامانه متصل کند. تنظیمات فروش، محصولات، کاربران، پرداخت‌ها و محتوای ربات نیز از بخش‌های مدیریتی قابل کنترل هستند.
 
@@ -316,14 +316,14 @@ YAZID به‌صورت مستمر توسعه داده می‌شود. برای ج�
 
 ## تاریخچه و مجوز
 
-YAZID VPN SUITE با هویت مستقل YAZID توسعه داده می‌شود و در عین حال، از نظر تاریخچه یک پروژه مشتق‌شده و بازطراحی‌شده بر پایه سورس متن‌باز **Mirza / MirzaBot** است. این موضوع برای شفافیت منشأ کد و رعایت حقوق و مجوز پروژه پایه ذکر می‌شود؛ نام Mirza بخشی از برند یا رابط کاربری YAZID نیست.
+YAZID با هویت مستقل YAZID توسعه داده می‌شود و در عین حال، از نظر تاریخچه یک پروژه مشتق‌شده و بازطراحی‌شده بر پایه سورس متن‌باز **Mirza / MirzaBot** است. این موضوع برای شفافیت منشأ کد و رعایت حقوق و مجوز پروژه پایه ذکر می‌شود؛ نام Mirza بخشی از برند یا رابط کاربری YAZID نیست.
 
 این مخزن تحت مجوز **GNU Affero General Public License v3.0 (AGPL-3.0)** منتشر شده است. لطفاً پیش از استفاده، انتشار نسخه تغییریافته یا ارائه سرویس مبتنی بر آن، متن [LICENSE](LICENSE) و تعهدات مجوز را مطالعه کنید. اعلان‌های کپی‌رایت و الزامات مجوز سورس پایه باید حفظ شوند.
 
 ---
 
 <div align="center">
-  <strong>YAZID VPN SUITE</strong>
+  <strong>YAZID</strong>
   <p>یک مرکز مدیریت برای فروش، نمایندگی، پنل‌ها و زیرساخت سرویس‌های VPN</p>
   <a href="https://t.me/vpnyazid">Telegram</a> ·
   <a href="https://t.me/YazidSup">Support</a>
