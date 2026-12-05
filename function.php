@@ -2864,6 +2864,11 @@ function sendMessageService($panel_info, $config, $sub_link, $username_service, 
     }
     $cleanMarkup = $orderedRows ? json_encode(['inline_keyboard' => $orderedRows], JSON_UNESCAPED_UNICODE) : null;
 
+    // Always include the subscription URL in the purchase receipt as well as
+    // any subscription action button, so VPN-UI users receive both artifacts.
+    if (is_string($sub_link) && trim($sub_link) !== '') {
+        $caption .= "\n\n🔗 لینک اشتراک:\n<code>" . htmlspecialchars(trim($sub_link), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</code>";
+    }
     sendmessage($user_id, $caption, $cleanMarkup, 'HTML');
 
     // Native tunnel files are delivered as files, not pasted as text or QR data.
