@@ -27,17 +27,19 @@ if (!is_array($admin_idsmain)) {
 if (!in_array($from_id, $admin_ids_decoded) && !in_array($from_id, $admin_idsmain)) {
     unset($keyboarddate['text_Admin']);
 }
-$keyboard = ['inline_keyboard' => []];
+// The reseller storefront main menu must be a persistent ReplyKeyboard,
+// not inline buttons attached to the welcome message.
+$keyboard = ['keyboard' => [], 'resize_keyboard' => true, 'one_time_keyboard' => false, 'is_persistent' => true];
 $tempArray = [];
 foreach ($keyboarddate as $button) {
-    $tempArray[] = $button;
+    $tempArray[] = ['text' => $button['text']];
     if (count($tempArray) === 2) {
-        $keyboard['inline_keyboard'][] = $tempArray;
+        $keyboard['keyboard'][] = $tempArray;
         $tempArray = [];
     }
 }
 if ($tempArray) {
-    $keyboard['inline_keyboard'][] = $tempArray;
+    $keyboard['keyboard'][] = $tempArray;
 }
 $keyboard = json_encode($keyboard, JSON_UNESCAPED_UNICODE);
 
