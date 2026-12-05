@@ -32,6 +32,8 @@ $textbotlang = languagechange();
 $statusCheck = $pdo->prepare("SELECT payment_Status FROM payment_report WHERE id_order = ? LIMIT 1");
 while ($Payment_report = ($list_service)->fetch(PDO::FETCH_ASSOC)) {
     setPaymentBotContext($Payment_report);
+    $setting = config_all('setting');
+    $paymentreports = config_get('topic', "depositreport");
     $statusCheck->execute([$Payment_report['id_order']]);
     if ($statusCheck->fetchColumn() != "Unpaid")
         continue;
