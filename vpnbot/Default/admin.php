@@ -907,7 +907,7 @@ if ($text == "📞 تنظیم نام کاربری پشتیبانی") {
     Editmessagetext($from_id, $message_id, "در این بخش می توانید قابلیت های زیر را خاموش یا روشن کنید", $Bot_Status);
 } elseif ($text == "📝 تنظیم متون") {
     sendmessage($from_id, "📌 برای تغییر متن یکی از گزینه های زیر را انتخاب نمایید", $keyboard_change_price, 'HTML');
-} elseif ($text == "تنظیم کارت دریافت وجه") {
+} elseif (in_array($text, ["تنظیم کارت دریافت وجه", "💳 تنظیم شماره کارت"], true)) {
     sendmessage($from_id, "اطلاعات کارت دریافت وجه همین ربات را ارسال کن. این اطلاعات برای پرداخت مشتریان همین نمایندگی نمایش داده می‌شود.\n\nشماره کارت، نام صاحب کارت و توضیحات لازم را در یک پیام وارد کن.\n\nاطلاعات فعلی:", $backadmin, 'HTML');
     sendmessage($from_id, $setting['cart_info'], $backadmin, 'HTML');
     step("getcartinfo", $from_id);
