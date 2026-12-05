@@ -2689,6 +2689,32 @@ elseif ($datain == "systemsms") {
         }
     } elseif ($marzban_list_get['type'] == "WGDashboard") {
         sendmessage($from_id, $textbotlang['users']['selectoption'], $panelOptions['WGDashboard'], 'HTML');
+    } elseif ($marzban_list_get['type'] == "vpn_ui") {
+        $vpnUiSession = yazidVpnUiLogin($marzban_list_get);
+        if (empty($vpnUiSession['ok'])) {
+            $vpnUiMessage = "❌ اتصال به VPN-UI برقرار نشد: " . (string) ($vpnUiSession['msg'] ?? 'خطای نامشخص');
+        } else {
+            $vpnUiInboundResponse = yazidVpnUiRequest($vpnUiSession, 'GET', '/panel/api/inbounds/list');
+            yazidVpnUiLogout($vpnUiSession);
+            if (empty($vpnUiInboundResponse['ok']) || !is_array($vpnUiInboundResponse['data'] ?? null)) {
+                $vpnUiMessage = "⚠️ ورود به VPN-UI موفق بود، اما دریافت فهرست Inboundها ناموفق شد: " . (string) ($vpnUiInboundResponse['msg'] ?? 'پاسخ نامعتبر');
+            } else {
+                $vpnUiOpenVpnRows = [];
+                foreach ($vpnUiInboundResponse['data'] as $vpnUiInbound) {
+                    if (!is_array($vpnUiInbound) || strtolower((string) ($vpnUiInbound['protocol'] ?? '')) !== 'openvpn') continue;
+                    $vpnUiSettings = $vpnUiInbound['settings'] ?? [];
+                    if (is_string($vpnUiSettings)) $vpnUiSettings = json_decode($vpnUiSettings, true) ?: [];
+                    $vpnUiProtocols = [];
+                    if (!is_array($vpnUiSettings) || !array_key_exists('udpEnable', $vpnUiSettings) || !empty($vpnUiSettings['udpEnable'])) $vpnUiProtocols[] = 'UDP';
+                    if (!is_array($vpnUiSettings) || !array_key_exists('tcpEnable', $vpnUiSettings) || !empty($vpnUiSettings['tcpEnable'])) $vpnUiProtocols[] = 'TCP';
+                    $vpnUiOpenVpnRows[] = (string) ($vpnUiInbound['remark'] ?? $vpnUiInbound['tag'] ?? 'OpenVPN') . ' (ID ' . (int) ($vpnUiInbound['id'] ?? 0) . ') — ' . implode('/', $vpnUiProtocols);
+                }
+                $vpnUiMessage = "🖥 <b>مدیریت پنل VPN-UI</b>\n\nاتصال API: ✅ برقرار\nInboundهای OpenVPN قابل انتخاب: <b>" . count($vpnUiOpenVpnRows) . "</b>";
+                if ($vpnUiOpenVpnRows) $vpnUiMessage .= "\n\n" . htmlspecialchars(implode("\n", $vpnUiOpenVpnRows), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                else $vpnUiMessage .= "\n\n⚠️ هیچ Inbound از نوع OpenVPN پیدا نشد.";
+            }
+        }
+        sendmessage($from_id, $vpnUiMessage, $panelOptions['vpn_ui'], 'HTML');
     } elseif ($marzban_list_get['type'] == "ibsng") {
         $result = loginIBsng($marzban_list_get['url_panel'], $marzban_list_get['username_panel'], $marzban_list_get['password_panel']);
         if ($result) {
@@ -7144,6 +7170,45 @@ if ($datain == "settimecornremove" && $adminrulecheck['rule'] == "administrator"
         step("home", $from_id);
     }
 } elseif ($text == $textbotlang['keyboard']['setProtocolInbound'] || $text == $textbotlang['Admin']['managepanel']['btnSetGroupName']) {
+    $selectedPanelForProtocol = select("marzban_panel", "*", "name_panel", $user['Processing_value'], "select");
+    if (($selectedPanelForProtocol['type'] ?? '') === 'vpn_ui') {
+        $vpnUiSession = yazidVpnUiLogin($selectedPanelForProtocol);
+        if (empty($vpnUiSession['ok'])) {
+            sendmessage($from_id, "❌ اتصال به VPN-UI ناموفق بود: " . htmlspecialchars((string) ($vpnUiSession['msg'] ?? 'خطای نامشخص'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), $panelOptions['vpn_ui'], 'HTML');
+            return;
+        }
+        $vpnUiInboundResponse = yazidVpnUiRequest($vpnUiSession, 'GET', '/panel/api/inbounds/list');
+        yazidVpnUiLogout($vpnUiSession);
+        if (empty($vpnUiInboundResponse['ok']) || !is_array($vpnUiInboundResponse['data'] ?? null)) {
+            sendmessage($from_id, "❌ دریافت فهرست Inboundهای VPN-UI ناموفق بود: " . htmlspecialchars((string) ($vpnUiInboundResponse['msg'] ?? 'پاسخ نامعتبر'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), $panelOptions['vpn_ui'], 'HTML');
+            return;
+        }
+        $vpnUiChoices = [];
+        $vpnUiKeyboard = ['keyboard' => [], 'resize_keyboard' => true];
+        foreach ($vpnUiInboundResponse['data'] as $vpnUiInbound) {
+            if (!is_array($vpnUiInbound) || strtolower((string) ($vpnUiInbound['protocol'] ?? '')) !== 'openvpn') continue;
+            $vpnUiId = (int) ($vpnUiInbound['id'] ?? 0);
+            if ($vpnUiId < 1) continue;
+            $vpnUiSettings = $vpnUiInbound['settings'] ?? [];
+            if (is_string($vpnUiSettings)) $vpnUiSettings = json_decode($vpnUiSettings, true) ?: [];
+            $vpnUiProtocols = [];
+            if (!is_array($vpnUiSettings) || !array_key_exists('udpEnable', $vpnUiSettings) || !empty($vpnUiSettings['udpEnable'])) $vpnUiProtocols[] = 'UDP';
+            if (!is_array($vpnUiSettings) || !array_key_exists('tcpEnable', $vpnUiSettings) || !empty($vpnUiSettings['tcpEnable'])) $vpnUiProtocols[] = 'TCP';
+            if (!$vpnUiProtocols) continue;
+            $vpnUiLabel = (string) ($vpnUiInbound['remark'] ?? $vpnUiInbound['tag'] ?? 'OpenVPN') . ' | ' . implode('/', $vpnUiProtocols) . ' | ID ' . $vpnUiId;
+            $vpnUiChoices[$vpnUiLabel] = $vpnUiId;
+            $vpnUiKeyboard['keyboard'][] = [['text' => $vpnUiLabel]];
+        }
+        if (!$vpnUiChoices) {
+            sendmessage($from_id, "❌ هیچ Inbound فعال OpenVPN با پروتکل UDP یا TCP در پنل پیدا نشد.", $panelOptions['vpn_ui'], 'HTML');
+            return;
+        }
+        $vpnUiKeyboard['keyboard'][] = [['text' => $textbotlang['Admin']['backAdminBtn']]];
+        update("user", "Processing_value_one", json_encode($vpnUiChoices, JSON_UNESCAPED_UNICODE), "id", $from_id);
+        sendmessage($from_id, "⚙️ <b>تنظیم پروتکل Inbound</b>\n\nInbound موردنظر برای ساخت سرویس OpenVPN را انتخاب کن. شناسه به‌صورت خودکار ذخیره می‌شود و نیازی به واردکردن دستی آن نیست.", json_encode($vpnUiKeyboard, JSON_UNESCAPED_UNICODE), 'HTML');
+        step("setinboundandprotocol", $from_id);
+        return;
+    }
     if ($text == $textbotlang['Admin']['managepanel']['btnSetGroupName']) {
         $textsetprotocol = $textbotlang['Admin']['managepanel']['askGroupName'];
     } else {
@@ -7153,6 +7218,31 @@ if ($datain == "settimecornremove" && $adminrulecheck['rule'] == "administrator"
     step("setinboundandprotocol", $from_id);
 } elseif ($user['step'] == "setinboundandprotocol") {
     $panel = select("marzban_panel", "*", "name_panel", $user['Processing_value'], "select");
+    if (($panel['type'] ?? '') === 'vpn_ui') {
+        $vpnUiChoices = json_decode((string) ($user['Processing_value_one'] ?? ''), true);
+        $selectedInboundId = is_array($vpnUiChoices) ? (int) ($vpnUiChoices[(string) $text] ?? 0) : 0;
+        if ($selectedInboundId < 1) {
+            sendmessage($from_id, "❌ گزینه انتخاب‌شده معتبر نیست. از دکمه تنظیم پروتکل Inbound دوباره وارد شو.", $panelOptions['vpn_ui'], 'HTML');
+            step("home", $from_id);
+            return;
+        }
+        $vpnUiSession = yazidVpnUiLogin($panel);
+        if (empty($vpnUiSession['ok'])) {
+            sendmessage($from_id, "❌ اتصال به VPN-UI ناموفق بود: " . htmlspecialchars((string) ($vpnUiSession['msg'] ?? 'خطای نامشخص'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), $panelOptions['vpn_ui'], 'HTML');
+            return;
+        }
+        $vpnUiSelectedInbound = yazidVpnUiInbound($vpnUiSession, $selectedInboundId);
+        yazidVpnUiLogout($vpnUiSession);
+        if (empty($vpnUiSelectedInbound['ok']) || strtolower((string) ($vpnUiSelectedInbound['inbound']['protocol'] ?? '')) !== 'openvpn') {
+            sendmessage($from_id, "❌ Inbound انتخاب‌شده دیگر در دسترس نیست یا OpenVPN نیست. دوباره انتخابش کن.", $panelOptions['vpn_ui'], 'HTML');
+            return;
+        }
+        update("marzban_panel", "inboundid", $selectedInboundId, "name_panel", $user['Processing_value']);
+        update("user", "Processing_value_one", "0", "id", $from_id);
+        step("home", $from_id);
+        sendmessage($from_id, "✅ Inbound و پروتکل OpenVPN ذخیره شد. شناسه Inbound به‌صورت داخلی ثبت شد.", $panelOptions['vpn_ui'], 'HTML');
+        return;
+    }
     if ($panel['type'] == "marzban") {
         if ($panel['version_panel'] == "1") {
             $DataUserOut = getuser($text, $user['Processing_value']);
