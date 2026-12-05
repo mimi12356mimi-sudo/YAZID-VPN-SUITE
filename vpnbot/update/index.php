@@ -37,6 +37,14 @@ if (empty($datain) && strtolower((string) $Chat_type) === 'private') {
         $datain = $replyMenuActions[(string) $text];
     }
 }
+// Remove legacy inline markup when a customer taps one of the old menu actions.
+if (in_array((string) $datain, ['buy', 'test', 'backorder', 'account', 'support', 'admin', 'backuser'], true) && !empty($message_id)) {
+    telegram('editMessageReplyMarkup', [
+        'chat_id' => $from_id,
+        'message_id' => $message_id,
+        'reply_markup' => json_encode(['inline_keyboard' => []]),
+    ]);
+}
 
 $textbotlang = languagechange();
 $dataBase = select("botsaz", "*", "bot_token", $ApiToken, "select");
