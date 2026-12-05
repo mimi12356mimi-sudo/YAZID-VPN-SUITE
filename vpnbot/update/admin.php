@@ -888,6 +888,10 @@ if ($text == "📞 تنظیم نام کاربری پشتیبانی") {
     $lines = [];
     foreach ($gatewayFields[$gateway] as $i => $field) $lines[] = ($i + 1) . '. ' . $fieldHelp[$field];
     $prompt = "🔐 تنظیم <b>" . $gatewayLabels[$gateway] . "</b>\n\nاطلاعات را دقیقاً به همین ترتیب، هرکدام در یک خط بفرست:\n" . implode("\n", $lines) . "\n\nبرای غیرفعال‌کردن این درگاه فقط <code>off</code> بفرست.";
+    if ($gateway === 'variza') {
+        global $domainhosts;
+        $prompt .= "\n\n🌐 آدرس Webhook که باید در پنل واریزا ثبت کنی:\n<code>https://" . htmlspecialchars((string)$domainhosts, ENT_QUOTES, 'UTF-8') . "/payment/variza_webhook.php</code>";
+    }
     sendmessage($from_id, $prompt, $backadmin, 'HTML');
     return;
 } elseif (($user['step'] ?? '') === 'agent_gateway_config') {
