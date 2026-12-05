@@ -1795,8 +1795,11 @@ function finishAddPanel()
         'version_panel' => $userdata['type'] == "pasarguard" ? "1" : "0",
     ];
     if ($userdata['type'] === 'vpn_ui') {
+        // VPN-UI returns real UDP/TCP .ovpn profiles and a separate subId URL.
+        // Do not advertise a subscription until its public subscription base is configured.
         $panelData['config'] = 'onconfig';
-        $panelData['sublink'] = 'offsub';
+        $panelData['sublink'] = 'offsublink';
+        $panelData['linksubx'] = '';
     }
     $stmt = $pdo->prepare("INSERT INTO marzban_panel (" . implode(',', array_keys($panelData)) . ") VALUES (:" . implode(', :', array_keys($panelData)) . ")");
     $stmt->execute($panelData);
