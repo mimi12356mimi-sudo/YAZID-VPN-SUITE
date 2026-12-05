@@ -910,6 +910,18 @@ if ($text == "📞 تنظیم نام کاربری پشتیبانی") {
     $spec = $gatewayFields[$gateway];
     $fields = is_array($spec[0]) ? $spec[0] : [$spec[0]];
     $agentPayment = is_array($setting['agent_payment'] ?? null) ? $setting['agent_payment'] : [];
+    if (empty($setting['agent_payment_configured'])) {
+        foreach ([
+            'zarinpalstatus' => 'offzarinpal',
+            'statusaqayepardakht' => 'offaqayepardakht',
+            'variza_status' => 'offvariza',
+            'statusiranpay4' => 'offiranpay4',
+            'statustarnado' => 'offternado',
+            'statusSwapWallet' => 'offnSolutions',
+            'statusnowpayment' => '0',
+            'nowpaymentstatus' => 'offnowpayment',
+        ] as $statusKey => $disabledValue) $agentPayment[$statusKey] = $disabledValue;
+    }
     if (strtolower(trim((string)$text)) === 'off') {
         foreach ($fields as $field) $agentPayment[$field] = '';
         $agentPayment[$spec[1]] = $spec[3];
@@ -974,7 +986,7 @@ if ($text == "📞 تنظیم نام کاربری پشتیبانی") {
     $financeLines[] = "وضعیت تنظیمات مستقل درگاه‌ها: " . (!empty($setting['agent_payment_configured']) ? "فعال" : "هنوز پیکربندی نشده");
     $financeMarkup = json_encode(['inline_keyboard' => [
         [['text' => '🔐 تنظیم درگاه‌های آنلاین', 'callback_data' => 'agentgateway_menu']],
-        [['text' => '💳 تنظیم اطلاعات کارت', 'callback_data' => 'agentfinance_back']]
+        [['text' => 'بازگشت به پنل', 'callback_data' => 'agentfinance_back']]
     ]], JSON_UNESCAPED_UNICODE);
     sendmessage($from_id, implode("\n", $financeLines), $financeMarkup, 'HTML');
     step("home", $from_id);
