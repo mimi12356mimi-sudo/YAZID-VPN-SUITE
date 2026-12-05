@@ -61,7 +61,10 @@ function yazidPrepareAgentEmojiPayload(array $datas, bool $fallback = false): ar
                     $button['text'] = yazidStripPremiumEmojiTags($button['text']);
                     unset($button['icon_custom_emoji_id']);
                 } elseif (preg_match('#<tg-emoji\\b[^>]*\\bemoji-id="([0-9]{5,30})"[^>]*>.*?</tg-emoji>#isu', $button['text'], $match)) {
-                    $button['text'] = preg_replace('#<tg-emoji\\b[^>]*>(.*?)</tg-emoji>#isu', '$1', $button['text']);
+                    // The premium emoji is rendered as the button icon.
+                    // Remove its Unicode fallback from the label to avoid showing
+                    // the premium icon and the ordinary emoji side by side.
+                    $button['text'] = preg_replace('#<tg-emoji\\b[^>]*>.*?</tg-emoji>#isu', '', $button['text']);
                     $button['text'] = trim($button['text']);
                     $button['icon_custom_emoji_id'] = $match[1];
                 }
