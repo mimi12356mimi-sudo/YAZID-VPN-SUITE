@@ -2892,7 +2892,15 @@ function sendMessageService($panel_info, $config, $sub_link, $username_service, 
 
     // Native tunnel files are delivered as files, not pasted as text or QR data.
     sendWireguardFiles($user_id, $wireguard, $username_service);
-    sendOpenVpnFile($user_id, $openvpn);
+    if (is_array($openvpn['profiles'] ?? null) && !empty($openvpn['profiles'])) {
+        foreach (['udp', 'tcp'] as $protocol) {
+            if (!empty($openvpn['profiles'][$protocol])) {
+                sendOpenVpnFile($user_id, $openvpn, $protocol);
+            }
+        }
+    } else {
+        sendOpenVpnFile($user_id, $openvpn);
+    }
 }
 function sendOpenVpnFile($user_id, $openvpn, $protocol = null)
 {
@@ -2922,13 +2930,21 @@ function sendOpenVpnFile($user_id, $openvpn, $protocol = null)
     if ($password !== '') {
         $caption .= "رمز عبور: <code>" . htmlspecialchars($password, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</code>\n";
     }
-    $result = telegram('sendDocument', [
-        'chat_id' => $user_id,
-        'document' => new CURLFile($filePath, 'application/x-openvpn-profile', $fileName),
-        'caption' => trim($caption),
-        'parse_mode' => 'HTML',
-    ]);
+    try {
+        $result = telegram('sendDocument', [
+            'chat_id' => $user_id,
+            'document' => new CURLFile($filePath, 'application/x-openvpn-profile', $fileName),
+            'caption' => trim($caption),
+            'parse_mode' => 'HTML',
+        ]);
+    } catch (Throwable $e) {
+        error_log('[YAZID] OpenVPN document send failed for user ' . (string) $user_id . ': ' . $e->getMessage());
+        $result = ['ok' => false, 'description' => $e->getMessage()];
+    }
     @unlink($filePath);
+    if (!is_array($result) || empty($result['ok'])) {
+        error_log('[YAZID] OpenVPN document send API error for user ' . (string) $user_id . ': ' . json_encode($result, JSON_UNESCAPED_UNICODE));
+    }
     return $result;
 }
 function sendWireguardFiles($user_id, $links, $username)
