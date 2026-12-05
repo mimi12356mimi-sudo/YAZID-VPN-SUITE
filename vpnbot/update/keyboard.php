@@ -32,7 +32,9 @@ if (!is_array($admin_idsmain)) {
     $admin_idsmain = [];
 }
 
-if (!in_array($from_id, $admin_ids_decoded) && !in_array($from_id, $admin_idsmain)) {
+if (!in_array((string) $from_id, array_map('strval', $admin_ids_decoded), true)
+    && !in_array((string) $from_id, array_map('strval', $admin_idsmain), true)
+    && (int) $from_id !== (int) ($list_admin['id_user'] ?? 0)) {
     unset($keyboarddate['text_Admin']);
 }
 // The reseller storefront main menu must be a persistent ReplyKeyboard,
