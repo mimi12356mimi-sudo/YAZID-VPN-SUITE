@@ -635,9 +635,39 @@ function select($table, $field, $whereField = null, $whereValue = null, $type = 
     return $result;
 }
 
-function config_all(string $scope, bool $fresh = false): array
+function agentPaymentSettingsForToken(string $token): array
 {
     global $pdo;
+    static $cache = [];
+    $token = trim($token);
+    if ($token === '') return [];
+    if (array_key_exists($token, $cache)) return $cache[$token];
+    try {
+        $stmt = $pdo->prepare("SELECT setting FROM botsaz WHERE bot_token = ? LIMIT 1");
+        $stmt->execute([$token]);
+        $raw = $stmt->fetchColumn();
+        $settings = is_string($raw) ? json_decode($raw, true) : [];
+        $payment = is_array($settings) && is_array($settings['agent_payment'] ?? null) ? $settings['agent_payment'] : [];
+        return $cache[$token] = $payment;
+    } catch (Throwable $e) {
+        error_log('Unable to load reseller payment settings: ' . $e->getMessage());
+        return $cache[$token] = [];
+    }
+}
+
+function setPaymentBotContext($paymentOrToken): void
+{
+    $token = is_array($paymentOrToken)
+        ? trim((string)($paymentOrToken['bottype'] ?? ''))
+        : trim((string)$paymentOrToken);
+    if ($token === '') return;
+    $GLOBALS['paymentBotTokenOverride'] = $token;
+    $GLOBALS['telegramBotTokenOverride'] = $token;
+}
+
+function config_all(string $scope, bool $fresh = false): array
+{
+    global $pdo, $ApiToken;
     static $cache = [];
     if ($fresh || !isset($cache[$scope])) {
         try {
@@ -649,7 +679,33 @@ function config_all(string $scope, bool $fresh = false): array
             return [];
         }
     }
-    return $cache[$scope];
+    $values = $cache[$scope];
+    if ($scope === 'pay') {
+        $token = trim((string)($GLOBALS['paymentBotTokenOverride'] ?? $ApiToken ?? ''));
+        if ($token !== '') $values = array_merge($values, agentPaymentSettingsForToken($token));
+    }
+    if ($scope === 'setting' && !empty($GLOBALS['paymentBotTokenOverride'])) {
+        $stmt = $pdo->prepare("SELECT setting FROM botsaz WHERE bot_token = ? LIMIT 1");
+        $stmt->execute([$GLOBALS['paymentBotTokenOverride']]);
+        $raw = $stmt->fetchColumn();
+        $agentSettings = is_string($raw) ? json_decode($raw, true) : [];
+        if (is_array($agentSettings)) {
+            if (!empty($agentSettings['agent_report_group'])) $values['Channel_Report'] = $agentSettings['agent_report_group'];
+            if (isset($agentSettings['channel'])) $values['channel'] = $agentSettings['channel'];
+        }
+    }
+    if ($scope === 'topic' && !empty($GLOBALS['paymentBotTokenOverride'])) {
+        $stmt = $pdo->prepare("SELECT setting FROM botsaz WHERE bot_token = ? LIMIT 1");
+        $stmt->execute([$GLOBALS['paymentBotTokenOverride']]);
+        $raw = $stmt->fetchColumn();
+        $agentSettings = is_string($raw) ? json_decode($raw, true) : [];
+        $topics = is_array($agentSettings['agent_report_topics'] ?? null) ? $agentSettings['agent_report_topics'] : [];
+        if (!empty($topics['payments'])) $values['depositreport'] = $topics['payments'];
+        if (!empty($topics['sales'])) $values['buyreport'] = $topics['sales'];
+        if (!empty($topics['errors'])) $values['errorreport'] = $topics['errors'];
+        if (!empty($topics['other'])) $values['otherservice'] = $topics['other'];
+    }
+    return $values;
 }
 
 function config_get(string $scope, string $name, $default = null)
