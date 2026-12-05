@@ -1480,7 +1480,14 @@ $textonebuy
     $invoice = "0 | 0";
     $stmt->execute([$from_id, $randomString, $dateacc, $exactAmount, $payment_Status, $Payment_Method, $invoice, $ApiToken]);
     $exactAmountFormatted = number_format($exactAmount);
-    sendmessage($from_id, "💳 مبلغ پایه: " . number_format($baseAmount) . " تومان\n🔐 مبلغ اختصاصی واریز شما: <b>{$exactAmountFormatted} تومان</b>\n\nحتماً دقیقاً همین مبلغ را واریز کن؛ مبلغ رندوم برای شناسایی پرداخت تو اختصاص داده شده است.\n\n" . (string) ($setting['cart_info'] ?? 'اطلاعات کارت هنوز تنظیم نشده است.'), $backuser, 'HTML');
+    $cardNumber = trim((string)($setting['agent_card_number'] ?? ''));
+    $cardHolder = trim((string)($setting['agent_card_holder'] ?? ''));
+    $cardDescription = trim((string)($setting['agent_card_description'] ?? ''));
+    $cardDetails = $cardNumber !== ''
+        ? "💳 شماره کارت: <code>" . htmlspecialchars($cardNumber, ENT_QUOTES, 'UTF-8') . "</code>\n👤 به نام: <b>" . htmlspecialchars($cardHolder !== '' ? $cardHolder : 'نام صاحب کارت ثبت نشده', ENT_QUOTES, 'UTF-8') . "</b>"
+            . ($cardDescription !== '' ? "\n\n📝 توضیحات: " . htmlspecialchars($cardDescription, ENT_QUOTES, 'UTF-8') : '')
+        : (string)($setting['cart_info'] ?? 'اطلاعات کارت هنوز تنظیم نشده است.');
+    sendmessage($from_id, "💳 مبلغ پایه: " . number_format($baseAmount) . " تومان\n🔐 مبلغ اختصاصی واریز شما: <b>{$exactAmountFormatted} تومان</b>\n\nحتماً دقیقاً همین مبلغ را واریز کن؛ مبلغ رندوم برای شناسایی پرداخت تو اختصاص داده شده است.\n\n" . $cardDetails, $backuser, 'HTML');
     step("getresidcart", $from_id);
     savedata("clear", "id_order", $randomString);
 } elseif ($user['step'] == "getresidcart") {
