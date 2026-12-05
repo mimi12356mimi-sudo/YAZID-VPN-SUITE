@@ -317,13 +317,30 @@ function telegram($method, $datas = [], $botToken = null)
         return is_array($decoded) ? $decoded : ['ok' => false, 'description' => 'Invalid Telegram response'];
     };
     $result = $send($datas);
-    if (empty($result['ok']) && $hasPremiumEmoji && is_array($datas)) {
-        // Keep the premium icon attempt visible in the server log. The fallback
-        // is used only when Telegram rejects custom emoji (usually because the
-        // bot owner account is not Premium / the emoji is not permitted).
-        error_log('[YAZID] Telegram rejected premium emoji payload: ' . (string) ($result['description'] ?? 'unknown Telegram API error'));
+    // Never silently downgrade premium keyboard icons to ordinary emoji.
+    // Telegram only accepts icon_custom_emoji_id for eligible bot owners;
+    // if Telegram rejects it, preserve the original error for diagnosis.
+    $hasPremiumKeyboardIcon = false;
+    if (is_array($datas) && isset($datas['reply_markup']) && is_string($datas['reply_markup'])) {
+        $sentMarkup = json_decode($datas['reply_markup'], true);
+        if (is_array($sentMarkup)) {
+            foreach (['keyboard', 'inline_keyboard'] as $keyboardKey) {
+                foreach (($sentMarkup[$keyboardKey] ?? []) as $row) {
+                    foreach ((array) $row as $button) {
+                        if (is_array($button) && !empty($button['icon_custom_emoji_id'])) {
+                            $hasPremiumKeyboardIcon = true;
+                            break 3;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if (empty($result['ok']) && $hasPremiumEmoji && is_array($datas) && !$hasPremiumKeyboardIcon) {
         $fallbackPayload = yazidPrepareAgentEmojiPayload($datas, true);
         $result = $send($fallbackPayload);
+    } elseif (empty($result['ok']) && $hasPremiumKeyboardIcon) {
+        error_log('YAZID premium keyboard emoji rejected by Telegram: ' . (string) ($result['description'] ?? 'unknown Telegram API error'));
     }
     return $result;
 }
