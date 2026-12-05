@@ -2848,8 +2848,30 @@ function sendMessageService($panel_info, $config, $sub_link, $username_service, 
                 if (!is_array($button)) continue;
                 $callback = (string) ($button['callback_data'] ?? '');
                 if (str_starts_with($callback, 'subscriptionurl_')) {
+                    // Telegram CopyTextButton copies a short URL directly when tapped.
+                    // Test flows may append config lines after the URL; use the first line only.
+                    $subscriptionCandidate = trim(explode("\\n", trim((string) $sub_link), 2)[0]);
+                    if (filter_var($subscriptionCandidate, FILTER_VALIDATE_URL)
+                        && mb_strlen($subscriptionCandidate, 'UTF-8') <= 256) {
+                        $button = [
+                            'text' => (string) ($button['text'] ?? '🔗 کپی لینک اشتراک'),
+                            'copy_text' => ['text' => $subscriptionCandidate],
+                        ];
+                    }
                     $delivery['subscription'] = $button;
                 } elseif (str_starts_with($callback, 'config_')) {
+                    // Short single V2Ray links can be copied directly. VPN-UI
+                    // OpenVPN is still delivered as .ovpn files via its existing action.
+                    $configItems = is_array($config) ? $config : (is_string($config) ? [$config] : []);
+                    $copyConfig = count($configItems) === 1 ? trim((string) reset($configItems)) : '';
+                    if ($copyConfig !== '' && strcasecmp($copyConfig, 'OpenVPN') !== 0
+                        && filter_var($copyConfig, FILTER_VALIDATE_URL)
+                        && mb_strlen($copyConfig, 'UTF-8') <= 256) {
+                        $button = [
+                            'text' => (string) ($button['text'] ?? '📋 کپی کانفیگ'),
+                            'copy_text' => ['text' => $copyConfig],
+                        ];
+                    }
                     $delivery['config'] = $button;
                 }
             }
