@@ -841,7 +841,7 @@ if ($text == "📞 تنظیم نام کاربری پشتیبانی") {
         [['text' => 'درگاه ریالی ۱', 'callback_data' => 'agentgateway_iranpay1']],
         [['text' => 'NOWPayments', 'callback_data' => 'agentgateway_nowpayment']],
         [['text' => 'Plisio', 'callback_data' => 'agentgateway_plisio']],
-        [['text' => 'بازگشت', 'callback_data' => 'agentfinance_back']],
+        [['text' => 'بازگشت', 'callback_data' => 'agentfinance_menu']],
     ];
     sendmessage($from_id, "🔐 <b>تنظیم درگاه‌های اختصاصی نمایندگی</b>\n\nدرگاه موردنظر را انتخاب کن. کلیدها و اطلاعاتی که وارد می‌کنی فقط برای همین ربات ذخیره می‌شوند. برای غیرفعال‌کردن هر درگاه، در مرحله ورود اطلاعات کلمه <code>off</code> را بفرست.", json_encode(['inline_keyboard' => $gatewayButtons], JSON_UNESCAPED_UNICODE), 'HTML');
     return;
@@ -1031,7 +1031,7 @@ if ($text == "📞 تنظیم نام کاربری پشتیبانی") {
     }
     if (!$agentCards) $cardLines[] = "هنوز هیچ کارتی ثبت نشده است.";
     $cardButtons[] = [['text' => '➕ افزودن کارت جدید', 'callback_data' => 'agentcards_add']];
-    $cardButtons[] = [['text' => '🔙 بازگشت به امور مالی', 'callback_data' => 'agentfinance_back']];
+    $cardButtons[] = [['text' => '🔙 بازگشت به امور مالی', 'callback_data' => 'agentfinance_menu']];
     sendmessage($from_id, implode("\n", $cardLines), json_encode(['inline_keyboard' => $cardButtons], JSON_UNESCAPED_UNICODE), 'HTML');
     step("home", $from_id);
     return;
@@ -1058,7 +1058,7 @@ if ($text == "📞 تنظیم نام کاربری پشتیبانی") {
         $cardButtons[] = [['text' => '🗑 حذف کارت ' . ($cardIndex + 1), 'callback_data' => 'agentcards_delete_' . $cardIndex]];
     }
     $cardButtons[] = [['text' => '➕ افزودن کارت جدید', 'callback_data' => 'agentcards_add']];
-    $cardButtons[] = [['text' => '🔙 بازگشت به امور مالی', 'callback_data' => 'agentfinance_back']];
+    $cardButtons[] = [['text' => '🔙 بازگشت به امور مالی', 'callback_data' => 'agentfinance_menu']];
     sendmessage($from_id, implode("\n", $cardLines), json_encode(['inline_keyboard' => $cardButtons], JSON_UNESCAPED_UNICODE), 'HTML');
     step("home", $from_id);
     return;
@@ -1116,14 +1116,10 @@ if ($text == "📞 تنظیم نام کاربری پشتیبانی") {
     step("home", $from_id);
     sendmessage($from_id, "✅ کارت جدید با موفقیت اضافه شد. از این پس هنگام پرداخت کارت‌به‌کارت، یکی از کارت‌های فعال به‌صورت تصادفی نمایش داده می‌شود.", json_encode(['inline_keyboard' => [
         [['text' => '💳 مشاهده و مدیریت کارت‌ها', 'callback_data' => 'agentcards_menu']],
-        [['text' => '🔙 امور مالی', 'callback_data' => 'agentfinance_back']]
+        [['text' => '🔙 امور مالی', 'callback_data' => 'agentfinance_menu']]
     ]], JSON_UNESCAPED_UNICODE), 'HTML');
     return;
-} elseif ($datain === 'agentfinance_back') {
-    step("home", $from_id);
-    sendmessage($from_id, "به پنل مدیریت برگشتی.", $keyboardadmin, 'HTML');
-    return;
-} elseif ($text === "💰 امور مالی") {
+} elseif ($text === "💰 امور مالی" || $datain === 'agentfinance_menu') {
     $agentCardsForFinance = yazidAgentCardsFromSettings($setting);
     $financeMethods = [
         ['name' => 'کارت‌به‌کارت اختصاصی نمایندگی (' . count($agentCardsForFinance) . ' کارت)', 'enabled' => count($agentCardsForFinance) > 0],
@@ -1147,7 +1143,7 @@ if ($text == "📞 تنظیم نام کاربری پشتیبانی") {
     $financeMarkup = json_encode(['inline_keyboard' => [
         [['text' => '💳 مدیریت کارت‌های بانکی', 'callback_data' => 'agentcards_menu']],
         [['text' => '🔐 تنظیم درگاه‌های آنلاین', 'callback_data' => 'agentgateway_menu']],
-        [['text' => 'بازگشت به پنل', 'callback_data' => 'agentfinance_back']]
+        [['text' => 'بازگشت به پنل', 'callback_data' => 'agentfinance_menu']]
     ]], JSON_UNESCAPED_UNICODE);
     sendmessage($from_id, implode("\n", $financeLines), $financeMarkup, 'HTML');
     step("home", $from_id);
