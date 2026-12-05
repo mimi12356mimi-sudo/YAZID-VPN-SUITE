@@ -23,6 +23,30 @@ $text_bot_var = json_decode(file_get_contents(__DIR__ . '/text.json'), true);
 if (!checktelegramip())
     die("Unauthorized access");
 
+// Route the reseller storefront ReplyKeyboard labels through the existing
+// callback-based purchase/account handlers.
+if (empty($datain) && strtolower((string) $Chat_type) === 'private') {
+    $replyMenuActions = [
+        'خرید اشتراک' => 'buy',
+        'سرویس تست' => 'test',
+        'سرویس‌های من' => 'backorder',
+        'حساب کاربری و کیف پول' => 'account',
+        'پشتیبانی' => 'support',
+        'پنل مدیریت' => 'admin',
+    ];
+    if (isset($replyMenuActions[(string) $text])) {
+        $datain = $replyMenuActions[(string) $text];
+    }
+}
+// When a user taps an old inline main-menu button, remove that legacy markup.
+if (in_array((string) $datain, ['buy', 'test', 'backorder', 'account', 'support', 'admin', 'backuser'], true) && !empty($message_id)) {
+    telegram('editMessageReplyMarkup', [
+        'chat_id' => $from_id,
+        'message_id' => $message_id,
+        'reply_markup' => json_encode(['inline_keyboard' => []]),
+    ]);
+}
+
 $textbotlang = languagechange();
 $dataBase = select("botsaz", "*", "bot_token", $ApiToken, "select");
 $agentWebhookSecret = ensureAgentWebhookSecret($dataBase);
