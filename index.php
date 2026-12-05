@@ -6549,10 +6549,14 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
         . "شناسه: <code>{$from_id}</code>";
     step('home', $from_id);
     if ($datain == "agentpanel" && $message_id) {
-        Editmessagetext($from_id, $message_id, $agentWelcome, $keyboardagent, 'HTML');
-    } else {
-        sendmessage($from_id, $agentWelcome, $keyboardagent, 'HTML');
+        // Remove the previous inline reseller menu before showing the persistent reply keyboard.
+        telegram('editMessageReplyMarkup', [
+            'chat_id' => $from_id,
+            'message_id' => $message_id,
+            'reply_markup' => json_encode(['inline_keyboard' => []], JSON_UNESCAPED_UNICODE)
+        ]);
     }
+    sendmessage($from_id, $agentWelcome, $keyboardagent, 'HTML');
 } elseif (($text == "آمار و عملکرد فروش" || $datain == "agentstats") && $user['agent'] != "f") {
     $testServiceName = $textbotlang['common']['labels']['testServiceName'];
     $stmt = $pdo->prepare("SELECT COUNT(*) AS total, COALESCE(SUM(price_product), 0) AS total_sales FROM invoice WHERE id_user = :uid AND bottype = :bot AND LOWER(Status) NOT IN ('unpaid','unsuccessful') AND name_product != :test_name");
