@@ -9663,6 +9663,32 @@ if ($datain == "settimecornday" && $adminrulecheck['rule'] == "administrator") {
     sendmessage($from_id, $textbotlang['Admin']['SettingnowPayment']['saveApi'], $Swapinokey, 'HTML');
     config_set('pay', "marchent_floypay", $text);
     step('home', $from_id);
+} elseif ($text == $textbotlang['keyboard']['subLinkDomain'] && $adminrulecheck['rule'] == "administrator") {
+    $panel = select("marzban_panel", "*", "name_panel", $user['Processing_value'], "select");
+    if (!$panel || ($panel['type'] ?? '') !== 'vpn_ui') {
+        sendmessage($from_id, $textbotlang['Admin']['managepanel']['notFound'], null, 'HTML');
+        return;
+    }
+    $currentSubBase = trim((string) ($panel['linksubx'] ?? ''));
+    sendmessage(
+        $from_id,
+        "🔗 <b>تنظیم لینک اشتراک VPN-UI</b>\n\nآدرس پایه لینک Subscription را ارسال کن؛ شناسه اشتراک به‌صورت خودکار در انتهای آن اضافه می‌شود.\n\nنمونه: <code>https://sub.example.com/sub</code>\n\nآدرس فعلی: <code>" . htmlspecialchars($currentSubBase !== '' ? $currentSubBase : 'تنظیم نشده', ENT_QUOTES, 'UTF-8') . "</code>",
+        $backadmin,
+        'HTML'
+    );
+    step('set_vpnui_sub_link_domain', $from_id);
+} elseif ($user['step'] == 'set_vpnui_sub_link_domain' && $adminrulecheck['rule'] == "administrator") {
+    $panelName = (string) ($user['Processing_value'] ?? '');
+    $panel = select("marzban_panel", "*", "name_panel", $panelName, "select");
+    $subBase = rtrim(normalizePanelUrl(trim((string) $text)), '/');
+    if (!$panel || ($panel['type'] ?? '') !== 'vpn_ui' || !filter_var($subBase, FILTER_VALIDATE_URL) || !in_array(strtolower((string) parse_url($subBase, PHP_URL_SCHEME)), ['http', 'https'], true)) {
+        sendmessage($from_id, "❌ آدرس معتبر نیست. آدرس پایه Subscription را با https:// ارسال کن.", $backadmin, 'HTML');
+        return;
+    }
+    update("marzban_panel", "linksubx", $subBase, "code_panel", $panel['code_panel']);
+    update("marzban_panel", "sublink", "onsublink", "code_panel", $panel['code_panel']);
+    step('home', $from_id);
+    sendmessage($from_id, "✅ لینک اشتراک ذخیره شد. از این به بعد هنگام خرید VPN-UI، لینک Subscription همراه فایل‌های OpenVPN ارسال می‌شود.", $panelOptions['vpn_ui'], 'HTML');
 } elseif ($text == $textbotlang['keyboard']['panelSetting']) {
     $panel = select("marzban_panel", "*", "name_panel", $user['Processing_value'], "select");
     if (!$panel) {
