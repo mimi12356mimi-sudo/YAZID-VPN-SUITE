@@ -918,7 +918,7 @@ if ($text == "📞 تنظیم نام کاربری پشتیبانی") {
     $setting['cart_info'] = $text;
     update("botsaz", "setting", json_encode($setting), "bot_token", $ApiToken);
     step("home", $from_id);
-} elseif ($text == "🛍 دکمه خرید") {
+} elseif ($text == "دکمه خرید") {
     sendmessage($from_id, "📌 جهت تنظیم متن جدید را ارسال نمایید. توضیحات فعلی :", $backadmin, 'HTML');
     sendmessage($from_id, $text_bot_var['btn_keyboard']['buy'], $backadmin, 'HTML');
     step("gettext_buy", $from_id);
@@ -927,7 +927,7 @@ if ($text == "📞 تنظیم نام کاربری پشتیبانی") {
     $text_bot_var['btn_keyboard']['buy'] = $text;
     file_put_contents(__DIR__ . '/text.json', json_encode($text_bot_var, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
     step("home", $from_id);
-} elseif ($text == "🔑 دکمه تست") {
+} elseif ($text == "دکمه تست") {
     sendmessage($from_id, "📌 جهت تنظیم متن جدید را ارسال نمایید. توضیحات فعلی :", $backadmin, 'HTML');
     sendmessage($from_id, $text_bot_var['btn_keyboard']['test'], $backadmin, 'HTML');
     step("gettext_test", $from_id);
@@ -936,7 +936,7 @@ if ($text == "📞 تنظیم نام کاربری پشتیبانی") {
     $text_bot_var['btn_keyboard']['test'] = $text;
     file_put_contents(__DIR__ . '/text.json', json_encode($text_bot_var, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
     step("home", $from_id);
-} elseif ($text == "🛒 دکمه سرویس های من") {
+} elseif ($text == "دکمه سرویس های من") {
     sendmessage($from_id, "📌 جهت تنظیم متن جدید را ارسال نمایید. توضیحات فعلی :", $backadmin, 'HTML');
     sendmessage($from_id, $text_bot_var['btn_keyboard']['my_service'], $backadmin, 'HTML');
     step("gettext_my_service", $from_id);
@@ -945,7 +945,7 @@ if ($text == "📞 تنظیم نام کاربری پشتیبانی") {
     $text_bot_var['btn_keyboard']['my_service'] = $text;
     file_put_contents(__DIR__ . '/text.json', json_encode($text_bot_var, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
     step("home", $from_id);
-} elseif ($text == "👤 دکمه حساب کاربری") {
+} elseif ($text == "دکمه حساب کاربری") {
     sendmessage($from_id, "📌 جهت تنظیم متن جدید را ارسال نمایید. توضیحات فعلی :", $backadmin, 'HTML');
     sendmessage($from_id, $text_bot_var['btn_keyboard']['wallet'], $backadmin, 'HTML');
     step("gettext_wallet", $from_id);
@@ -954,7 +954,7 @@ if ($text == "📞 تنظیم نام کاربری پشتیبانی") {
     $text_bot_var['btn_keyboard']['wallet'] = $text;
     file_put_contents(__DIR__ . '/text.json', json_encode($text_bot_var, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
     step("home", $from_id);
-} elseif ($text == "☎️ متن دکمه پشتیبانی") {
+} elseif ($text == "متن دکمه پشتیبانی") {
     sendmessage($from_id, "📌 جهت تنظیم متن جدید را ارسال نمایید. توضیحات فعلی :", $backadmin, 'HTML');
     sendmessage($from_id, $text_bot_var['btn_keyboard']['support'], $backadmin, 'HTML');
     step("gettext_support", $from_id);
@@ -963,7 +963,7 @@ if ($text == "📞 تنظیم نام کاربری پشتیبانی") {
     $text_bot_var['btn_keyboard']['support'] = $text;
     file_put_contents(__DIR__ . '/text.json', json_encode($text_bot_var, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
     step("home", $from_id);
-} elseif ($text == "💸 متن مرحله افزایش موجودی") {
+} elseif ($text == "متن مرحله افزایش موجودی") {
     sendmessage($from_id, "📌 جهت تنظیم متن جدید را ارسال نمایید. توضیحات فعلی :", $backadmin, 'HTML');
     sendmessage($from_id, $text_bot_var['text_account']['add_balance'], $backadmin, 'HTML');
     step("gettext_add_balance", $from_id);
