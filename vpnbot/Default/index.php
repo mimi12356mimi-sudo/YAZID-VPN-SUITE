@@ -390,7 +390,7 @@ if ($text == "/start") {
 💵 تعداد فاکتور های پرداخت شده : $countpayment عدد
 
 📆 $dateacc → ⏰ $timeacc";
-    if ($datain == "account") {
+    if ($datain == "account" && !empty($callback_query_id)) {
         step("home", $from_id);
         Editmessagetext($from_id, $message_id, $text_account, $KeyboardBalance);
     } else {
@@ -443,7 +443,7 @@ if ($text == "/start") {
     $keyboardlists['inline_keyboard'][] = $pagination_buttons;
     $keyboardlists['inline_keyboard'][] = $backuser;
     $keyboard_json = json_encode($keyboardlists);
-    if ($datain == "backorder") {
+    if ($datain == "backorder" && !empty($callback_query_id)) {
         Editmessagetext($from_id, $message_id, "🛍 برای مشاهده اطلاعات سرویس خود از لیست زیر سرویس خود را انتخاب نمایید", $keyboard_json);
     } else {
         sendmessage($from_id, "🛍 برای مشاهده اطلاعات سرویس خود از لیست زیر سرویس خود را انتخاب نمایید", $keyboard_json, 'html');
