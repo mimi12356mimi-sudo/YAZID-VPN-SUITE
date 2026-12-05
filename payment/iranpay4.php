@@ -44,6 +44,7 @@ if (!$payment) {
     iranpay4_finish(false, $failedTitle, 'این سفارش پیدا نشد.');
 }
 setPaymentBotContext($payment);
+$setting = config_all('setting');
 
 if ($payment['payment_Status'] === 'paid') {
     iranpay4_finish(true, $successTitle, 'این پرداخت قبلاً تایید شده است.');
