@@ -23,11 +23,29 @@ $text_bot_var = json_decode(file_get_contents(__DIR__ . '/text.json'), true);
 if (!checktelegramip())
     die("Unauthorized access");
 
-// ReplyKeyboard buttons send their visible text instead of callback_data.
+// ReplyKeyboard sends message text (not callback_data). Normalize both the
+// configured label and the incoming message so premium/custom emoji, ordinary
+// emoji, punctuation, spacing and Persian half-spaces never affect routing.
+if (!function_exists('yazidNormalizeReplyMenuLabel')) {
+    function yazidNormalizeReplyMenuLabel($value): string
+    {
+        $value = html_entity_decode((string) $value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        // Premium emoji entities are converted to <tg-emoji>...</tg-emoji>
+        // before this file runs. Remove the entire entity, including fallback.
+        $value = preg_replace('#<tg-emoji\\b[^>]*>.*?</tg-emoji>#isu', ' ', $value) ?? $value;
+        $value = strip_tags($value);
+        $value = preg_replace('/[\\x{1F000}-\\x{1FAFF}\\x{2600}-\\x{27BF}\\x{FE0F}\\x{FE0E}\\x{200D}\\x{1F1E6}-\\x{1F1FF}\\x{200E}\\x{200F}\\x{20E3}]/u', ' ', $value) ?? $value;
+        $value = preg_replace('/[\\x{200B}\\x{200C}\\x{200D}\\x{2060}\\x{FEFF}]/u', ' ', $value) ?? $value;
+        $value = strtr($value, ['ي' => 'ی', 'ى' => 'ی', 'ك' => 'ک', 'ۀ' => 'ه', 'ة' => 'ه', 'ـ' => '']);
+        $value = preg_replace('/[\\p{P}\\p{S}]+/u', ' ', $value) ?? $value;
+        $value = preg_replace('/\\s+/u', ' ', trim($value)) ?? trim($value);
+        return function_exists('mb_strtolower') ? mb_strtolower($value, 'UTF-8') : strtolower($value);
+    }
+}
+
 if (empty($datain) && strtolower((string) $Chat_type) === 'private') {
-    // ReplyKeyboard buttons send their visible text, which changes when an
-    // administrator edits a label. Resolve the current labels dynamically.
-    $replyMenuActions = [
+    $replyMenuActions = [];
+    $defaultReplyActions = [
         'خرید اشتراک' => 'buy',
         'سرویس تست' => 'test',
         'سرویس های من' => 'backorder',
@@ -36,8 +54,12 @@ if (empty($datain) && strtolower((string) $Chat_type) === 'private') {
         'مشخصات کاربری' => 'account',
         'پشتیبانی' => 'support',
         'پنل مدیریت' => 'admin',
-        '🛠 پنل مدیریت' => 'admin',
     ];
+    foreach ($defaultReplyActions as $label => $action) {
+        $normalized = yazidNormalizeReplyMenuLabel($label);
+        if ($normalized !== '') $replyMenuActions[$normalized] = $action;
+    }
+
     $replyButtonKeys = [
         'buy' => 'buy',
         'test' => 'test',
@@ -46,16 +68,13 @@ if (empty($datain) && strtolower((string) $Chat_type) === 'private') {
         'support' => 'support',
     ];
     foreach ($replyButtonKeys as $buttonKey => $action) {
-        $label = trim((string)($text_bot_var['btn_keyboard'][$buttonKey] ?? ''));
-        if ($label === '') continue;
-        // Premium emoji markup is converted to a Telegram button icon, so
-        // the text Telegram sends back contains no markup or fallback glyph.
-        $visibleLabel = preg_replace('#<tg-emoji\\b[^>]*>.*?</tg-emoji>#isu', '', $label);
-        $visibleLabel = preg_replace('/\\s+/u', ' ', trim((string)$visibleLabel));
-        if ($visibleLabel !== '') $replyMenuActions[$visibleLabel] = $action;
+        $label = (string) ($text_bot_var['btn_keyboard'][$buttonKey] ?? '');
+        $normalized = yazidNormalizeReplyMenuLabel($label);
+        if ($normalized !== '') $replyMenuActions[$normalized] = $action;
     }
-    $incomingLabel = preg_replace('/\\s+/u', ' ', trim((string)$text));
-    if (isset($replyMenuActions[$incomingLabel])) {
+
+    $incomingLabel = yazidNormalizeReplyMenuLabel($text);
+    if ($incomingLabel !== '' && isset($replyMenuActions[$incomingLabel])) {
         $datain = $replyMenuActions[$incomingLabel];
     }
 }
