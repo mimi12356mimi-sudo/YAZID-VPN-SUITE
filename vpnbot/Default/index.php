@@ -26,16 +26,38 @@ if (!checktelegramip())
 // Route the reseller storefront ReplyKeyboard labels through the existing
 // callback-based purchase/account handlers.
 if (empty($datain) && strtolower((string) $Chat_type) === 'private') {
+    // ReplyKeyboard buttons send their visible text, which changes when an
+    // administrator edits a label. Resolve the current labels dynamically.
     $replyMenuActions = [
         'خرید اشتراک' => 'buy',
         'سرویس تست' => 'test',
+        'سرویس های من' => 'backorder',
         'سرویس‌های من' => 'backorder',
         'حساب کاربری و کیف پول' => 'account',
+        'مشخصات کاربری' => 'account',
         'پشتیبانی' => 'support',
         'پنل مدیریت' => 'admin',
+        '🛠 پنل مدیریت' => 'admin',
     ];
-    if (isset($replyMenuActions[(string) $text])) {
-        $datain = $replyMenuActions[(string) $text];
+    $replyButtonKeys = [
+        'buy' => 'buy',
+        'test' => 'test',
+        'my_service' => 'backorder',
+        'wallet' => 'account',
+        'support' => 'support',
+    ];
+    foreach ($replyButtonKeys as $buttonKey => $action) {
+        $label = trim((string)($text_bot_var['btn_keyboard'][$buttonKey] ?? ''));
+        if ($label === '') continue;
+        // Premium emoji markup is converted to a Telegram button icon, so
+        // the text Telegram sends back contains no markup or fallback glyph.
+        $visibleLabel = preg_replace('#<tg-emoji\\b[^>]*>.*?</tg-emoji>#isu', '', $label);
+        $visibleLabel = preg_replace('/\\s+/u', ' ', trim((string)$visibleLabel));
+        if ($visibleLabel !== '') $replyMenuActions[$visibleLabel] = $action;
+    }
+    $incomingLabel = preg_replace('/\\s+/u', ' ', trim((string)$text));
+    if (isset($replyMenuActions[$incomingLabel])) {
+        $datain = $replyMenuActions[$incomingLabel];
     }
 }
 // When a user taps an old inline main-menu button, remove that legacy markup.
