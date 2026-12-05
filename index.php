@@ -1570,7 +1570,7 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
         sendmessage($from_id, trim($configText), null, 'HTML');
     } else {
         $filePath = qrTempPath('configs_' . bin2hex(random_bytes(6)) . '.txt');
-        $fileBody = "YAZID VPN - Service configurations\n\n" . implode("\n\n", $allConfigLinks);
+        $fileBody = "YAZID - Service configurations\n\n" . implode("\n\n", $allConfigLinks);
         if (@file_put_contents($filePath, $fileBody, LOCK_EX) !== false) {
             telegram('sendDocument', [
                 'chat_id' => $from_id,
