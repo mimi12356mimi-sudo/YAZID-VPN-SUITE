@@ -116,8 +116,7 @@ $keyboardadmin = json_encode([
         ],
     ],
     'resize_keyboard' => true,
-    'one_time_keyboard' => false,
-    'is_persistent' => true
+    'one_time_keyboard' => true
 ]);
 
 $keyboardprice = json_encode([
@@ -177,8 +176,7 @@ $keyboard_change_price = json_encode([
         ]
     ],
     'resize_keyboard' => true,
-    'one_time_keyboard' => false,
-    'is_persistent' => true
+    'one_time_keyboard' => true
 ]);
 
 $backadmin = json_encode([
@@ -188,8 +186,7 @@ $backadmin = json_encode([
         ],
     ],
     'resize_keyboard' => true,
-    'one_time_keyboard' => false,
-    'is_persistent' => true
+    'one_time_keyboard' => true
 ]);
 
 //------------------  [ listpanelusers ]----------------//
