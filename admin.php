@@ -2804,6 +2804,30 @@ elseif ($datain == "systemsms") {
             return;
         }
         $text = dirname($text);
+    } elseif ($typepanel['type'] === "vpn_ui") {
+        // Require a real sample subscription URL and verify it before saving
+        // the base path used to build every customer's subscription URL.
+        $req = new CurlRequest($text);
+        $response = $req->get();
+        if (!empty($response['error']) || (int) ($response['status'] ?? 0) !== 200) {
+            $subError = !empty($response['error']) ? $response['error'] : "HTTP " . (int) ($response['status'] ?? 0);
+            sendmessage($from_id, "❌ تست لینک Subscription پنل VPN-UI ناموفق بود. لینک نمونه را از یک کاربر آزمایشی کپی کن و دوباره بفرست.\n\nخطا: <code>" . htmlspecialchars($subError, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</code>", $backadmin, 'HTML');
+            return;
+        }
+        $body = trim((string) ($response['body'] ?? ''));
+        $decodedBody = base64_decode($body, true);
+        $probe = ($decodedBody !== false && $decodedBody !== '') ? $decodedBody : $body;
+        if ($probe === '' || stripos($probe, 'client') === false || stripos($probe, 'remote ') === false) {
+            sendmessage($from_id, "❌ لینک پاسخ معتبر OpenVPN نداد. مطمئن شو لینک را از قسمت Subscription یک کاربر آزمایشی در VPN-UI کپی کرده‌ای، نه لینک صفحه ورود یا آدرس پنل.", $backadmin, 'HTML');
+            return;
+        }
+        $parsedPath = (string) (parse_url($text, PHP_URL_PATH) ?? '');
+        $basePath = rtrim(dirname($parsedPath), '/');
+        if ($basePath === '' || $basePath === '.') {
+            sendmessage($from_id, "❌ مسیر Subscription در لینک نمونه مشخص نیست. لینک کامل کاربر آزمایشی را بفرست.", $backadmin, 'HTML');
+            return;
+        }
+        $text = rtrim((string) (parse_url($text, PHP_URL_SCHEME) . '://' . parse_url($text, PHP_URL_HOST) . (parse_url($text, PHP_URL_PORT) ? ':' . parse_url($text, PHP_URL_PORT) : '') . $basePath), '/');
     }
     outtypepanel($typepanel['type'], $textbotlang['Admin']['managepanel']['changedUrlPanel']);
     update("marzban_panel", "linksubx", $text, "name_panel", $user['Processing_value']);
