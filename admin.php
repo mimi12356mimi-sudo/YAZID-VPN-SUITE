@@ -9723,53 +9723,11 @@ if ($datain == "settimecornday" && $adminrulecheck['rule'] == "administrator") {
         return;
     }
     $currentSubBase = trim((string) ($panel['linksubx'] ?? ''));
-    sendmessage(
-        $from_id,
-        "🔗 <b>تست و تنظیم لینک اشتراک VPN-UI</b>\n\nاز داخل VPN-UI یک کاربر آزمایشی بساز و <b>لینک کامل Subscription همان کاربر</b> را کپی و اینجا بفرست.\n\nربات لینک را از سرور بررسی می‌کند، فرمت OpenVPN را تشخیص می‌دهد و فقط مسیر پایه را ذخیره می‌کند؛ شناسه اشتراک هر مشتری بعداً خودکار جایگزین می‌شود.\n\nپایه فعلی: <code>" . htmlspecialchars($currentSubBase !== '' ? $currentSubBase : 'تنظیم نشده', ENT_QUOTES, 'UTF-8') . "</code>",
-        $backadmin,
-        'HTML'
-    );
-    step('set_vpnui_sub_link_domain', $from_id);
-} elseif ($user['step'] == 'set_vpnui_sub_link_domain' && $adminrulecheck['rule'] == "administrator") {
-    $panelName = (string) ($user['Processing_value'] ?? '');
-    $panel = select("marzban_panel", "*", "name_panel", $panelName, "select");
-    $sampleUrl = normalizePanelUrl(trim((string) $text));
-    $parts = parse_url($sampleUrl);
-    if (!$panel || ($panel['type'] ?? '') !== 'vpn_ui' || !filter_var($sampleUrl, FILTER_VALIDATE_URL)
-        || !is_array($parts) || !in_array(strtolower((string) ($parts['scheme'] ?? '')), ['http', 'https'], true)
-        || empty($parts['host']) || empty($parts['path'])) {
-        sendmessage($from_id, "❌ لینک کامل Subscription معتبر نیست. لینک یک کاربر آزمایشی را با https:// بفرست؛ آدرس صفحه ورود پنل قابل قبول نیست.", $backadmin, 'HTML');
-        return;
-    }
-    // Probe the exact sample URL before accepting it. VPN-UI can return either
-    // raw OpenVPN text or a base64-encoded profile.
-    $probeRequest = new CurlRequest($sampleUrl);
-    $probeResponse = $probeRequest->get();
-    if (!empty($probeResponse['error']) || (int) ($probeResponse['status'] ?? 0) !== 200) {
-        $probeError = !empty($probeResponse['error']) ? $probeResponse['error'] : 'HTTP ' . (int) ($probeResponse['status'] ?? 0);
-        sendmessage($from_id, "❌ لینک آزمایشی قابل دریافت نیست. وضعیت: <code>" . htmlspecialchars($probeError, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</code>\nلینک کامل Subscription را از حساب آزمایشی دوباره کپی کن.", $backadmin, 'HTML');
-        return;
-    }
-    $probeBody = trim((string) ($probeResponse['body'] ?? ''));
-    $probeDecoded = base64_decode($probeBody, true);
-    if ($probeDecoded !== false && $probeDecoded !== '') {
-        $probeBody = trim($probeDecoded);
-    }
-    if ($probeBody === '' || stripos($probeBody, 'client') === false || stripos($probeBody, 'remote ') === false) {
-        sendmessage($from_id, "❌ پاسخ لینک، پروفایل معتبر OpenVPN نیست. لینک صفحه اشتراک/صفحه ورود را نفرست؛ لینک دانلود پروفایل OpenVPN کاربر آزمایشی را کپی کن.", $backadmin, 'HTML');
-        return;
-    }
-    $basePath = rtrim(dirname((string) $parts['path']), '/');
-    if ($basePath === '' || $basePath === '.' || $basePath === '/') {
-        sendmessage($from_id, "❌ مسیر اشتراک از لینک نمونه قابل تشخیص نیست. لینک کامل شامل شناسه اشتراک را بفرست.", $backadmin, 'HTML');
-        return;
-    }
-    $subBase = strtolower((string) $parts['scheme']) . '://' . $parts['host']
-        . (isset($parts['port']) ? ':' . (int) $parts['port'] : '') . $basePath;
-    update("marzban_panel", "linksubx", $subBase, "code_panel", $panel['code_panel']);
-    update("marzban_panel", "sublink", "onsublink", "code_panel", $panel['code_panel']);
-    step('home', $from_id);
-    sendmessage($from_id, "✅ لینک نمونه VPN-UI دریافت و به‌عنوان پروفایل OpenVPN تأیید شد.\n\nپایه ذخیره‌شده: <code>" . htmlspecialchars($subBase, ENT_QUOTES, 'UTF-8') . "</code>\nاز این پس شناسه اشتراک اختصاصی هر مشتری به انتهای همین مسیر اضافه می‌شود.", $panelOptions['vpn_ui'], 'HTML');
+    $prompt = $textbotlang['Admin']['managepanel']['askSubLinkSample']
+        . "\n\nپایه فعلی: <code>" . htmlspecialchars($currentSubBase !== '' ? $currentSubBase : 'تنظیم نشده', ENT_QUOTES, 'UTF-8') . "</code>";
+    sendmessage($from_id, $prompt, $backadmin, 'HTML');
+    // Reuse the shared GeturlNewx validator for VPN-UI subscription URLs.
+    step('GeturlNewx', $from_id);
 } elseif ($text == $textbotlang['keyboard']['panelSetting']) {
     $panel = select("marzban_panel", "*", "name_panel", $user['Processing_value'], "select");
     if (!$panel) {
