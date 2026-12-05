@@ -923,15 +923,46 @@ if ($text == "📞 تنظیم نام کاربری پشتیبانی") {
     Editmessagetext($from_id, $message_id, "در این بخش می توانید قابلیت های زیر را خاموش یا روشن کنید", $Bot_Status);
 } elseif ($text == "📝 تنظیم متون") {
     sendmessage($from_id, "📌 برای تغییر متن یکی از گزینه های زیر را انتخاب نمایید", $keyboard_change_price, 'HTML');
-} elseif (in_array($text, ["تنظیم کارت دریافت وجه", "💳 تنظیم شماره کارت"], true)) {
-    sendmessage($from_id, "اطلاعات کارت دریافت وجه همین ربات را ارسال کن. این اطلاعات برای پرداخت مشتریان همین نمایندگی نمایش داده می‌شود.\n\nشماره کارت، نام صاحب کارت و توضیحات لازم را در یک پیام وارد کن.\n\nاطلاعات فعلی:", $backadmin, 'HTML');
-    sendmessage($from_id, $setting['cart_info'], $backadmin, 'HTML');
-    step("getcartinfo", $from_id);
-} elseif ($user['step'] == "getcartinfo") {
-    sendmessage($from_id, "✅ توضیحات با موفقیت ذخیره گردید.", $keyboard_change_price, 'HTML');
-    $setting['cart_info'] = $text;
-    update("botsaz", "setting", json_encode($setting), "bot_token", $ApiToken);
+} elseif (in_array($text, ["تنظیم کارت دریافت وجه", "💳 تنظیم شماره کارت", "💳 تنظیم اطلاعات کارت"], true)) {
+    $currentCard = "💳 <b>اطلاعات کارت دریافت وجه همین نمایندگی</b>\n\n"
+        . "شماره کارت: <code>" . htmlspecialchars((string)($setting['agent_card_number'] ?? 'ثبت نشده'), ENT_QUOTES, 'UTF-8') . "</code>\n"
+        . "نام صاحب کارت: " . htmlspecialchars((string)($setting['agent_card_holder'] ?? 'ثبت نشده'), ENT_QUOTES, 'UTF-8') . "\n"
+        . "توضیحات: " . htmlspecialchars((string)($setting['agent_card_description'] ?? $setting['cart_info'] ?? 'ثبت نشده'), ENT_QUOTES, 'UTF-8');
+    sendmessage($from_id, $currentCard . "\n\nابتدا شماره کارت ۱۶ رقمی را بدون فاصله ارسال کن.", $backadmin, 'HTML');
+    step("get_agent_card_number", $from_id);
+} elseif (($user['step'] ?? '') === "get_agent_card_number") {
+    $number = preg_replace('/\D+/', '', (string)$text);
+    if (!preg_match('/^\d{16}$/', $number)) {
+        sendmessage($from_id, "❌ شماره کارت باید دقیقاً ۱۶ رقم باشد. دوباره ارسال کن.", $backadmin, 'HTML');
+        return;
+    }
+    $setting['agent_card_number'] = $number;
+    update("botsaz", "setting", json_encode($setting, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), "bot_token", $ApiToken);
+    sendmessage($from_id, "✅ شماره کارت ذخیره شد. حالا نام و نام خانوادگی صاحب کارت را دقیقاً ارسال کن.", $backadmin, 'HTML');
+    step("get_agent_card_holder", $from_id);
+} elseif (($user['step'] ?? '') === "get_agent_card_holder") {
+    $holder = trim((string)$text);
+    if ($holder === '' || mb_strlen($holder) > 100) {
+        sendmessage($from_id, "❌ نام صاحب کارت معتبر نیست؛ دوباره ارسال کن (حداکثر ۱۰۰ نویسه).", $backadmin, 'HTML');
+        return;
+    }
+    $setting['agent_card_holder'] = $holder;
+    update("botsaz", "setting", json_encode($setting, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), "bot_token", $ApiToken);
+    sendmessage($from_id, "✅ نام صاحب کارت ذخیره شد. حالا توضیحات پرداخت را ارسال کن؛ اگر توضیحی نداری «ندارد» بفرست.", $backadmin, 'HTML');
+    step("get_agent_card_description", $from_id);
+} elseif (($user['step'] ?? '') === "get_agent_card_description") {
+    $description = trim((string)$text);
+    if ($description === '' || mb_strlen($description) > 1000) {
+        sendmessage($from_id, "❌ توضیحات معتبر نیست؛ دوباره ارسال کن (حداکثر ۱۰۰۰ نویسه).", $backadmin, 'HTML');
+        return;
+    }
+    $setting['agent_card_description'] = $description === 'ندارد' ? '' : $description;
+    $setting['cart_info'] = "💳 شماره کارت: " . (string)$setting['agent_card_number']
+        . "\n👤 به نام: " . (string)$setting['agent_card_holder']
+        . (($setting['agent_card_description'] ?? '') !== '' ? "\n\n📝 توضیحات: " . (string)$setting['agent_card_description'] : '');
+    update("botsaz", "setting", json_encode($setting, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), "bot_token", $ApiToken);
     step("home", $from_id);
+    sendmessage($from_id, "✅ اطلاعات کارت با موفقیت ذخیره شد و از این پس نام صاحب کارت هم به مشتری نمایش داده می‌شود.", $keyboardadmin, 'HTML');
 } elseif ($text == "دکمه خرید") {
     sendmessage($from_id, "📌 جهت تنظیم متن جدید را ارسال نمایید. توضیحات فعلی :", $backadmin, 'HTML');
     sendmessage($from_id, $text_bot_var['btn_keyboard']['buy'], $backadmin, 'HTML');
