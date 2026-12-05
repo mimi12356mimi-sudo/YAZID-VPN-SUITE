@@ -1540,6 +1540,27 @@ $textonebuy
         step('home', $from_id);
         return;
     }
+    $gatewayRanges = [
+        'zarinpal' => ['minbalancezarinpal', 'maxbalancezarinpal'],
+        'aqayepardakht' => ['minbalanceaqayepardakht', 'maxbalanceaqayepardakht'],
+        'variza' => ['minbalancevariza', 'maxbalancevariza'],
+        'iranpay4' => ['minbalanceiranpay4', 'maxbalanceiranpay4'],
+        'iranpay2' => ['minbalanceiranpay2', 'maxbalanceiranpay2'],
+        'iranpay1' => ['minbalanceiranpay1', 'maxbalanceiranpay1'],
+        'nowpayment' => ['minbalancenowpayment', 'maxbalancenowpayment'],
+        'plisio' => ['minbalanceplisio', 'maxbalanceplisio'],
+    ];
+    if (isset($gatewayRanges[$gateway])) {
+        [$minKey, $maxKey] = $gatewayRanges[$gateway];
+        $minimum = (int)getPaySettingValue($minKey, '0');
+        $maximum = (int)getPaySettingValue($maxKey, '0');
+        if (($minimum > 0 && $baseAmount < $minimum) || ($maximum > 0 && $baseAmount > $maximum)) {
+            $rangeText = "❌ مبلغ واردشده خارج از محدوده این درگاه است.\nحداقل: " . number_format($minimum) . " تومان\nحداکثر: " . ($maximum > 0 ? number_format($maximum) : 'بدون محدودیت') . " تومان";
+            sendmessage($from_id, $rangeText, $keyboard, 'HTML');
+            step('home', $from_id);
+            return;
+        }
+    }
     $randomString = generatePaymentOrderId();
     $dateacc = date('Y/m/d H:i:s');
     $pay = [];
