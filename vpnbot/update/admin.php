@@ -828,7 +828,7 @@ if ($text == "📞 تنظیم نام کاربری پشتیبانی") {
         fputcsv($csv, [$row['id_user'], $row['username'], $row['name_product'], $row['price_product'], $row['Volume'], $row['Service_time'], $row['Service_location'], $createdAt, $row['Status']]);
     }
     fclose($csv);
-    sendDocument($from_id, $csvPath, "📊 گزارش فروش YAZID VPN · " . number_format(count($rows)) . " رکورد");
+    sendDocument($from_id, $csvPath, "📊 گزارش فروش YAZID · " . number_format(count($rows)) . " رکورد");
     @unlink($csvPath);
     sendmessage($from_id, "✅ فایل گزارش فروش ارسال شد.", $keyboardadmin, 'HTML');
 } elseif ($text === "💰 امور مالی") {
