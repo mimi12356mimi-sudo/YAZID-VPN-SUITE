@@ -19,7 +19,6 @@ $hashid = $data['hashid'];
 $authority = $data['authority'];
 $StatusPayment = $data['status'];
 $setting = config_all('setting');
-$PaySetting = config_get('pay', "marchent_floypay");
 $Payment_reports = select("payment_report", "*", "id_order", $hashid, "select");
 if (!is_array($Payment_reports) || $Payment_reports['Payment_Method'] !== "Currency Rial 1") {
     http_response_code(404);
@@ -27,6 +26,7 @@ if (!is_array($Payment_reports) || $Payment_reports['Payment_Method'] !== "Curre
 }
 setPaymentBotContext($Payment_reports);
 $setting = config_all('setting');
+$PaySetting = config_get('pay', "marchent_floypay");
 if ($Payment_reports['payment_Status'] == "expire") {
     exit('order expired');
 }
