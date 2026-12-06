@@ -40,7 +40,6 @@ if (($adminrulecheck['rule'] ?? '') === 'administrator' && $callback_query_id &&
         'cron' => $textbotlang['keyboard']['cronStatus'] ?? '',
         'texts' => $textbotlang['bottext']['open_button'] ?? '',
         'about' => $textbotlang['users']['aboutButton'] ?? 'ℹ️ درباره ربات',
-        'factory' => $textbotlang['bottext']['factory_button'] ?? '🤖 ربات‌ساز اختصاصی YAZID',
     ];
     if ($action === 'icons') {
         $datain = 'yazi_icons_home';
@@ -244,7 +243,7 @@ if (
     && (in_array((string) $from_id, array_map('strval', is_array($admin_ids ?? null) ? $admin_ids : []), true)
         || (($adminrulecheck['rule'] ?? '') === 'administrator'))
     && preg_match(
-        '/^(?:agentlistusers|agenttypshowlist_|next_pageuseragent_|previous_pageuseragent_|manageuser_|addagent_|removeagent_|managebotsell_|removebotsell_|confirmremovebotsell_|changebotselltok_|createbot_|togglebotsell_|backupbotsell_|managelegacybotsell_|managefactorybot_|togglefactorybot_|backupfactorybot_|removefactorybot_|confirmremovefactorybot_)/',
+        '/^(?:agentlistusers|agenttypshowlist_|next_pageuseragent_|previous_pageuseragent_|manageuser_|addagent_|removeagent_|managebotsell_|removebotsell_|confirmremovebotsell_|changebotselltok_|createbot_|togglebotsell_|backupbotsell_|managelegacybotsell_|managefactorybot_|togglefactorybot_|backupfactorybot_|removefactorybot_|confirmremovefactorybot_|factoryadd_)/',
         (string) $datain
     )
 ) {
