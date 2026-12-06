@@ -2111,7 +2111,7 @@ restore_vpnbots() {
         cp -a "$d" "$dest/$name" || { shopt -u nullglob; return 1; }
         if [ -d "$update_dir" ]; then
             find "$update_dir" -mindepth 1 -maxdepth 1 \
-                ! -name config.php ! -name product.json ! -name product_name.json ! -name data \
+                ! -name config.php ! -name product.json ! -name product_name.json ! -name text.json ! -name data \
                 -exec cp -a {} "$dest/$name/" \;
         fi
         count=$((count + 1))
