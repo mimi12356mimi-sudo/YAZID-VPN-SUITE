@@ -7251,7 +7251,14 @@ if ($text == "/start" || $datain == "start" || $text == "start") {
 } elseif ($text != "" && $Chat_type == "private" && !in_array($from_id, $admin_ids)) {
     sendmessage($from_id, $textbotlang['users']['invalidCommand'], $keyboard, 'HTML');
 }
-if (in_array($from_id, $admin_ids))
-    require_once 'admin.php';
+// Administrator-role users must enter admin.php even when their ID is not
+// duplicated in the bot-local admin_ids list. Without this, callback handlers
+// for reseller bot management were silently never loaded.
+if (
+    in_array((string) $from_id, array_map('strval', is_array($admin_ids ?? null) ? $admin_ids : []), true)
+    || (($adminrulecheck['rule'] ?? '') === 'administrator')
+) {
+    require_once __DIR__ . '/admin.php';
+}
 
 $pdo = null;
