@@ -11,6 +11,7 @@ $Pathfiles = rtrim($rootPath . $Pathfile, '/\\') . '/';
 require_once 'config.php';
 require_once $Pathfiles . 'function.php';
 require_once $Pathfiles . 'config.php';
+setPaymentBotContext($ApiToken);
 require_once $Pathfiles . 'jdf.php';
 require_once $Pathfiles . 'panels.php';
 require_once 'func.php';
@@ -20,6 +21,44 @@ require_once $Pathfiles . 'vendor/autoload.php';
 $ManagePanel = new ManagePanel();
 
 $text_bot_var = json_decode(file_get_contents(__DIR__ . '/text.json'), true);
+// Tenant-scoped Telegram Stars checkout and successful-payment settlement.
+if (!empty($update['pre_checkout_query'])) {
+    $preCheckout = $update['pre_checkout_query'];
+    telegram('answerPreCheckoutQuery', [
+        'pre_checkout_query_id' => $preCheckout['id'],
+        'ok' => true,
+    ]);
+    return;
+}
+if (!empty($update['message']['successful_payment'])) {
+    $successfulPayment = $update['message']['successful_payment'];
+    $starsOrderId = trim((string) ($successfulPayment['invoice_payload'] ?? ''));
+    $starsPayment = $starsOrderId !== '' ? select('payment_report', '*', 'id_order', $starsOrderId, 'select') : false;
+    if (!$starsPayment || ($starsPayment['Payment_Method'] ?? '') !== 'Star Telegram' || ($starsPayment['bottype'] ?? '') !== $ApiToken
+        || ($successfulPayment['currency'] ?? '') !== 'XTR'
+        || (int) ($successfulPayment['total_amount'] ?? 0) !== (int) ($starsPayment['dec_not_confirmed'] ?? 0)) {
+        error_log('Reseller Stars payment rejected: invalid payload/order/amount');
+        return;
+    }
+    setPaymentBotContext($starsPayment);
+    if (claimPaymentPaid($starsOrderId)) {
+        $ManagePanel = new ManagePanel();
+        try {
+            DirectPayment($starsOrderId, __DIR__ . '/../../images.jpg');
+            $cashbackPercent = (int) config_get('pay', 'chashbackstar', 0);
+            if ($cashbackPercent > 0) {
+                $reward = (int) floor(((int) $starsPayment['price']) * $cashbackPercent / 100);
+                if ($reward > 0) {
+                    addBalance($starsPayment['id_user'], $reward);
+                    sendmessage($starsPayment['id_user'], '🎁 کش‌بک پرداخت: ' . number_format($reward) . ' تومان', null, 'HTML');
+                }
+            }
+        } catch (Throwable $paymentError) {
+            error_log('Reseller Stars settlement failed: ' . $paymentError->getMessage());
+        }
+    }
+    return;
+}
 if (!checktelegramip())
     die("Unauthorized access");
 
@@ -1617,67 +1656,56 @@ $textonebuy
     update("user", "Processing_value_four", "none", "id", $from_id);
     step('home', $from_id);
 } elseif ($datain == "AddBalance") {
-    $bakinfos = json_encode([
-        'inline_keyboard' => [
-            [
-                ['text' => $textbotlang['users']['status']['backinfo'], 'callback_data' => "account"],
-            ]
-        ]
-    ]);
+    $bakinfos = json_encode(['inline_keyboard' => [[['text' => $textbotlang['users']['status']['backinfo'], 'callback_data' => "account"]]]]);
     $agentBalancePrompt = (string) ($setting['agent_bot_messages']['add_balance'] ?? ($text_bot_var['text_account']['add_balance'] ?? 'برای افزایش موجودی حساب خود، مبلغ موردنظر را به تومان ارسال کنید.'));
     Editmessagetext($from_id, $message_id, $agentBalancePrompt, $bakinfos);
     step("get_price", $from_id);
 } elseif ($user['step'] == "get_price") {
-    if (!ctype_digit($text)) {
+    if (!ctype_digit((string) $text) || (int) $text < 1) {
         sendmessage($from_id, $textbotlang['common']['invalidInput'], $backuser, 'HTML');
         return;
     }
-    $dateacc = date('Y/m/d H:i:s');
-    $randomString = bin2hex(random_bytes(5));
-    $stmt = $pdo->prepare("INSERT INTO payment_report (id_user,id_order,time,price,payment_Status,Payment_Method,id_invoice,bottype) VALUES (?,?,?,?,?,?,?,?)");
-    $payment_Status = "Unpaid";
-    $Payment_Method = "cart to cart";
-    $invoice = "0 | 0";
-    $stmt->execute([$from_id, $randomString, $dateacc, $text, $payment_Status, $Payment_Method, $invoice, $ApiToken]);
-    sendmessage($from_id, $setting['cart_info'], $backuser, 'HTML');
-    step("getresidcart", $from_id);
-    savedata("clear", "id_order", $randomString);
+    update("user", "Processing_value", (string) ((int) $text), "id", $from_id);
+    $paymentKeyboard = yazidAgentPaymentKeyboard();
+    if (count(yazidAgentPaymentOptions()) === 0) {
+        sendmessage($from_id, '❌ در حال حاضر هیچ روش پرداختی برای این ربات فعال نشده است. با مدیر نمایندگی تماس بگیر.', $backuser, 'HTML');
+        step('home', $from_id);
+        return;
+    }
+    sendmessage($from_id, '💳 روش پرداخت موردنظر را انتخاب کن:', $paymentKeyboard, 'HTML');
+    step('get_agent_payment', $from_id);
+} elseif ($user['step'] == "get_agent_payment" && preg_match('/^agentpay_(card|plisio|nowpayment|iranpay1|iranpay2|iranpay3|iranpay4|aqayepardakht|zarinpal|variza|digi|star)$/', (string) $datain, $agentPaymentMatch)) {
+    $amount = (int) ($user['Processing_value'] ?? 0);
+    if ($amount < 1) {
+        sendmessage($from_id, '❌ مبلغ فاکتور معتبر نیست. دوباره از حساب کاربری شروع کن.', $keyboard, 'HTML');
+        step('home', $from_id);
+        return;
+    }
+    yazidAgentCreatePayment($agentPaymentMatch[1], $amount);
 } elseif ($user['step'] == "getresidcart") {
     $userdate = json_decode($user['Processing_value'], true);
     $PaymentReport = select("payment_report", '*', "id_order", $userdate['id_order'], "select");
+    if (!$PaymentReport || ($PaymentReport['bottype'] ?? '') !== $ApiToken) {
+        sendmessage($from_id, '❌ فاکتور پرداخت پیدا نشد.', $keyboard, 'HTML');
+        step('home', $from_id);
+        return;
+    }
     $Confirm_pay = json_encode([
-        'inline_keyboard' => [
-            [
-                ['text' => 'تأیید پرداخت', 'callback_data' => "Confirm_pay_{$userdate['id_order']}", 'style' => 'success'],
-                ['text' => 'رد پرداخت', 'callback_data' => "reject_pay_{$userdate['id_order']}", 'style' => 'danger'],
-            ]
-        ]
+        'inline_keyboard' => [[
+            ['text' => 'تأیید پرداخت', 'callback_data' => "Confirm_pay_{$userdate['id_order']}", 'style' => 'success'],
+            ['text' => 'رد پرداخت', 'callback_data' => "reject_pay_{$userdate['id_order']}", 'style' => 'danger'],
+        ]]
     ]);
     $format_price_cart = number_format($PaymentReport['price']);
-    $textsendrasid = "
-⭕️ یک پرداخت جدید انجام شده است .
-افزایش موجودی            
-👤 شناسه کاربر:  <a href = \"tg://user?id=$from_id\">$from_id</a>
-🛒 کد پیگیری پرداخت: {$PaymentReport['id_order']}
-⚜️ نام کاربری: @$username
-💸 مبلغ پرداختی: $format_price_cart تومان
-                
-توضیحات: " . htmlspecialchars("$caption $text") . "
-✍️ در صورت درست بودن رسید پرداخت را تایید نمایید.";
+    $textsendrasid = "\n⭕️ رسید پرداخت جدید\n👤 شناسه کاربر: <a href=\"tg://user?id=$from_id\">$from_id</a>\n🧾 کد پیگیری: {$PaymentReport['id_order']}\n💸 مبلغ: $format_price_cart تومان\nروش: " . htmlspecialchars((string) $PaymentReport['Payment_Method'], ENT_QUOTES, 'UTF-8') . "\nتوضیحات: " . htmlspecialchars("$caption $text", ENT_QUOTES, 'UTF-8');
     foreach ($admin_ids as $id_admin) {
         if ($photo) {
-            telegram('sendphoto', [
-                'chat_id' => $id_admin,
-                'photo' => $photoid,
-                'caption' => "🖼 تصویر رسید ارسالی",
-                'parse_mode' => "HTML",
-            ]);
+            telegram('sendphoto', ['chat_id' => $id_admin, 'photo' => $photoid, 'caption' => '🖼 تصویر رسید پرداخت', 'parse_mode' => 'HTML']);
         }
         sendmessage($id_admin, $textsendrasid, $Confirm_pay, 'HTML');
-        step('home', $id_admin);
     }
     step('home', $from_id);
-    sendmessage($from_id, "💎 رسید شما ارسال و پس از بررسی حساب کاربری شما شارژ خواهد شد.", $keyboard, 'HTML');
+    sendmessage($from_id, '💎 رسید شما ارسال شد و پس از بررسی مدیر، حساب شارژ خواهد شد.', $keyboard, 'HTML');
 } elseif (preg_match('/product_(\w+)/', $datain, $dataget)) {
     $username = $dataget[1];
     $sql = "SELECT * FROM invoice WHERE id_invoice = :username AND id_user = :id_user";
