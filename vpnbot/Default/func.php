@@ -232,9 +232,9 @@ function yazidAgentCreatePayment(string $gateway, int $amount): bool
         $legacyCardInfo = trim((string) ($setting['cart_info'] ?? ''));
         if ($cardNumber !== '' && $cardOwner !== '') {
             $cardInfo = "🏦 بانک: " . ($cardBank !== '' ? htmlspecialchars($cardBank, ENT_QUOTES, 'UTF-8') : 'ثبت نشده')
-                . "\\n💳 شماره کارت: <code>" . htmlspecialchars($cardNumber, ENT_QUOTES, 'UTF-8') . "</code>"
-                . "\\n👤 به نام: <b>" . htmlspecialchars($cardOwner, ENT_QUOTES, 'UTF-8') . "</b>";
-            if ($cardDescription !== '') $cardInfo .= "\\n📝 " . htmlspecialchars($cardDescription, ENT_QUOTES, 'UTF-8');
+                . "\n💳 شماره کارت: <code>" . htmlspecialchars($cardNumber, ENT_QUOTES, 'UTF-8') . "</code>"
+                . "\n👤 به نام: <b>" . htmlspecialchars($cardOwner, ENT_QUOTES, 'UTF-8') . "</b>";
+            if ($cardDescription !== '') $cardInfo .= "\n📝 " . htmlspecialchars($cardDescription, ENT_QUOTES, 'UTF-8');
         } elseif ($legacyCardInfo !== '') {
             $cardInfo = htmlspecialchars($legacyCardInfo, ENT_QUOTES, 'UTF-8');
         } else {
@@ -245,7 +245,7 @@ function yazidAgentCreatePayment(string $gateway, int $amount): bool
         yazidAgentPaymentInsert($orderId, 'cart to cart', (int) $from_id, $amount);
         savedata('clear', 'id_order', $orderId);
         step('getresidcart', $from_id);
-        sendmessage($from_id, "💳 <b>اطلاعات واریز به حساب نماینده</b>\\n\\n" . $cardInfo . "\\n\\n💰 مبلغ قابل واریز: <b>" . number_format($amount) . " تومان</b>\\n🧾 کد پیگیری: <code>{$orderId}</code>\\nپس از واریز، تصویر رسید یا توضیحات پرداخت را ارسال کن.", $keyboard, 'HTML');
+        sendmessage($from_id, "💳 <b>اطلاعات واریز به حساب نماینده</b>\n\n" . $cardInfo . "\n\n💰 مبلغ قابل واریز: <b>" . number_format($amount) . " تومان</b>\n🧾 کد پیگیری: <code>{$orderId}</code>\nپس از واریز، تصویر رسید یا توضیحات پرداخت را ارسال کن.", $keyboard, 'HTML');
         yazidAgentSendPaymentHelp('card');
         return true;
     }
