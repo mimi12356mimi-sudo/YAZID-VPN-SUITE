@@ -373,7 +373,7 @@ function self_update_script() {
 self_update_script "$@"
 
 # ── Repo / paths ─────────────────────────────────────────────
-LEGACY_BOT_DIR="$BOT_DIR_DEFAULT"
+LEGACY_BOT_DIR="/var/www/html/mirzaprobotconfig"
 YAZID_BOT_DIR="/var/www/html/yazidbotconfig"
 BOT_DIR_DEFAULT="$YAZID_BOT_DIR"
 [ -d "$LEGACY_BOT_DIR" ] && [ ! -d "$YAZID_BOT_DIR" ] && BOT_DIR_DEFAULT="$LEGACY_BOT_DIR"
@@ -385,7 +385,7 @@ IP_CACHE="/tmp/.yazid_server_ip"
 # ── Resumable-install state engine ───────────────────────────
 # Survives reboots / network drops. Lets a failed install resume
 # from the last completed phase instead of starting from scratch.
-LEGACY_STATE_DIR="$STATE_DIR"
+LEGACY_STATE_DIR="/root/confmirza"
 STATE_DIR="/root/yazid"
 [ -d "$LEGACY_STATE_DIR" ] && [ ! -d "$STATE_DIR" ] && STATE_DIR="$LEGACY_STATE_DIR"
 STATE_FILE="$STATE_DIR/.yazid_install_state"
@@ -741,9 +741,9 @@ setup_mysql_root() {
     local randomdbpasstxt passs userrr RANDOM_NUMBER
     randomdbpasstxt=$(openssl rand -base64 10 | tr -dc 'a-zA-Z0-9' | cut -c1-8)
     RANDOM_NUMBER=$(openssl rand -base64 12 | tr -dc 'a-zA-Z0-9' | cut -c1-12)
-    echo "\$user = 'root';"               >> $DB_ROOT_CREDENTIALS
-    echo "\$pass = '${randomdbpasstxt}';" >> $DB_ROOT_CREDENTIALS
-    echo "\$path = '${RANDOM_NUMBER}';"   >> $DB_ROOT_CREDENTIALS
+    echo "\$user = 'root';"               >> "$DB_ROOT_CREDENTIALS"
+    echo "\$pass = '${randomdbpasstxt}';" >> "$DB_ROOT_CREDENTIALS"
+    echo "\$path = '${RANDOM_NUMBER}';"   >> "$DB_ROOT_CREDENTIALS"
     passs=$(grep '$pass' $DB_ROOT_CREDENTIALS | cut -d"'" -f2)
     userrr=$(grep '$user' $DB_ROOT_CREDENTIALS | cut -d"'" -f2)
     local alter_ok=0
@@ -2556,7 +2556,7 @@ function install_bot() {
         state_set DOMAIN "$domainname"
     fi
     DOMAIN_NAME="$domainname"
-    PATHS=$(cat $DB_ROOT_CREDENTIALS | grep '$path' | cut -d"'" -f2)
+    PATHS=$(cat "$DB_ROOT_CREDENTIALS" | grep '$path' | cut -d"'" -f2)
 
     # ╭──────────────────────── PHASE: SSL ─────────────────────────╮
     if ! phase_done SSL; then
@@ -2711,7 +2711,7 @@ EOF
         state_set BOTNAME "$YOUR_BOTNAME"
     fi
 
-    ROOT_PASSWORD=$(cat $DB_ROOT_CREDENTIALS | grep '$pass' | cut -d"'" -f2)
+    ROOT_PASSWORD=$(cat "$DB_ROOT_CREDENTIALS" | grep '$pass' | cut -d"'" -f2)
     ROOT_USER="root"
     echo "SELECT 1" | mysql -u$ROOT_USER -p$ROOT_PASSWORD 2>/dev/null || {
         echo -e "\e[91mError: MySQL connection failed.\033[0m"
@@ -3277,7 +3277,7 @@ function remove_bot() {
     sudo ufw delete allow 443/tcp 2>/dev/null
     sudo ufw reload 2>/dev/null
     # Clear legacy installer state so a fresh YAZID install is allowed afterwards
-    sudo rm -rf $STATE_DIR
+    sudo rm -rf "$STATE_DIR" "$LEGACY_STATE_DIR"
     echo -e "\e[92mYAZID, MySQL, and its dependencies have been completely removed.\033[0m" | tee -a "$LOG_FILE"
 }
 
