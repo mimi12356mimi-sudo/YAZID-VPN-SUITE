@@ -442,8 +442,16 @@ state_clear() { rm -f "$STATE_FILE" 2>/dev/null; }
 # apt command hang forever. This waits for any LIVE apt to finish,
 # clears locks left by a DEAD process, then repairs dpkg state.
 apt_wait_for_lock() {
-    local waited=0
-    while fuser /var/lib/dpkg/lock-frontend /var/lib/dpkg/lock /var/lib/apt/lists/lock /var/cache/apt/archives/lock >/dev/null 2>&1; do
+    local waited=0 busy=0
+    while true; do
+        if command -v fuser >/dev/null 2>&1; then
+            fuser /var/lib/dpkg/lock-frontend /var/lib/dpkg/lock /var/lib/apt/lists/lock /var/cache/apt/archives/lock >/dev/null 2>&1
+            busy=$?
+        else
+            pgrep -x 'apt|apt-get|dpkg|unattended-upgr' >/dev/null 2>&1
+            busy=$?
+        fi
+        [ "$busy" -eq 0 ] || break
         if [ "$waited" -ge 240 ]; then
             echo "APT/DPKG is still busy after 4 minutes; refusing to touch live lock files."
             return 1
@@ -453,7 +461,6 @@ apt_wait_for_lock() {
     done
     return 0
 }
-
 apt_repair_state() {
     export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a
     apt_wait_for_lock || return 1
