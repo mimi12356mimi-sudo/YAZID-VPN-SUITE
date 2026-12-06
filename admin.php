@@ -47,7 +47,7 @@ if (!empty($callback_query_id)
         $legacyActive = !empty($legacyHook['ok']) && hash_equals($legacyExpected, (string) ($legacyHook['result']['url'] ?? ''));
         $legacyName = htmlspecialchars((string) $legacyBot['username'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $legacyStatus = empty($legacyInfo['ok']) ? '❌ توکن نامعتبر' : ($legacyActive ? '🟢 فعال' : '⚠️ وب‌هوک نیازمند بررسی');
-        $legacyMessage = "🧩 <b>مدیریت ربات قدیمی نماینده</b>\\n\\nربات: @{$legacyName}\\nشناسه نماینده: <code>{$legacyAgentId}</code>\\nوضعیت: {$legacyStatus}";
+        $legacyMessage = "🧩 <b>مدیریت ربات قدیمی نماینده</b>\n\nربات: @{$legacyName}\nشناسه نماینده: <code>{$legacyAgentId}</code>\nوضعیت: {$legacyStatus}";
         $legacyKeyboard = ['inline_keyboard' => [
             [['text' => $textbotlang['keyboard']['changeSalesBotToken'], 'callback_data' => 'changebotselltok_' . $legacyAgentId]],
             [['text' => $legacyActive ? '⏸ توقف ربات نمایندگی' : '▶️ فعال‌سازی ربات نمایندگی', 'callback_data' => 'togglebotsell_' . $legacyAgentId]],
