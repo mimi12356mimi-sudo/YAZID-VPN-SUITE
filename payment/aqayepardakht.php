@@ -18,7 +18,6 @@ if ($invoice_id === '' || $transid === '') {
     exit('invalid request');
 }
 $setting = config_all('setting');
-$PaySetting = config_get('pay', "merchant_id_aqayepardakht");
 $payment_row = select("payment_report", "*", "id_order", $invoice_id, "select");
 if (!is_array($payment_row) || $payment_row['Payment_Method'] !== "aqayepardakht") {
     http_response_code(404);
@@ -26,6 +25,7 @@ if (!is_array($payment_row) || $payment_row['Payment_Method'] !== "aqayepardakht
 }
 setPaymentBotContext($payment_row);
 $setting = config_all('setting');
+$PaySetting = config_get('pay', "merchant_id_aqayepardakht");
 if ($payment_row['payment_Status'] == "expire") {
     exit('order expired');
 }
