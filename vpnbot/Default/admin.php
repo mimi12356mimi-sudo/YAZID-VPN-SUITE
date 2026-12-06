@@ -74,14 +74,86 @@ if ($text === '💳 مالی') {
     sendmessage($from_id, 'پنل مدیریت ربات نمایندگی', $keyboardadmin, 'HTML');
     return;
 } elseif ($datain === 'agentfinance_cardinfo' || $text === 'متن کارت') {
-    sendmessage($from_id, "💳 اطلاعات کارت دریافت وجه همین ربات را یکجا بفرست (شماره کارت، نام صاحب کارت و توضیحات).\n\nاطلاعات فعلی:\n" . htmlspecialchars((string) ($setting['cart_info'] ?? 'تنظیم نشده'), ENT_QUOTES, 'UTF-8'), $backadmin, 'HTML');
-    step('agentfinance_cardinfo_value', $from_id);
+    $cardNumber = trim((string) ($setting['card_number'] ?? ''));
+    $cardOwner = trim((string) ($setting['card_owner'] ?? ''));
+    $cardBank = trim((string) ($setting['card_bank'] ?? ''));
+    $cardDescription = trim((string) ($setting['card_description'] ?? ''));
+    $legacyCardInfo = trim((string) ($setting['cart_info'] ?? ''));
+    $cardSummary = "💳 <b>اطلاعات کارت‌به‌کارت این ربات</b>\n\n"
+        . "🔢 شماره کارت: " . ($cardNumber !== '' ? '<code>' . htmlspecialchars($cardNumber, ENT_QUOTES, 'UTF-8') . '</code>' : '❌ تنظیم نشده') . "\n"
+        . "👤 نام صاحب کارت: " . ($cardOwner !== '' ? htmlspecialchars($cardOwner, ENT_QUOTES, 'UTF-8') : '❌ تنظیم نشده') . "\n"
+        . "🏦 بانک: " . ($cardBank !== '' ? htmlspecialchars($cardBank, ENT_QUOTES, 'UTF-8') : 'تنظیم نشده') . "\n"
+        . "📝 توضیحات: " . ($cardDescription !== '' ? htmlspecialchars($cardDescription, ENT_QUOTES, 'UTF-8') : 'ندارد');
+    if ($cardNumber === '' && $cardOwner === '' && $legacyCardInfo !== '') {
+        $cardSummary .= "\n\n⚠️ <b>متن قدیمی کارت:</b>\n" . htmlspecialchars($legacyCardInfo, ENT_QUOTES, 'UTF-8') . "\nبرای نمایش مرتب به مشتری، شماره کارت و نام صاحب کارت را جداگانه ثبت کن.";
+    }
+    $cardKeyboard = ['inline_keyboard' => [
+        [['text' => '✏️ شماره کارت', 'callback_data' => 'agentfinance_card_edit_number']],
+        [['text' => '✏️ نام صاحب کارت', 'callback_data' => 'agentfinance_card_edit_owner']],
+        [['text' => '✏️ نام بانک', 'callback_data' => 'agentfinance_card_edit_bank']],
+        [['text' => '✏️ توضیحات پرداخت', 'callback_data' => 'agentfinance_card_edit_description']],
+        [['text' => '🗑 پاک‌کردن همه اطلاعات کارت', 'callback_data' => 'agentfinance_card_clear']],
+        [['text' => '↩️ بازگشت به مالی', 'callback_data' => 'agentfinance']],
+    ]];
+    step('home', $from_id);
+    sendmessage($from_id, $cardSummary, json_encode($cardKeyboard, JSON_UNESCAPED_UNICODE), 'HTML');
     return;
-} elseif (($user['step'] ?? '') === 'agentfinance_cardinfo_value') {
-    $setting['cart_info'] = trim((string) $text);
+} elseif (preg_match('/^agentfinance_card_edit_(number|owner|bank|description)$/', (string) $datain, $cardFieldMatch)) {
+    $field = $cardFieldMatch[1];
+    savedata('clear', 'agent_card_field', $field);
+    $prompts = [
+        'number' => 'شماره کارت ۱۶ رقمی را ارسال کن (مثلاً 6037-xxxx-xxxx-xxxx).',
+        'owner' => 'نام و نام خانوادگی صاحب کارت را دقیق ارسال کن.',
+        'bank' => 'نام بانک را ارسال کن. برای حذف نام بانک «پاک» را بفرست.',
+        'description' => 'توضیحات پرداخت را ارسال کن؛ مثلاً «فقط به نام صاحب کارت واریز شود». برای حذف «پاک» را بفرست.',
+    ];
+    sendmessage($from_id, $prompts[$field], $backadmin, 'HTML');
+    step('agentfinance_card_field_value', $from_id);
+    return;
+} elseif ($datain === 'agentfinance_card_clear') {
+    foreach (['card_number', 'card_owner', 'card_bank', 'card_description', 'cart_info'] as $cardKey) unset($setting[$cardKey]);
     $saveAgentBotSetting($setting);
     step('home', $from_id);
-    sendmessage($from_id, '✅ اطلاعات کارت همین ربات ذخیره شد.', $keyboardadmin, 'HTML');
+    sendmessage($from_id, '🗑 اطلاعات کارت‌به‌کارت این ربات پاک شد.', $keyboardadmin, 'HTML');
+    return;
+} elseif (($user['step'] ?? '') === 'agentfinance_card_field_value') {
+    $pending = json_decode((string) ($user['Processing_value'] ?? ''), true);
+    $field = is_array($pending) ? (string) ($pending['agent_card_field'] ?? '') : '';
+    if (!in_array($field, ['number', 'owner', 'bank', 'description'], true)) {
+        step('home', $from_id);
+        sendmessage($from_id, '❌ نشست ویرایش کارت معتبر نیست؛ دوباره از منوی مالی اقدام کن.', $keyboardadmin, 'HTML');
+        return;
+    }
+    $value = trim((string) $text);
+    if ($field === 'number') {
+        $digits = preg_replace('/\\D+/', '', $value) ?? '';
+        if (strlen($digits) !== 16) {
+            sendmessage($from_id, '❌ شماره کارت باید دقیقاً ۱۶ رقم باشد. دوباره ارسال کن.', $backadmin, 'HTML');
+            return;
+        }
+        $setting['card_number'] = implode('-', str_split($digits, 4));
+    } elseif ($field === 'owner') {
+        if ($value === '' || mb_strlen($value, 'UTF-8') < 3 || mb_strlen($value, 'UTF-8') > 80) {
+            sendmessage($from_id, '❌ نام صاحب کارت را کامل و معتبر وارد کن.', $backadmin, 'HTML');
+            return;
+        }
+        $setting['card_owner'] = $value;
+    } elseif ($field === 'bank') {
+        if ($value === 'پاک') unset($setting['card_bank']);
+        elseif ($value !== '' && mb_strlen($value, 'UTF-8') <= 60) $setting['card_bank'] = $value;
+        else { sendmessage($from_id, '❌ نام بانک معتبر نیست.', $backadmin, 'HTML'); return; }
+    } else {
+        if ($value === 'پاک') unset($setting['card_description']);
+        elseif (mb_strlen($value, 'UTF-8') <= 500) $setting['card_description'] = $value;
+        else { sendmessage($from_id, '❌ توضیحات حداکثر ۵۰۰ کاراکتر باشد.', $backadmin, 'HTML'); return; }
+    }
+    unset($setting['cart_info']);
+    if (!$saveAgentBotSetting($setting)) {
+        sendmessage($from_id, '❌ ذخیره اطلاعات کارت انجام نشد؛ دوباره تلاش کن.', $backadmin, 'HTML');
+        return;
+    }
+    step('home', $from_id);
+    sendmessage($from_id, '✅ اطلاعات کارت ذخیره شد. از منوی مالی دوباره «تنظیم اطلاعات کارت‌به‌کارت» را باز کن تا نتیجه را ببینی.', $keyboardadmin, 'HTML');
     return;
 } elseif (preg_match('/^agentfinance_gateway_([a-z0-9]+)$/', (string) $datain, $financeGatewayMatch) && isset($agentFinanceCatalog[$financeGatewayMatch[1]])) {
     $gatewayId = $financeGatewayMatch[1];
