@@ -797,8 +797,8 @@ setup_mysql_root() {
     echo "\$user = 'root';"               >> "$DB_ROOT_CREDENTIALS"
     echo "\$pass = '${randomdbpasstxt}';" >> "$DB_ROOT_CREDENTIALS"
     echo "\$path = '${RANDOM_NUMBER}';"   >> "$DB_ROOT_CREDENTIALS"
-    passs=$(grep '$pass' $DB_ROOT_CREDENTIALS | cut -d"'" -f2)
-    userrr=$(grep '$user' $DB_ROOT_CREDENTIALS | cut -d"'" -f2)
+    passs=$(grep '$pass' "$DB_ROOT_CREDENTIALS" | cut -d"'" -f2)
+    userrr=$(grep '$user' "$DB_ROOT_CREDENTIALS" | cut -d"'" -f2)
     local alter_ok=0
     if sudo mysql -u "$userrr" -p"$passs" -e "alter user '$userrr'@'localhost' identified with mysql_native_password by '$passs';FLUSH PRIVILEGES;"; then
         alter_ok=1
