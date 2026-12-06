@@ -177,11 +177,6 @@ foreach ($appearance as $key => $value) {
             <span class="nav-icon"><?= icon('edit') ?></span><span
               class="nav-label"><?= $textbotlang['panel']['bottextPageTitle'] ?></span>
           </a>
-          <a href="bot_factory.php" class="nav-item <?= $activeNav === 'bot_factory' ? 'active' : '' ?>"
-            title="ربات‌ساز اختصاصی YAZID">
-            <span class="nav-icon"><?= icon('server') ?></span><span
-              class="nav-label">ربات‌ساز اختصاصی</span>
-          </a>
           <a href="button_styles.php" class="nav-item <?= $activeNav === 'button_styles' ? 'active' : '' ?>"
             title="<?= $panelLang === 'fa' ? 'رنگ اختصاصی دکمه‌ها' : 'Individual button styles' ?>">
             <span class="nav-icon"><?= icon('palette') ?></span><span
