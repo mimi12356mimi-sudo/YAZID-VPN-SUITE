@@ -7,7 +7,7 @@ use Endroid\QrCode\RoundBlockSizeMode;
 use Endroid\QrCode\Writer\PngWriter;
 #----------------[  admin section  ]------------------#
 
-$textadmin = ["panel", "/panel", "پنل مدیریت", "ادمین", "👨‍💼 پنل مدیریت"];
+$textadmin = ["panel", "/panel", "پنل مدیریت", "ادمین", "👨‍💼 پنل مدیریت", "🛠 پنل مدیریت"];
 if ($datain === "admin") $text = "پنل مدیریت";
 if (!in_array($from_id, $admin_idsmain) and !in_array($from_id, $admin_ids) and (int) $from_id !== (int) ($dataBase['id_user'] ?? 0)) {
     return;
