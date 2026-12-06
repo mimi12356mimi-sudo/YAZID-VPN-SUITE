@@ -3233,7 +3233,6 @@ function remove_bot() {
         printf " ${C_DIM}Nothing was changed.${CR}\n"
         printf "\n ${C_PROMPT}Press Enter to return...${CR} "
         read -r _
-        show_menu
         return 0
     fi
 
@@ -3258,7 +3257,6 @@ function remove_bot() {
     if [ "$choice" != "REMOVE" ]; then
         printf "\n ${C_WARN}Removal cancelled. No changes were made.${CR}\n"
         sleep 1
-        show_menu
         return 0
     fi
 
@@ -3280,34 +3278,19 @@ function remove_bot() {
         done
     fi
 
-    if [[ "$DB_NAME" =~ ^[A-Za-z0-9_]+$ ]] && [[ "$DB_USER" =~ ^[A-Za-z0-9_]+$ ]] && command -v mysql >/dev/null 2>&1; then
-        if [ -f "$DB_ROOT_CREDENTIALS" ]; then
-            ROOT_PASS=$(sed -n "s/.*\$pass[[:space:]]*=[[:space:]]*['\"]\([^'\"]*\)['\"].*/\1/p" "$DB_ROOT_CREDENTIALS" | head -n1)
-            ROOT_USER=$(sed -n "s/.*\$user[[:space:]]*=[[:space:]]*['\"]\([^'\"]*\)['\"].*/\1/p" "$DB_ROOT_CREDENTIALS" | head -n1)
-            [ -n "$ROOT_USER" ] || ROOT_USER=root
-        fi
-        if [ -n "$ROOT_PASS" ] && mysql -u"$ROOT_USER" -p"$ROOT_PASS" -Nse 'SELECT 1' >/dev/null 2>&1; then
-            MYSQL_CMD=(mysql -u"$ROOT_USER" -p"$ROOT_PASS")
-        elif mysql -Nse 'SELECT 1' >/dev/null 2>&1; then
-            MYSQL_CMD=(mysql)
-        fi
-        if [ "${#MYSQL_CMD[@]}" -gt 0 ]; then
-            "${MYSQL_CMD[@]}" -e "DROP DATABASE IF EXISTS $DB_NAME;" >>"$LOG_FILE" 2>&1 || true
-            "${MYSQL_CMD[@]}" -e "DROP USER IF EXISTS '$DB_USER'@'localhost'; DROP USER IF EXISTS '$DB_USER'@'%'; FLUSH PRIVILEGES;" >>"$LOG_FILE" 2>&1 || true
-        else
-            printf " ${C_WARN}Database was left untouched: database administrator login failed.${CR}\n"
-            echo "Database removal skipped: admin login failed." >> "$LOG_FILE"
-        fi
-    else
-        echo "Database removal skipped: database name/user missing or invalid." >> "$LOG_FILE"
+    # Keep database content by default: config values do not prove exclusivity.
+    if [ -n "$DB_NAME" ] || [ -n "$DB_USER" ]; then
+        printf " ${C_WARN}Database and database user were preserved for safety.${CR}\\n"
+        echo "Database preserved: ownership/exclusivity was not independently verified." >> "$LOG_FILE"
     fi
 
     if [[ "$DOMAIN" =~ ^[A-Za-z0-9.-]+$ ]]; then
         for VHOST in "/etc/apache2/sites-available/${DOMAIN}.conf" "/etc/apache2/sites-available/${DOMAIN}-le-ssl.conf"; do
             [ -f "$VHOST" ] || continue
-            if grep -Fq "$BOT_DIR" "$VHOST"; then
+            # Only disable a vhost whose DocumentRoot exactly matches YAZID.
+            if awk -v dir="$BOT_DIR" '$1 == "DocumentRoot" { gsub(/["\\047]/, "", $2); if ($2 == dir) found=1 } END { exit(found ? 0 : 1) }' "$VHOST"; then
                 a2dissite "$(basename "$VHOST")" >>"$LOG_FILE" 2>&1 || true
-                rm -f "$VHOST"
+                rm -f -- "$VHOST"
             fi
         done
     fi
@@ -3320,8 +3303,11 @@ function remove_bot() {
         }
     fi
 
-    rm -rf -- "$STATE_DIR"
-    [ "$STATE_DIR" = "$LEGACY_STATE_DIR" ] || rm -rf -- "$LEGACY_STATE_DIR"
+    # Delete only installer-owned state files, not entire legacy directories.
+    rm -f -- "$STATE_FILE" "$DB_ROOT_CREDENTIALS" \
+        "$LEGACY_STATE_DIR/.mirza_install_state" "$LEGACY_STATE_DIR/dbrootmirza.txt"
+    rmdir -- "$STATE_DIR" "$LEGACY_STATE_DIR" 2>/dev/null || true
+
     systemctl reload apache2 >>"$LOG_FILE" 2>&1 || systemctl restart apache2 >>"$LOG_FILE" 2>&1 || true
 
     printf "\n ${C_OK}YAZID application files and its own configuration have been removed.${CR}\n"
@@ -3329,8 +3315,11 @@ function remove_bot() {
     printf " ${C_DIM}Log: %s${CR}\n" "$LOG_FILE"
     printf "\n ${C_PROMPT}Press Enter to return to the YAZID menu...${CR} "
     read -r _
-    show_menu
-    return 0
+    # Remove management entry points too, otherwise `yazid` would reopen the menu.
+    rm -f -- /usr/local/bin/yazid /root/install.sh
+    printf " ${C_OK}YAZID management command and installer have been removed.${CR}\\n"
+    printf " ${C_DIM}To install again, use the official command from the YAZID repository.${CR}\\n"
+    exit 0
 }
 function migrate_to_pro() {
     clear
