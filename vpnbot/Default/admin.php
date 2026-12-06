@@ -35,7 +35,7 @@ $saveAgentBotSetting = static function (array $newSetting) use ($ApiToken): bool
 };
 
 $agentFinanceCatalog = [
-    'card' => ['label' => '💳 کارت‌به‌کارت', 'setting' => 'Cartstatus', 'on' => 'oncard', 'off' => 'offcard', 'fields' => ['minbalancecart' => 'حداقل مبلغ', 'maxbalancecart' => 'حداکثر مبلغ', 'chashbackcart' => 'درصد کش‌بک']],
+    'card' => ['label' => '💳 کارت‌به‌کارت', 'setting' => 'Cartstatus', 'on' => 'oncard', 'off' => 'offcard', 'fields' => ['minbalancecart' => 'حداقل مبلغ', 'maxbalancecart' => 'حداکثر مبلغ', 'chashbackcart' => 'درصد کش‌بک', 'helpcart' => 'متن راهنمای پرداخت']],
     'plisio' => ['label' => '🌐 Plisio', 'setting' => 'nowpaymentstatus', 'on' => 'onnowpayment', 'off' => 'offnowpayment', 'fields' => ['apinowpayment' => 'کلید API', 'minbalanceplisio' => 'حداقل مبلغ', 'maxbalanceplisio' => 'حداکثر مبلغ', 'chashbackplisio' => 'درصد کش‌بک', 'helpplisio' => 'متن راهنمای پرداخت']],
     'nowpayment' => ['label' => '🌐 NOWPayments', 'setting' => 'statusnowpayment', 'on' => '1', 'off' => '0', 'fields' => ['marchent_tronseller' => 'کلید API', 'minbalancenowpayment' => 'حداقل مبلغ', 'maxbalancenowpayment' => 'حداکثر مبلغ', 'chashbacknowpayment' => 'درصد کش‌بک', 'helpnowpayment' => 'متن راهنمای پرداخت']],
     'iranpay1' => ['label' => '🇮🇷 ایران‌پی ۱', 'setting' => 'statusSwapWallet', 'on' => 'onSwapinoBot', 'off' => 'offSwapinoBot', 'fields' => ['marchent_floypay' => 'کلید API', 'minbalanceiranpay1' => 'حداقل مبلغ', 'maxbalanceiranpay1' => 'حداکثر مبلغ', 'chashbackiranpay1' => 'درصد کش‌بک', 'helpiranpay1' => 'متن راهنمای پرداخت']],
