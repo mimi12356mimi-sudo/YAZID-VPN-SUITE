@@ -278,7 +278,7 @@ function yazidAgentCreatePayment(string $gateway, int $amount): bool
             'prices' => json_encode([['label' => 'Top up', 'amount' => $starAmount]]),
         ]);
         if (empty($invoice['ok']) || empty($invoice['result'])) return yazidAgentPaymentFailed();
-        $method = 'Star Telegram'; $url = (string) $invoice['result'];
+        $method = 'Star Telegram'; $dec = (string) $starAmount; $url = (string) $invoice['result'];
     }
 
     if ($method === '' || $url === '') return yazidAgentPaymentFailed();
