@@ -34,6 +34,107 @@ $saveAgentBotSetting = static function (array $newSetting) use ($ApiToken): bool
     return true;
 };
 
+$agentFinanceCatalog = [
+    'card' => ['label' => '💳 کارت‌به‌کارت', 'setting' => 'Cartstatus', 'on' => 'oncard', 'off' => 'offcard', 'fields' => ['minbalancecart' => 'حداقل مبلغ', 'maxbalancecart' => 'حداکثر مبلغ', 'chashbackcart' => 'درصد کش‌بک']],
+    'plisio' => ['label' => '🌐 Plisio', 'setting' => 'nowpaymentstatus', 'on' => 'onnowpayment', 'off' => 'offnowpayment', 'fields' => ['apinowpayment' => 'کلید API', 'minbalanceplisio' => 'حداقل مبلغ', 'maxbalanceplisio' => 'حداکثر مبلغ', 'chashbackplisio' => 'درصد کش‌بک', 'helpplisio' => 'متن راهنمای پرداخت']],
+    'nowpayment' => ['label' => '🌐 NOWPayments', 'setting' => 'statusnowpayment', 'on' => '1', 'off' => '0', 'fields' => ['marchent_tronseller' => 'کلید API', 'minbalancenowpayment' => 'حداقل مبلغ', 'maxbalancenowpayment' => 'حداکثر مبلغ', 'chashbacknowpayment' => 'درصد کش‌بک', 'helpnowpayment' => 'متن راهنمای پرداخت']],
+    'iranpay1' => ['label' => '🇮🇷 ایران‌پی ۱', 'setting' => 'statusSwapWallet', 'on' => 'onSwapinoBot', 'off' => 'offSwapinoBot', 'fields' => ['marchent_floypay' => 'کلید API', 'minbalanceiranpay1' => 'حداقل مبلغ', 'maxbalanceiranpay1' => 'حداکثر مبلغ', 'chashbackiranpay1' => 'درصد کش‌بک', 'helpiranpay1' => 'متن راهنمای پرداخت']],
+    'iranpay2' => ['label' => '🇮🇷 ایران‌پی ۲', 'setting' => 'statustarnado', 'on' => 'onternado', 'off' => 'offternado', 'fields' => ['apiternado' => 'کلید API', 'minbalanceiranpay2' => 'حداقل مبلغ', 'maxbalanceiranpay2' => 'حداکثر مبلغ', 'feeternado' => 'مقدار کارمزد', 'chashbackiranpay2' => 'درصد کش‌بک', 'helpiranpay2' => 'متن راهنمای پرداخت']],
+    'iranpay3' => ['label' => '🇮🇷 ایران‌پی ۳', 'setting' => 'statusiranpay3', 'on' => 'oniranpay3', 'off' => 'offiranpay3', 'fields' => ['apiiranpay' => 'کلید API', 'walletaddress' => 'آدرس کیف پول', 'minbalanceiranpay' => 'حداقل مبلغ', 'maxbalanceiranpay' => 'حداکثر مبلغ', 'chashbackiranpay3' => 'درصد کش‌بک', 'helpiranpay3' => 'متن راهنمای پرداخت']],
+    'iranpay4' => ['label' => '🇮🇷 آبان‌گیت‌وی', 'setting' => 'statusiranpay4', 'on' => 'oniranpay4', 'off' => 'offiranpay4', 'fields' => ['apiiranpay4' => 'کلید API', 'endpointiranpay4' => 'آدرس API (HTTPS)', 'minbalanceiranpay4' => 'حداقل مبلغ', 'maxbalanceiranpay4' => 'حداکثر مبلغ', 'dailylimitiranpay4' => 'سقف روزانه', 'chashbackiranpay4' => 'درصد کش‌بک', 'helpiranpay4' => 'متن راهنمای پرداخت']],
+    'aqayepardakht' => ['label' => '💠 آقای پرداخت', 'setting' => 'statusaqayepardakht', 'on' => 'onaqayepardakht', 'off' => 'offaqayepardakht', 'fields' => ['merchant_id_aqayepardakht' => 'مرچنت / پین', 'minbalanceaqayepardakht' => 'حداقل مبلغ', 'maxbalanceaqayepardakht' => 'حداکثر مبلغ', 'chashbackaqaypardokht' => 'درصد کش‌بک', 'helpaqayepardakht' => 'متن راهنمای پرداخت']],
+    'zarinpal' => ['label' => '💛 زرین‌پال', 'setting' => 'zarinpalstatus', 'on' => 'onzarinpal', 'off' => 'offzarinpal', 'fields' => ['merchant_zarinpal' => 'مرچنت آی‌دی', 'minbalancezarinpal' => 'حداقل مبلغ', 'maxbalancezarinpal' => 'حداکثر مبلغ', 'chashbackzarinpal' => 'درصد کش‌بک', 'helpzarinpal' => 'متن راهنمای پرداخت']],
+    'variza' => ['label' => '🟣 واریزا', 'setting' => 'variza_status', 'on' => 'onvariza', 'off' => 'offvariza', 'fields' => ['variza_api_token' => 'توکن API', 'variza_webhook_secret' => 'Webhook Secret', 'minbalancevariza' => 'حداقل مبلغ', 'maxbalancevariza' => 'حداکثر مبلغ', 'chashbackvariza' => 'درصد کش‌بک', 'helpvariza' => 'متن راهنمای پرداخت']],
+    'digi' => ['label' => '₿ پرداخت رمزارزی دستی', 'setting' => 'digistatus', 'on' => 'ondigi', 'off' => 'offdigi', 'fields' => ['walletaddress' => 'آدرس کیف پول', 'minbalancedigitaltron' => 'حداقل مبلغ', 'maxbalancedigitaltron' => 'حداکثر مبلغ', 'helpofflinearze' => 'متن راهنمای پرداخت']],
+    'star' => ['label' => '⭐ Telegram Stars', 'setting' => 'statusstar', 'on' => '1', 'off' => '0', 'fields' => ['minbalancestar' => 'حداقل مبلغ', 'maxbalancestar' => 'حداکثر مبلغ', 'chashbackstar' => 'درصد کش‌بک', 'helpstar' => 'متن راهنمای پرداخت']],
+];
+$agentFinanceSettings = is_array($setting['agent_payment'] ?? null) ? $setting['agent_payment'] : [];
+$agentFinanceMenu = static function () use (&$setting, $agentFinanceCatalog): string {
+    $rows = [];
+    foreach ($agentFinanceCatalog as $id => $gateway) {
+        $current = (string) ($setting['agent_payment'][$gateway['setting']] ?? $gateway['off']);
+        $mark = $current === $gateway['on'] ? '✅' : '❌';
+        $rows[] = [['text' => $mark . ' ' . $gateway['label'], 'callback_data' => 'agentfinance_gateway_' . $id]];
+    }
+    $rows[] = [['text' => '💳 تنظیم اطلاعات کارت‌به‌کارت', 'callback_data' => 'agentfinance_cardinfo']];
+    $rows[] = [['text' => '↩️ بازگشت به پنل مدیریت', 'callback_data' => 'agentfinance_back']];
+    return json_encode(['inline_keyboard' => $rows], JSON_UNESCAPED_UNICODE);
+};
+if ($text === '💳 مالی' || $datain === 'agentfinance') {
+    step('home', $from_id);
+    Editmessagetext($from_id, $message_id, "💳 <b>مدیریت مالی ربات نمایندگی</b>\n\nتمام کلیدها و تنظیمات این بخش فقط برای همین ربات ذخیره می‌شوند. برای فعال شدن هر درگاه، ابتدا اطلاعات اختصاصی آن را وارد کن و سپس وضعیتش را روشن کن.", $agentFinanceMenu(), 'HTML');
+    return;
+} elseif ($datain === 'agentfinance_back') {
+    step('home', $from_id);
+    Editmessagetext($from_id, $message_id, 'پنل مدیریت ربات نمایندگی', $keyboardadmin, 'HTML');
+    return;
+} elseif ($datain === 'agentfinance_cardinfo' || $text === 'متن کارت') {
+    sendmessage($from_id, "💳 اطلاعات کارت دریافت وجه همین ربات را یکجا بفرست (شماره کارت، نام صاحب کارت و توضیحات).\n\nاطلاعات فعلی:\n" . htmlspecialchars((string) ($setting['cart_info'] ?? 'تنظیم نشده'), ENT_QUOTES, 'UTF-8'), $backadmin, 'HTML');
+    step('agentfinance_cardinfo_value', $from_id);
+    return;
+} elseif (($user['step'] ?? '') === 'agentfinance_cardinfo_value') {
+    $setting['cart_info'] = trim((string) $text);
+    $saveAgentBotSetting($setting);
+    step('home', $from_id);
+    sendmessage($from_id, '✅ اطلاعات کارت همین ربات ذخیره شد.', $keyboardadmin, 'HTML');
+    return;
+} elseif (preg_match('/^agentfinance_gateway_([a-z0-9]+)$/', (string) $datain, $financeGatewayMatch) && isset($agentFinanceCatalog[$financeGatewayMatch[1]])) {
+    $gatewayId = $financeGatewayMatch[1];
+    $gateway = $agentFinanceCatalog[$gatewayId];
+    $current = (string) ($setting['agent_payment'][$gateway['setting']] ?? $gateway['off']);
+    $enabled = $current === $gateway['on'];
+    $rows = [[['text' => $enabled ? '🔴 خاموش کردن درگاه' : '🟢 روشن کردن درگاه', 'callback_data' => 'agentfinance_toggle_' . $gatewayId]]];
+    foreach ($gateway['fields'] as $field => $label) {
+        $rows[] = [['text' => '✏️ ' . $label, 'callback_data' => 'agentfinance_edit_' . $field]];
+    }
+    $rows[] = [['text' => '↩️ بازگشت به مالی', 'callback_data' => 'agentfinance']];
+    Editmessagetext($from_id, $message_id, '⚙️ <b>' . htmlspecialchars($gateway['label'], ENT_QUOTES, 'UTF-8') . '</b>\nوضعیت: ' . ($enabled ? 'فعال' : 'غیرفعال') . '\n\nابتدا اطلاعات درگاه را کامل کن؛ سپس آن را فعال کن.', json_encode(['inline_keyboard' => $rows], JSON_UNESCAPED_UNICODE), 'HTML');
+    return;
+} elseif (preg_match('/^agentfinance_toggle_([a-z0-9]+)$/', (string) $datain, $financeToggleMatch) && isset($agentFinanceCatalog[$financeToggleMatch[1]])) {
+    $gatewayId = $financeToggleMatch[1];
+    $gateway = $agentFinanceCatalog[$gatewayId];
+    $current = (string) ($setting['agent_payment'][$gateway['setting']] ?? $gateway['off']);
+    $setting['agent_payment'][$gateway['setting']] = $current === $gateway['on'] ? $gateway['off'] : $gateway['on'];
+    $saveAgentBotSetting($setting);
+    $rows = [[['text' => '↩️ بازگشت به تنظیمات درگاه', 'callback_data' => 'agentfinance_gateway_' . $gatewayId]], [['text' => '💳 بازگشت به مالی', 'callback_data' => 'agentfinance']]];
+    Editmessagetext($from_id, $message_id, 'وضعیت درگاه ذخیره شد: ' . ($setting['agent_payment'][$gateway['setting']] === $gateway['on'] ? 'فعال' : 'غیرفعال'), json_encode(['inline_keyboard' => $rows], JSON_UNESCAPED_UNICODE), 'HTML');
+    return;
+} elseif (preg_match('/^agentfinance_edit_([a-zA-Z0-9_]+)$/', (string) $datain, $financeEditMatch)) {
+    $field = $financeEditMatch[1];
+    $knownField = false;
+    foreach ($agentFinanceCatalog as $gateway) {
+        if (array_key_exists($field, $gateway['fields'])) { $knownField = true; break; }
+    }
+    if (!$knownField) return;
+    savedata('clear', 'agent_finance_field', $field);
+    sendmessage($from_id, 'مقدار جدید را ارسال کن. برای پاک‌کردن مقدار فعلی، عبارت <code>پاک</code> را بفرست.', $backadmin, 'HTML');
+    step('agentfinance_value', $from_id);
+    return;
+} elseif (($user['step'] ?? '') === 'agentfinance_value') {
+    $pending = json_decode((string) ($user['Processing_value'] ?? ''), true);
+    $field = is_array($pending) ? (string) ($pending['agent_finance_field'] ?? '') : '';
+    $knownField = false;
+    foreach ($agentFinanceCatalog as $gateway) {
+        if (array_key_exists($field, $gateway['fields'])) { $knownField = true; break; }
+    }
+    if (!$knownField) {
+        step('home', $from_id);
+        sendmessage($from_id, '❌ فیلد تنظیمات معتبر نیست؛ دوباره از منوی مالی انتخاب کن.', $keyboardadmin, 'HTML');
+        return;
+    }
+    $value = trim((string) $text);
+    if ($value !== 'پاک' && preg_match('/^(minbalance|maxbalance|chashback|dailylimit|feeternado)/i', $field) && !preg_match('/^\d+(?:\.\d+)?$/', $value)) {
+        sendmessage($from_id, '❌ برای این گزینه فقط عدد معتبر بفرست.', $backadmin, 'HTML');
+        return;
+    }
+    if ($value === 'پاک') unset($setting['agent_payment'][$field]);
+    else $setting['agent_payment'][$field] = $value;
+    $saveAgentBotSetting($setting);
+    step('home', $from_id);
+    sendmessage($from_id, '✅ تنظیمات مالی این ربات ذخیره شد.', $keyboardadmin, 'HTML');
+    return;
+}
+
 if ($text === "📣 گروه گزارشات") {
     $currentGroup = (string) ($setting['agent_report_group'] ?? 'تنظیم نشده');
     sendmessage($from_id, "📣 <b>گروه گزارشات اختصاصی این ربات</b>\n\nربات را در یک گروه سوپرگروه دارای Topics اضافه کن و دسترسی ادمین با مجوز <b>Manage Topics</b> بده. سپس شناسه گروه مثل <code>-1001234567890</code> یا آیدی عمومی <code>@GroupName</code> را بفرست.\n\nگروه فعلی: <code>" . htmlspecialchars($currentGroup, ENT_QUOTES, 'UTF-8') . "</code>", $backadmin, 'HTML');
@@ -909,16 +1010,7 @@ if ($text == "📞 تنظیم نام کاربری پشتیبانی") {
     Editmessagetext($from_id, $message_id, "در این بخش می توانید قابلیت های زیر را خاموش یا روشن کنید", $Bot_Status);
 } elseif ($text == "📝 تنظیم متون") {
     sendmessage($from_id, "📌 برای تغییر متن یکی از گزینه های زیر را انتخاب نمایید", $keyboard_change_price, 'HTML');
-} elseif (in_array($text, ["تنظیم کارت دریافت وجه", "💳 تنظیم شماره کارت", "متن کارت"], true)) {
-    sendmessage($from_id, "اطلاعات کارت دریافت وجه همین ربات را ارسال کن. این اطلاعات برای پرداخت مشتریان همین نمایندگی نمایش داده می‌شود.\n\nشماره کارت، نام صاحب کارت و توضیحات لازم را در یک پیام وارد کن.\n\nاطلاعات فعلی:", $backadmin, 'HTML');
-    sendmessage($from_id, $setting['cart_info'], $backadmin, 'HTML');
-    step("getcartinfo", $from_id);
-} elseif ($user['step'] == "getcartinfo") {
-    sendmessage($from_id, "✅ توضیحات با موفقیت ذخیره گردید.", $keyboard_change_price, 'HTML');
-    $setting['cart_info'] = $text;
-    update("botsaz", "setting", json_encode($setting), "bot_token", $ApiToken);
-    step("home", $from_id);
-} elseif ($text == "دکمه خرید") {
+}} elseif ($text == "دکمه خرید") {
     sendmessage($from_id, "📌 جهت تنظیم متن جدید را ارسال نمایید. توضیحات فعلی :", $backadmin, 'HTML');
     sendmessage($from_id, $text_bot_var['btn_keyboard']['buy'], $backadmin, 'HTML');
     step("gettext_buy", $from_id);
