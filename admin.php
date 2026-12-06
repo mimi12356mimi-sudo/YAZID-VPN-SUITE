@@ -8181,6 +8181,61 @@ if (isset($update["inline_query"])) {
     $keyboard_json = json_encode($keyboardlists);
     update("user", "pagenumber", $next_page, "id", $from_id);
     Editmessagetext($from_id, $message_id, $textbotlang['Admin']['manageUser']['manageUserBtnDesc'], $keyboard_json);
+ } elseif (preg_match('/^togglebotsell_(\\w+)$/', $datain, $datagetr) && $adminrulecheck['rule'] == "administrator") {
+    $id_user = $datagetr[1];
+    $agentBot = select("botsaz", "*", "id_user", $id_user, "select");
+    if (!$agentBot || empty($agentBot['bot_token'])) {
+        telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id, 'text' => 'ربات نمایندگی پیدا نشد.', 'show_alert' => true]);
+        return;
+    }
+    $secretInfo = ensureAgentWebhookSecret($agentBot);
+    $secret = (string) ($secretInfo['secret'] ?? '');
+    if ($secret === '') {
+        telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id, 'text' => 'کلید وب‌هوک ربات موجود نیست.', 'show_alert' => true]);
+        return;
+    }
+    $expectedUrl = "https://{$domainhosts}/vpnbot/{$id_user}{$agentBot['username']}/index.php?secret=" . $secret;
+    $hookInfo = telegram('getWebhookInfo', [], $agentBot['bot_token']);
+    if (empty($hookInfo['ok'])) {
+        telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id, 'text' => 'وضعیت وب‌هوک از تلگرام دریافت نشد.', 'show_alert' => true]);
+        return;
+    }
+    $currentlyActive = (string) ($hookInfo['result']['url'] ?? '') === $expectedUrl;
+    $toggleResult = $currentlyActive
+        ? telegram('deleteWebhook', ['drop_pending_updates' => false], $agentBot['bot_token'])
+        : setAgentWebhook($agentBot['bot_token'], $id_user, $agentBot['username'], $secret);
+    if (empty($toggleResult['ok'])) {
+        telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id, 'text' => (string) ($toggleResult['description'] ?? 'عملیات ناموفق بود.'), 'show_alert' => true]);
+        return;
+    }
+    $newStatusText = $currentlyActive ? '⏸ ربات نمایندگی متوقف شد.' : '✅ ربات نمایندگی دوباره فعال شد.';
+    telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id, 'text' => $currentlyActive ? 'ربات متوقف شد.' : 'ربات فعال شد.']);
+    $refreshKeyboard = ['inline_keyboard' => [
+        [['text' => $textbotlang['keyboard']['changeSalesBotToken'], 'callback_data' => "changebotselltok_" . $id_user]],
+        [['text' => $currentlyActive ? '▶️ فعال‌سازی ربات نمایندگی' : '⏸ توقف ربات نمایندگی', 'callback_data' => "togglebotsell_" . $id_user]],
+        [['text' => '🧰 ارسال بکاپ امن', 'callback_data' => "backupbotsell_" . $id_user]],
+        [['text' => $textbotlang['keyboard']['deleteSalesBot'], 'callback_data' => "removebotsell_" . $id_user]],
+        [['text' => $textbotlang['Admin']['backAdminBtn'], 'callback_data' => "manageuser_" . $id_user]],
+    ]];
+    Editmessagetext($from_id, $message_id, $newStatusText, json_encode($refreshKeyboard, JSON_UNESCAPED_UNICODE));
+} elseif (preg_match('/^backupbotsell_(\\w+)$/', $datain, $datagetr) && $adminrulecheck['rule'] == "administrator") {
+    $id_user = $datagetr[1];
+    $agentBot = select("botsaz", "*", "id_user", $id_user, "select");
+    if (!$agentBot) {
+        telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id, 'text' => 'ربات نمایندگی پیدا نشد.', 'show_alert' => true]);
+        return;
+    }
+    try {
+        require_once __DIR__ . '/cronbot/agentbot_backup_lib.php';
+        $backupSent = yazidAgentBotSendRecoveryBackup($agentBot, 'manual backup requested from reseller management');
+        if (!$backupSent) throw new RuntimeException('ارسال بکاپ انجام نشد؛ گروه گزارشات/بکاپ و دسترسی ارسال فایل را بررسی کن.');
+        telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id, 'text' => 'بکاپ امن ارسال شد.']);
+        sendmessage($from_id, '✅ بکاپ رمزگذاری‌شده ارسال شد؛ فایل در گروه بکاپ و رمز بازیابی به‌صورت خصوصی برای مالک فرستاده شد.', $keyboardadmin, 'HTML');
+    } catch (Throwable $backupError) {
+        error_log('YAZID manual reseller backup failed: ' . $backupError->getMessage());
+        telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id, 'text' => 'ارسال بکاپ ناموفق بود.', 'show_alert' => true]);
+        sendmessage($from_id, '❌ بکاپ ارسال نشد: ' . htmlspecialchars($backupError->getMessage(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), $keyboardadmin, 'HTML');
+    }
  } elseif (preg_match('/^managebotsell_(\w+)$/', $datain, $datagetr) && $adminrulecheck['rule'] == "administrator") {
     $id_user = $datagetr[1];
     $agentUser = select("user", "*", "id", $id_user, "select");
@@ -8196,13 +8251,18 @@ if (isset($update["inline_query"])) {
         $botInfo = telegram('getMe', [], $agentBot['bot_token']);
         $hookInfo = telegram('getWebhookInfo', [], $agentBot['bot_token']);
         $expectedUrl = "https://{$domainhosts}/vpnbot/{$id_user}{$agentBot['username']}/index.php?secret=" . ($agentBot['webhook_secret'] ?? '');
-        $isHealthy = !empty($botInfo['ok']) && !empty($hookInfo['ok'])
-            && (($hookInfo['result']['url'] ?? '') === $expectedUrl);
-        $statusText = $isHealthy ? $textbotlang['Admin']['agentbot']['statusActive'] : $textbotlang['Admin']['agentbot']['statusFailed'];
+        $actualWebhookUrl = (string) ($hookInfo['result']['url'] ?? '');
+        $isWebhookActive = $actualWebhookUrl !== '' && hash_equals($expectedUrl, $actualWebhookUrl);
+        $isHealthy = !empty($botInfo['ok']) && !empty($hookInfo['ok']) && $isWebhookActive;
+        $statusText = !$botInfo['ok']
+            ? $textbotlang['Admin']['agentbot']['statusFailed']
+            : ($isWebhookActive ? $textbotlang['Admin']['agentbot']['statusActive'] : ($actualWebhookUrl === '' ? '⏸ متوقف' : '⚠️ وب‌هوک نیازمند بررسی'));
         $message = sprintf($textbotlang['Admin']['agentbot']['managementTitle'], $botName, $id_user, $statusText);
         $managementKeyboard = [
             'inline_keyboard' => [
                 [['text' => $textbotlang['keyboard']['changeSalesBotToken'], 'callback_data' => "changebotselltok_" . $id_user]],
+                [['text' => $isWebhookActive ? '⏸ توقف ربات نمایندگی' : '▶️ فعال‌سازی ربات نمایندگی', 'callback_data' => "togglebotsell_" . $id_user]],
+                [['text' => '🧰 ارسال بکاپ امن', 'callback_data' => "backupbotsell_" . $id_user]],
                 [['text' => $textbotlang['keyboard']['deleteSalesBot'], 'callback_data' => "removebotsell_" . $id_user]],
                 [['text' => $textbotlang['Admin']['backAdminBtn'], 'callback_data' => "manageuser_" . $id_user]],
             ],
@@ -8254,7 +8314,7 @@ if (isset($update["inline_query"])) {
         sendmessage($from_id, $textbotlang['Admin']['agentbot']['invalidToken'], $backadmin, 'HTML');
         return;
     }
-    $root = getcwd();
+    $root = __DIR__;
     $oldDir = $root . "/vpnbot/{$id_user}{$oldUsername}";
     $newDir = $root . "/vpnbot/{$id_user}{$newUsername}";
     $renamedDir = false;
@@ -8355,7 +8415,7 @@ if (isset($update["inline_query"])) {
     $userdate = json_decode($user['Processing_value'], true);
     step("home", $from_id);
     $admin_ids = json_encode(array_values(array_unique([strval($userdate['id_user']), $text])));
-    $destination = getcwd();
+    $destination = __DIR__;
     $templateDir = $destination . '/vpnbot/Default';
     $dirsource = $destination . "/vpnbot/{$userdate['id_user']}{$userdate['username']}";
 
@@ -8480,7 +8540,7 @@ if (isset($update["inline_query"])) {
         }
     }
 
-    $destination = getcwd();
+    $destination = __DIR__;
     $dirsource = $destination . "/vpnbot/" . $id_user . (string)$contentbto['username'];
     $removeAgentTree = static function (string $path) use (&$removeAgentTree): bool {
         if (is_link($path) || is_file($path)) {
@@ -9529,7 +9589,7 @@ if ($datain == "settimecornday" && $adminrulecheck['rule'] == "administrator") {
     sendmessage($from_id, $textbotlang['Admin']['agentbot']['webhookRunning'], null, 'HTML');
     $webhookOkCount = 0;
     $webhookFailCount = 0;
-    $projectRoot = getcwd();
+    $projectRoot = __DIR__;
     foreach ($bots_agent as $bot) {
         $agentDir = $projectRoot . "/vpnbot/{$bot['id_user']}{$bot['username']}";
 
