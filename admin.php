@@ -42,7 +42,7 @@ if (($user['step'] ?? '') === 'factory_bot_token') {
             [['text' => '🤖 مدیریت ربات‌های همین نماینده', 'callback_data' => 'managebotsell_' . $factoryAgentId]],
             [['text' => '🔗 باز کردن @' . $createdFactoryBot['username'], 'url' => $createdFactoryBot['url']]],
         ]];
-        sendmessage($from_id, '✅ ربات نماینده با موفقیت ساخته و وب‌هوک آن فعال شد.\n\n🤖 @' . htmlspecialchars($createdFactoryBot['username'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '\n👤 نماینده: <code>' . $factoryAgentId . '</code>\n\nاطلاعات و دیتابیس این ربات مستقل است.', json_encode($createdKeyboard, JSON_UNESCAPED_UNICODE), 'HTML');
+        sendmessage($from_id, '✅ ربات نمایندگی YAZID ساخته شد و وب‌هوک فعال است.\n\n🤖 @' . htmlspecialchars($createdFactoryBot['username'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '\n👤 نماینده: <code>' . $factoryAgentId . '</code>\n\nمنوی فروش، سرویس‌ها و بخش مالی مخصوص ربات نمایندگی فعال است.', json_encode($createdKeyboard, JSON_UNESCAPED_UNICODE), 'HTML');
     } catch (Throwable $factoryCreateError) {
         step('home', $from_id);
         sendmessage($from_id, '❌ ساخت ربات انجام نشد:\n' . htmlspecialchars($factoryCreateError->getMessage(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), json_encode(['keyboard' => [[['text' => 'لغو']]], 'resize_keyboard' => true]), 'HTML');
@@ -260,7 +260,7 @@ if (!empty($callback_query_id)
         $agentId = $factoryMatch[1];
         try {
             $row = yazid_factory_admin_get($pdo, (int) $factoryMatch[2], $agentId);
-            if (!$row) throw new RuntimeException('ربات مستقل پیدا نشد.');
+            if (!$row) throw new RuntimeException('ربات نمایندگی پیدا نشد.');
             [$botId, $folder] = yazid_factory_admin_validate_row($row);
             require_once __DIR__ . '/cronbot/secure_backup_lib.php';
             $sent = yazid_secure_backup_send('YAZID reseller bot @' . (string) $row['bot_username'], 'manual backup from representative management', [__DIR__ . '/' . $folder]);
