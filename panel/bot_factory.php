@@ -250,6 +250,21 @@ function ybf_create(string $token, string $adminId): array {
     $dbPass = bin2hex(random_bytes(32));
     $folderCreated = false; $dbProvisioned = false; $rowCreated = false;
 
+    // Serialize creation per representative so simultaneous requests cannot bypass the 3-bot cap.
+    $quotaLock = 'yazid_factory_' . substr(hash('sha256', $adminId), 0, 40);
+    $lockStmt = $pdo->prepare('SELECT GET_LOCK(?, 10)');
+    $lockStmt->execute([$quotaLock]);
+    if ((int) $lockStmt->fetchColumn() !== 1) {
+        throw new RuntimeException('درخواست ساخت ربات دیگری برای این نماینده در حال انجام است؛ چند لحظه بعد دوباره تلاش کن.');
+    }
+    $quotaStmt = $pdo->prepare("SELECT COUNT(*) FROM yazid_bot_instances WHERE admin_id = ? AND status IN ('provisioning', 'active', 'paused', 'deleting')");
+    $quotaStmt->execute([$adminId]);
+    $representativeBotCount = (int) $quotaStmt->fetchColumn();
+    if ($representativeBotCount >= 3) {
+        $pdo->prepare('SELECT RELEASE_LOCK(?)')->execute([$quotaLock]);
+        throw new RuntimeException('سقف ساخت ربات برای این نماینده تکمیل شده است؛ هر نماینده حداکثر ۳ ربات می‌تواند داشته باشد.');
+    }
+
     try {
         $insert = $pdo->prepare("INSERT INTO yazid_bot_instances (bot_id, bot_username, admin_id, db_name, folder, token_cipher, webhook_secret, status) VALUES (?, ?, ?, ?, ?, ?, '', 'provisioning')");
         $insert->execute([$botId, $username, $adminId, $dbNew, $folder, ybf_encrypt($token)]);
@@ -280,7 +295,9 @@ function ybf_create(string $token, string $adminId): array {
         $hook = ybf_telegram('setWebhook', ['url' => 'https://' . $domainhosts . '/' . $folder . '/index.php?secret=' . $secret], $token);
         if (empty($hook['ok'])) throw new RuntimeException('ثبت وبهوک ناموفق بود: ' . ($hook['description'] ?? 'خطای تلگرام'));
         $pdo->prepare("UPDATE yazid_bot_instances SET webhook_secret = ?, status = 'active' WHERE bot_id = ?")->execute([$secret, $botId]);
-        return ['username' => $username, 'admin_id' => $adminId, 'url' => 'https://t.me/' . $username, 'folder' => $folder];
+        $result = ['username' => $username, 'admin_id' => $adminId, 'url' => 'https://t.me/' . $username, 'folder' => $folder];
+        $pdo->prepare('SELECT RELEASE_LOCK(?)')->execute([$quotaLock]);
+        return $result;
     } catch (Throwable $e) {
         try { ybf_telegram('deleteWebhook', ['drop_pending_updates' => true], $token); } catch (Throwable $ignored) {}
         if ($folderCreated || is_dir($target)) ybf_remove_tree($target);
@@ -288,6 +305,7 @@ function ybf_create(string $token, string $adminId): array {
             try { ybf_db_helper(['action' => 'rollback', 'bot_id' => $botId]); $pdo->prepare('DELETE FROM yazid_bot_instances WHERE bot_id = ?')->execute([$botId]); }
             catch (Throwable $cleanupError) { error_log('YAZID factory cleanup failed: ' . $cleanupError->getMessage()); }
         } elseif ($rowCreated) { $pdo->prepare('DELETE FROM yazid_bot_instances WHERE bot_id = ?')->execute([$botId]); }
+        try { $pdo->prepare('SELECT RELEASE_LOCK(?)')->execute([$quotaLock]); } catch (Throwable $ignored) {}
         throw $e;
     }
 }
@@ -477,7 +495,7 @@ include __DIR__ . '/inc/layout_head.php';
 <div class="factory-hero">
   <div style="font-size:11px;color:#75caff;font-weight:800;letter-spacing:1px">YAZID BOT FACTORY</div>
   <h2>ربات اختصاصی خودت رو بساز</h2>
-  <p>فقط توکن BotFather و آیدی عددی مدیر را وارد کن. برای هر ربات، فایل‌ها و دیتابیس جداگانه ساخته می‌شود؛ کاربران، سفارش‌ها و گزارش‌های ربات اصلی کپی نمی‌شوند.</p>
+  <p>فقط توکن BotFather و آیدی عددی مدیر را وارد کن. هر نماینده با آیدی مدیر خودش حداکثر ۳ ربات می‌تواند بسازد. برای هر ربات فایل‌ها و دیتابیس جداگانه ساخته می‌شود؛ کاربران، سفارش‌ها و گزارش‌های ربات اصلی کپی نمی‌شوند.</p>
 </div>
 <?php if ($message !== ''): ?>
 <div class="card" style="margin-bottom:14px;border-color:<?= $messageType === 'error' ? '#d45a6b' : '#31b98b' ?>"><?= htmlspecialchars($message, ENT_QUOTES, 'UTF-8') ?></div>
@@ -575,7 +593,7 @@ include __DIR__ . '/inc/layout_head.php';
           <input type="hidden" name="_csrf" value="<?= htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
           <input type="hidden" name="action" value="status"><input type="hidden" name="id" value="<?= (int) $bot['id'] ?>">
           <input type="hidden" name="status" value="<?= $bot['status'] === 'active' ? 'paused' : 'active' ?>">
-          <button class="btn btn-ghost btn-sm" type="submit"><?= $bot['status'] === 'active' ? 'توقف' : 'فعال‌سازی' ?></button>
+          <button class="btn btn-ghost btn-sm" type="submit"><?= $bot['status'] === 'active' ? '⏸ توقف ربات' : '▶️ فعال‌سازی ربات' ?></button>
         </form>
         <form method="post" onsubmit="return confirm('ربات، دیتابیس و اطلاعات همین ربات برای همیشه حذف شود؟')">
           <input type="hidden" name="_csrf" value="<?= htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
