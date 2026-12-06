@@ -42,27 +42,35 @@ function yazid_factory_admin_validate_row(array $row): array
     $adminId = (string) ($row['admin_id'] ?? '');
     $username = (string) ($row['bot_username'] ?? '');
     $folder = (string) ($row['folder'] ?? '');
-    $expectedFolder = 'vpnbot/' . $adminId . $username;
+    $dbName = (string) ($row['db_name'] ?? '');
     if (!preg_match('/^[1-9]\\d{4,14}$/', $botId)
         || !preg_match('/^[1-9]\\d{4,19}$/', $adminId)
-        || !preg_match('/^[A-Za-z0-9_]{3,32}$/', $username)
-        || $folder !== $expectedFolder
-        || ($row['db_name'] ?? '') !== 'reseller_' . $botId) {
-        throw new RuntimeException('ساختار ربات نمایندگی معتبر نیست؛ برای جلوگیری از حذف اشتباه عملیات متوقف شد.');
+        || !preg_match('/^[A-Za-z0-9_]{3,32}$/', $username)) {
+        throw new RuntimeException('مشخصات ربات نمایندگی معتبر نیست.');
     }
-    return [$botId, $folder];
+    if ($folder === 'vpnbot/' . $adminId . $username && $dbName === 'reseller_' . $botId) {
+        return [$botId, $folder, $dbName, 'reseller'];
+    }
+    if ($folder === 'bots/y' . $botId && $dbName === 'yazid_bot_' . $botId) {
+        return [$botId, $folder, $dbName, 'standalone'];
+    }
+    throw new RuntimeException('ساختار ربات معتبر نیست؛ برای جلوگیری از حذف اشتباه عملیات متوقف شد.');
 }
 
 function yazid_factory_admin_delete(PDO $pdo, array $row, string $apiKey): void
 {
-    [$botId, $folder] = yazid_factory_admin_validate_row($row);
+    [$botId, $folder, $dbName, $runtimeType] = yazid_factory_admin_validate_row($row);
     $token = yazid_factory_admin_decrypt_token((string) ($row['token_cipher'] ?? ''), $apiKey);
     $root = dirname(__DIR__);
     $target = $root . '/' . $folder;
-    $expectedParent = realpath($root . '/vpnbot');
+    $parentName = $runtimeType === 'reseller' ? 'vpnbot' : 'bots';
+    $expectedParent = realpath($root . '/' . $parentName);
+    $expectedChild = $runtimeType === 'reseller'
+        ? (string) $row['admin_id'] . (string) $row['bot_username']
+        : 'y' . $botId;
     if ($expectedParent === false || is_link($target)
-        || (is_dir($target) && realpath($target) !== $expectedParent . '/' . (string) $row['admin_id'] . (string) $row['bot_username'])) {
-        throw new RuntimeException('مسیر فایل‌های ربات نمایندگی امن نیست؛ حذف متوقف شد.');
+        || (is_dir($target) && realpath($target) !== $expectedParent . '/' . $expectedChild)) {
+        throw new RuntimeException('مسیر فایل‌های ربات امن نیست؛ حذف متوقف شد.');
     }
 
     $pdo->prepare("UPDATE yazid_bot_instances SET status = 'deleting' WHERE id = ? AND admin_id = ?")
@@ -70,6 +78,10 @@ function yazid_factory_admin_delete(PDO $pdo, array $row, string $apiKey): void
     $hookDelete = telegram('deleteWebhook', ['drop_pending_updates' => true], $token);
     if (empty($hookDelete['ok']) && stripos((string) ($hookDelete['description'] ?? ''), 'webhook is not set') === false) {
         throw new RuntimeException('وب‌هوک ربات حذف نشد: ' . (string) ($hookDelete['description'] ?? 'خطای تلگرام'));
+    }
+
+    if ($runtimeType === 'standalone') {
+        ybf_db_helper(['action' => 'delete', 'bot_id' => $botId]);
     }
 
     if (is_dir($target)) {
@@ -80,18 +92,20 @@ function yazid_factory_admin_delete(PDO $pdo, array $row, string $apiKey): void
         foreach ($iterator as $item) {
             $path = $item->getPathname();
             if ($item->isLink() || $item->isFile()) {
-                if (!@unlink($path)) throw new RuntimeException('پاک‌سازی فایل‌های ربات نمایندگی کامل نشد.');
+                if (!@unlink($path)) throw new RuntimeException('پاک‌سازی فایل‌های ربات کامل نشد.');
             } elseif ($item->isDir() && !@rmdir($path)) {
-                throw new RuntimeException('پاک‌سازی پوشه‌های ربات نمایندگی کامل نشد.');
+                throw new RuntimeException('پاک‌سازی پوشه‌های ربات کامل نشد.');
             }
         }
-        if (!@rmdir($target)) throw new RuntimeException('پوشه ربات نمایندگی حذف نشد.');
+        if (!@rmdir($target)) throw new RuntimeException('پوشه ربات حذف نشد.');
     }
 
     $pdo->beginTransaction();
     try {
-        $pdo->prepare('DELETE FROM botsaz WHERE bot_token = ? AND id_user = ?')
-            ->execute([$token, (string) $row['admin_id']]);
+        if ($runtimeType === 'reseller') {
+            $pdo->prepare('DELETE FROM botsaz WHERE bot_token = ? AND id_user = ?')
+                ->execute([$token, (string) $row['admin_id']]);
+        }
         $pdo->prepare('DELETE FROM yazid_bot_instances WHERE id = ? AND admin_id = ?')
             ->execute([(int) $row['id'], (string) $row['admin_id']]);
         $pdo->commit();
