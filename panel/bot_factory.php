@@ -259,7 +259,12 @@ function ybf_create(string $token, string $adminId): array {
     }
     $quotaStmt = $pdo->prepare("SELECT COUNT(*) FROM yazid_bot_instances WHERE admin_id = ? AND status IN ('provisioning', 'active', 'paused', 'deleting')");
     $quotaStmt->execute([$adminId]);
-    $representativeBotCount = (int) $quotaStmt->fetchColumn();
+    $factoryBotCount = (int) $quotaStmt->fetchColumn();
+    // A legacy botsaz bot belongs to the same representative quota.
+    $legacyQuotaStmt = $pdo->prepare('SELECT COUNT(*) FROM botsaz WHERE id_user = ?');
+    $legacyQuotaStmt->execute([$adminId]);
+    $legacyBotCount = (int) $legacyQuotaStmt->fetchColumn();
+    $representativeBotCount = $factoryBotCount + $legacyBotCount;
     if ($representativeBotCount >= 3) {
         $pdo->prepare('SELECT RELEASE_LOCK(?)')->execute([$quotaLock]);
         throw new RuntimeException('سقف ساخت ربات برای این نماینده تکمیل شده است؛ هر نماینده حداکثر ۳ ربات می‌تواند داشته باشد.');
