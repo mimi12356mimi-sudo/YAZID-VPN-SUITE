@@ -18,7 +18,6 @@ if ($Authority === '') {
     exit('invalid request');
 }
 $setting = config_all('setting');
-$PaySetting = config_get('pay', "merchant_zarinpal");
 $stmt = $pdo->prepare("SELECT * FROM payment_report WHERE dec_not_confirmed = ? AND Payment_Method = 'zarinpal' LIMIT 1");
 $stmt->execute([$Authority]);
 $Payment_reports = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -28,6 +27,7 @@ if (!is_array($Payment_reports)) {
 }
 setPaymentBotContext($Payment_reports);
 $setting = config_all('setting');
+$PaySetting = config_get('pay', "merchant_zarinpal");
 if ($Payment_reports['payment_Status'] == "expire") {
     exit('order expired');
 }
