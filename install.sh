@@ -2209,9 +2209,9 @@ set_vpnbot_webhooks() {
     [ -n "$dbname" ] && [ -n "$dbuser" ] && [ -n "$domain" ] || return 0
     command -v mysql >/dev/null 2>&1 || return 0
     rows=$(mysql -h "$dbhost" -u "$dbuser" -p"$dbpass" -N -B \
-        -e "SELECT id_user, username, bot_token, IFNULL(webhook_secret, ''), IFNULL(setting, '{}') FROM botsaz;" "$dbname" 2>/dev/null) \
+        -e "SELECT id_user, username, bot_token, IFNULL(NULLIF(webhook_secret, ''), '__YAZID_EMPTY_SECRET__'), IFNULL(setting, '{}') FROM botsaz;" "$dbname" 2>/dev/null) \
         || rows=$(mysql -h "$dbhost" -u "$dbuser" -p"$dbpass" -N -B \
-            -e "SELECT id_user, username, bot_token, '', IFNULL(setting, '{}') FROM botsaz;" "$dbname" 2>/dev/null) \
+            -e "SELECT id_user, username, bot_token, '__YAZID_EMPTY_SECRET__', IFNULL(setting, '{}') FROM botsaz;" "$dbname" 2>/dev/null) \
         || return 0
     [ -n "$rows" ] || return 0
     while IFS=$'\\t' read -r id user token secret setting; do
@@ -2221,7 +2221,7 @@ set_vpnbot_webhooks() {
             echo "Keeping reseller bot $user paused; webhook not re-registered."
             continue
         fi
-        if [ -z "$secret" ] || [ "$secret" = "NULL" ]; then
+        if [ -z "$secret" ] || [ "$secret" = "NULL" ] || [ "$secret" = "__YAZID_EMPTY_SECRET__" ]; then
             secret=$(openssl rand -hex 24)
             mysql -h "$dbhost" -u "$dbuser" -p"$dbpass" \
                 -e "UPDATE botsaz SET webhook_secret = '$secret' WHERE bot_token = '$token';" "$dbname" >/dev/null 2>&1 \
