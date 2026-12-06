@@ -223,7 +223,7 @@ function ybf_create(string $token, string $adminId): array {
     $username = (string) $me['result']['username'];
     $check = $pdo->prepare('SELECT id FROM yazid_bot_instances WHERE bot_id = ?');
     $check->execute([$botId]);
-    if ($check->fetchColumn()) throw new RuntimeException('این ربات قبلاً در ربات‌ساز ثبت شده است.');
+    if ($check->fetchColumn()) throw new RuntimeException('این ربات قبلاً به‌عنوان ربات نماینده ثبت شده است.');
 
     $root = dirname(__DIR__);
     $folder = 'bots/y' . $botId;
