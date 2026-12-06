@@ -8327,10 +8327,12 @@ if (isset($update["inline_query"])) {
         $expectedUrl = "https://{$domainhosts}/vpnbot/{$id_user}{$agentBot['username']}/index.php?secret=" . ($agentBot['webhook_secret'] ?? '');
         $actualWebhookUrl = (string) ($hookInfo['result']['url'] ?? '');
         $isWebhookActive = $actualWebhookUrl !== '' && hash_equals($expectedUrl, $actualWebhookUrl);
+        $agentStatusSetting = json_decode((string) ($agentBot['setting'] ?? '{}'), true);
+        $isPausedByAdmin = is_array($agentStatusSetting) && !empty($agentStatusSetting['agent_bot_paused']);
         $isHealthy = !empty($botInfo['ok']) && !empty($hookInfo['ok']) && $isWebhookActive;
         $statusText = !$botInfo['ok']
             ? $textbotlang['Admin']['agentbot']['statusFailed']
-            : ($isWebhookActive ? $textbotlang['Admin']['agentbot']['statusActive'] : ($actualWebhookUrl === '' ? '⏸ متوقف' : '⚠️ وب‌هوک نیازمند بررسی'));
+            : ($isWebhookActive ? $textbotlang['Admin']['agentbot']['statusActive'] : ($isPausedByAdmin ? '⏸ متوقف' : '⚠️ وب‌هوک نیازمند بررسی'));
         $message = sprintf($textbotlang['Admin']['agentbot']['managementTitle'], $botName, $id_user, $statusText);
         if ($agentRuntimeSynced) $message .= "\n\n🔄 فایل‌های اجرایی ربات نمایندگی با نسخه جدید YAZID همگام شدند.";
         if (!empty($agentRuntimeSyncErrors)) $message .= "\n\n⚠️ همگام‌سازی این فایل‌ها ناموفق بود: " . htmlspecialchars(implode(', ', $agentRuntimeSyncErrors), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
