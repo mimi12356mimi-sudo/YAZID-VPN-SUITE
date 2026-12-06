@@ -365,6 +365,7 @@ function ybf_convert_existing_to_reseller(PDO $pdo, array $row): array {
 
     $createdFolder = false;
     $createdBotRow = false;
+    $newWebhookSet = false;
     $secret = bin2hex(random_bytes(24));
     try {
         if (!copyDirectoryContents($template, $target)) throw new RuntimeException('کپی قالب ربات نمایندگی کامل نشد.');
@@ -398,6 +399,7 @@ function ybf_convert_existing_to_reseller(PDO $pdo, array $row): array {
 
         $hook = ybf_telegram('setWebhook', ['url' => 'https://' . $domainhosts . '/' . $targetFolder . '/index.php?secret=' . $secret], $token);
         if (empty($hook['ok'])) throw new RuntimeException('وب‌هوک ربات نمایندگی ثبت نشد: ' . ($hook['description'] ?? 'خطای تلگرام'));
+        $newWebhookSet = true;
 
         // The restricted helper validates the old DB name while status=deleting,
         // so retire that DB before changing the registry to its reseller runtime path.
@@ -416,7 +418,12 @@ function ybf_convert_existing_to_reseller(PDO $pdo, array $row): array {
         }
         return ['username' => $username, 'folder' => $targetFolder, 'url' => 'https://t.me/' . $username];
     } catch (Throwable $e) {
-        try { ybf_telegram('deleteWebhook', ['drop_pending_updates' => true], $token); } catch (Throwable $ignored) {}
+        if ($newWebhookSet) {
+            $oldSecret = (string) ($row['webhook_secret'] ?? '');
+            if ($oldSecret !== '') {
+                try { ybf_telegram('setWebhook', ['url' => 'https://' . $domainhosts . '/' . $oldFolder . '/index.php?secret=' . $oldSecret], $token); } catch (Throwable $ignored) {}
+            }
+        }
         if ($createdBotRow) {
             try { $pdo->prepare('DELETE FROM botsaz WHERE bot_token = ?')->execute([$token]); } catch (Throwable $ignored) {}
         }
