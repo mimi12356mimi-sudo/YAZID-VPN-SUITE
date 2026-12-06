@@ -167,28 +167,57 @@ if (!empty($callback_query_id)
             return;
         }
         try {
-            [$botId, $folder] = yazid_factory_admin_validate_row($row);
+            [$botId, $folder, $dbName, $runtimeType] = yazid_factory_admin_validate_row($row);
             $token = yazid_factory_admin_decrypt_token((string) $row['token_cipher'], (string) $APIKEY);
-            $me = telegram('getMe', [], $token);
             $hook = telegram('getWebhookInfo', [], $token);
             $expected = 'https://' . $domainhosts . '/' . $folder . '/index.php?secret=' . (string) $row['webhook_secret'];
             $hookActive = !empty($hook['ok']) && hash_equals($expected, (string) ($hook['result']['url'] ?? ''));
             $status = (string) $row['status'] === 'paused' ? '⏸ متوقف' : ($hookActive ? '🟢 فعال' : '⚠️ نیازمند بررسی');
             $name = htmlspecialchars((string) $row['bot_username'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-            $message = "🤖 <b>مدیریت ربات مستقل</b>\n\nربات: @{$name}\nشناسه ربات: <code>{$botId}</code>\nنماینده: <code>{$agentId}</code>\nوضعیت: {$status}\nدیتابیس: اختصاصی و مستقل";
+            $isLegacyClone = $runtimeType === 'standalone';
+            $message = $isLegacyClone
+                ? "⚠️ <b>این ربات با قالب ربات اصلی ساخته شده</b>\n\nربات: @{$name}\nنماینده: <code>{$agentId}</code>\nوضعیت فعلی: {$status}\n\nبرای تبدیلش به ربات نمایندگی واقعی YAZID، دکمه تبدیل را بزن. توکن و نام کاربری ربات حفظ می‌شود."
+                : "🤝 <b>مدیریت ربات نمایندگی YAZID</b>\n\nربات: @{$name}\nشناسه ربات: <code>{$botId}</code>\nنماینده: <code>{$agentId}</code>\nوضعیت: {$status}\nقالب: استاندارد ربات نمایندگی\nتنظیمات مالی و اطلاعات کاربران: مستقل بر اساس توکن همین ربات";
             $toggleLabel = (string) $row['status'] === 'active' ? '⏸ توقف این ربات' : '▶️ فعال‌سازی این ربات';
-            $keyboard = ['inline_keyboard' => [
-                [['text' => $toggleLabel, 'callback_data' => 'togglefactorybot_' . $agentId . '_' . (int) $row['id']]],
-                [['text' => '🧰 بکاپ امن YAZID', 'callback_data' => 'backupfactorybot_' . $agentId . '_' . (int) $row['id']]],
-                [['text' => '🗑 حذف این ربات', 'callback_data' => 'removefactorybot_' . $agentId . '_' . (int) $row['id']]],
-                [['text' => '🔗 باز کردن ربات', 'url' => 'https://t.me/' . rawurlencode((string) $row['bot_username'])]],
-                [['text' => '↩️ بازگشت به فهرست ربات‌ها', 'callback_data' => 'managebotsell_' . $agentId]],
-            ]];
+            $keyboard = ['inline_keyboard' => []];
+            if ($isLegacyClone) $keyboard['inline_keyboard'][] = [['text' => '🔄 تبدیل به ربات نمایندگی YAZID', 'callback_data' => 'convertfactorybot_' . $agentId . '_' . (int) $row['id']]];
+            else $keyboard['inline_keyboard'][] = [['text' => $toggleLabel, 'callback_data' => 'togglefactorybot_' . $agentId . '_' . (int) $row['id']];
+            $keyboard['inline_keyboard'][] = [['text' => '🧰 بکاپ امن YAZID', 'callback_data' => 'backupfactorybot_' . $agentId . '_' . (int) $row['id']];
+            $keyboard['inline_keyboard'][] = [['text' => '🗑 حذف این ربات', 'callback_data' => 'removefactorybot_' . $agentId . '_' . (int) $row['id']];
+            $keyboard['inline_keyboard'][] = [['text' => '🔗 باز کردن ربات', 'url' => 'https://t.me/' . rawurlencode((string) $row['bot_username'])]];
+            $keyboard['inline_keyboard'][] = [['text' => '↩️ بازگشت به فهرست ربات‌ها', 'callback_data' => 'managebotsell_' . $agentId]];
         } catch (Throwable $e) {
             $message = '❌ خطا در بررسی ربات: ' . htmlspecialchars($e->getMessage(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
             $keyboard = ['inline_keyboard' => [[['text' => 'بازگشت', 'callback_data' => 'managebotsell_' . $agentId]]]];
         }
         Editmessagetext($from_id, $message_id, $message, json_encode($keyboard, JSON_UNESCAPED_UNICODE));
+        return;
+    } elseif (preg_match('/^convertfactorybot_([0-9]+)_([0-9]+)$/', (string) $datain, $factoryMatch)) {
+        telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id]);
+        $agentId = $factoryMatch[1];
+        try {
+            $row = yazid_factory_admin_get($pdo, (int) $factoryMatch[2], $agentId);
+            if (!$row) throw new RuntimeException('ربات موردنظر پیدا نشد.');
+            $converted = ybf_convert_existing_to_reseller($pdo, $row);
+            telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id, 'text' => 'تبدیل به ربات نمایندگی انجام شد.']);
+            $row = yazid_factory_admin_get($pdo, (int) $row['id'], $agentId);
+            [$botId, $folder, $dbName, $runtimeType] = yazid_factory_admin_validate_row($row);
+            $hook = telegram('getWebhookInfo', [], yazid_factory_admin_decrypt_token((string) $row['token_cipher'], (string) $APIKEY));
+            $hookActive = !empty($hook['ok']) && hash_equals('https://' . $domainhosts . '/' . $folder . '/index.php?secret=' . (string) $row['webhook_secret'], (string) ($hook['result']['url'] ?? ''));
+            $status = $hookActive ? '🟢 فعال' : '⚠️ نیازمند بررسی';
+            $name = htmlspecialchars((string) $row['bot_username'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $message = "🤝 <b>مدیریت ربات نمایندگی YAZID</b>\n\nربات: @{$name}\nشناسه ربات: <code>{$botId}</code>\nنماینده: <code>{$agentId}</code>\nوضعیت: {$status}\nقالب: استاندارد ربات نمایندگی\nتنظیمات مالی و اطلاعات کاربران: مستقل بر اساس توکن همین ربات";
+            $keyboard = ['inline_keyboard' => [
+                [['text' => '⏸ توقف این ربات', 'callback_data' => 'togglefactorybot_' . $agentId . '_' . (int) $row['id']]],
+                [['text' => '🧰 بکاپ امن YAZID', 'callback_data' => 'backupfactorybot_' . $agentId . '_' . (int) $row['id']]],
+                [['text' => '🗑 حذف این ربات', 'callback_data' => 'removefactorybot_' . $agentId . '_' . (int) $row['id']]],
+                [['text' => '🔗 باز کردن ربات', 'url' => 'https://t.me/' . rawurlencode((string) $row['bot_username'])]],
+                [['text' => '↩️ بازگشت به فهرست ربات‌ها', 'callback_data' => 'managebotsell_' . $agentId]],
+            ]];
+            Editmessagetext($from_id, $message_id, $message, json_encode($keyboard, JSON_UNESCAPED_UNICODE));
+        } catch (Throwable $e) {
+            telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id, 'text' => $e->getMessage(), 'show_alert' => true]);
+        }
         return;
     } elseif (preg_match('/^togglefactorybot_([0-9]+)_([0-9]+)$/', (string) $datain, $factoryMatch)) {
         telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id]);
