@@ -500,7 +500,7 @@ include __DIR__ . '/inc/layout_head.php';
 <div class="factory-hero">
   <div style="font-size:11px;color:#75caff;font-weight:800;letter-spacing:1px">YAZID BOT FACTORY</div>
   <h2>ربات اختصاصی خودت رو بساز</h2>
-  <p>فقط توکن BotFather و آیدی عددی مدیر را وارد کن. هر نماینده با آیدی مدیر خودش حداکثر ۳ ربات می‌تواند بسازد. برای هر ربات فایل‌ها و دیتابیس جداگانه ساخته می‌شود؛ کاربران، سفارش‌ها و گزارش‌های ربات اصلی کپی نمی‌شوند.</p>
+  <p>فقط توکن BotFather و آیدی عددی مدیر را وارد کن. هر نماینده در مجموع حداکثر ۳ ربات دارد؛ ربات قدیمی نماینده هم جزو همین سهمیه حساب می‌شود. برای هر ربات فایل‌ها و دیتابیس جداگانه ساخته می‌شود؛ کاربران، سفارش‌ها و گزارش‌های ربات اصلی کپی نمی‌شوند.</p>
 </div>
 <?php if ($message !== ''): ?>
 <div class="card" style="margin-bottom:14px;border-color:<?= $messageType === 'error' ? '#d45a6b' : '#31b98b' ?>"><?= htmlspecialchars($message, ENT_QUOTES, 'UTF-8') ?></div>
