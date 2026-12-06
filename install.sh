@@ -1953,6 +1953,7 @@ EOF
     echo -e "\e[91mAll mirrors failed. Restored original apt sources\033[0m"
     return 1
 }
+export -f ensure_dns _fix_debian_mirrors fix_update_issues
 
 # ─────────────────────────────────────────────────────────────
 #  Validation and pre-flight checks
