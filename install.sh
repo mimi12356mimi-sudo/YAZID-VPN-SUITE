@@ -202,7 +202,9 @@ show_step_error() {
     elif grep -qiE 'Unable to locate package php|php[0-9.]+[^ ]* has no installation candidate' "$INSTALL_LOG" 2>/dev/null; then
         hint="This PHP package is not available from apt on this server."
     elif grep -qi 'mysql' "$INSTALL_LOG" 2>/dev/null && grep -qiE 'dpkg: error processing|Sub-process .* returned an error' "$INSTALL_LOG" 2>/dev/null; then
-        hint="A previous MySQL install may have left broken files behind."
+        hint="A package maintainer script or dependency failed. YAZID attempted package configuration and dependency repair; inspect the full log for the exact package."
+    elif grep -qiE 'dpkg: error|Sub-process .* returned an error|error processing package|dependency problems prevent configuration' "$INSTALL_LOG" 2>/dev/null; then
+        hint="A package could not be configured. Inspect the package name and maintainer-script error in the full log. Live APT/DPKG lock files are never deleted."
     elif grep -qiE 'too many certificates|DNS problem|Timeout during connect|Invalid response from' "$INSTALL_LOG" 2>/dev/null; then
         hint="Let's Encrypt could not verify the domain. Check that it points to this server and ports 80 and 443 are open."
     fi
@@ -439,29 +441,63 @@ state_clear() { rm -f "$STATE_FILE" 2>/dev/null; }
 # unattended-upgrades) can hold the dpkg lock, making the next
 # apt command hang forever. This waits for any LIVE apt to finish,
 # clears locks left by a DEAD process, then repairs dpkg state.
-apt_recover() {
-    local i=0
-    # 1) If a real apt/dpkg is running (e.g. unattended-upgrades), wait for it
-    if pgrep -x 'apt|apt-get|dpkg|unattended-upgr' >/dev/null 2>&1; then
-        echo "Another apt/dpkg process is running; waiting up to 3 minutes for it to finish..."
-        while pgrep -x 'apt|apt-get|dpkg|unattended-upgr' >/dev/null 2>&1; do
-            sleep 3; i=$((i + 1)); [ "$i" -ge 60 ] && break
-        done
-    fi
-    # 2) Disable Ubuntu auto-update timers during install so they cannot re-grab the lock
-    systemctl stop apt-daily.service apt-daily-upgrade.service \
-        unattended-upgrades.service >/dev/null 2>&1
-    systemctl stop apt-daily.timer apt-daily-upgrade.timer >/dev/null 2>&1
-    # 3) No live holder now -> remove stale locks left by the crashed run
-    if ! pgrep -x 'apt|apt-get|dpkg|unattended-upgr' >/dev/null 2>&1; then
-        rm -f /var/lib/apt/lists/lock /var/cache/apt/archives/lock \
-              /var/lib/dpkg/lock /var/lib/dpkg/lock-frontend 2>/dev/null
-    fi
-    # 4) Repair any half-configured packages from the interruption
-    DEBIAN_FRONTEND=noninteractive dpkg --configure -a >/dev/null 2>&1
+apt_wait_for_lock() {
+    local waited=0
+    while fuser /var/lib/dpkg/lock-frontend /var/lib/dpkg/lock /var/lib/apt/lists/lock /var/cache/apt/archives/lock >/dev/null 2>&1; do
+        if [ "$waited" -ge 240 ]; then
+            echo "APT/DPKG is still busy after 4 minutes; refusing to touch live lock files."
+            return 1
+        fi
+        sleep 3
+        waited=$((waited + 3))
+    done
     return 0
 }
-export -f apt_recover
+
+apt_repair_state() {
+    export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a
+    apt_wait_for_lock || return 1
+    echo "YAZID package recovery: configuring pending packages..."
+    dpkg --configure -a || {
+        echo "DPKG configuration reported an error; attempting dependency repair..."
+        apt-get -f install -y -o DPkg::Lock::Timeout=180 || return 1
+        dpkg --configure -a || return 1
+    }
+    apt-get check -o DPkg::Lock::Timeout=180 || {
+        echo "APT dependency check failed; repairing dependencies..."
+        apt-get -f install -y -o DPkg::Lock::Timeout=180 || return 1
+        dpkg --configure -a || return 1
+        apt-get check -o DPkg::Lock::Timeout=180 || return 1
+    }
+    return 0
+}
+
+apt_recover() {
+    export DEBIAN_FRONTEND=noninteractive
+    systemctl stop apt-daily.service apt-daily-upgrade.service unattended-upgrades.service >/dev/null 2>&1 || true
+    systemctl stop apt-daily.timer apt-daily-upgrade.timer >/dev/null 2>&1 || true
+    apt_repair_state
+}
+
+system_update_upgrade() {
+    export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a
+    if ! apt-get update --allow-releaseinfo-change -o DPkg::Lock::Timeout=180; then
+        echo "Repository refresh failed; checking alternate mirrors..."
+        fix_update_issues || return 1
+        apt-get update --allow-releaseinfo-change -o DPkg::Lock::Timeout=180 || return 1
+    fi
+    if ! apt-get upgrade -y -o DPkg::Lock::Timeout=180; then
+        echo "Package upgrade failed; YAZID is repairing interrupted package configuration..."
+        apt_repair_state || return 1
+        echo "Retrying the system upgrade after package repair..."
+        apt-get upgrade -y -o DPkg::Lock::Timeout=180 || {
+            echo "System upgrade still fails after automatic repair. See the package error above."
+            return 1
+        }
+    fi
+    return 0
+}
+export -f apt_wait_for_lock apt_repair_state apt_recover system_update_upgrade
 
 OS_ID=""; OS_VERSION_ID=""; OS_CODENAME=""; OS_PRETTY=""
 detect_os() {
@@ -2336,16 +2372,9 @@ function install_bot() {
             fi
         fi
 
-        if ! run_step "Updating & upgrading system packages" "apt-get update --allow-releaseinfo-change -o DPkg::Lock::Timeout=180 && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y -o DPkg::Lock::Timeout=180"; then
-            echo -e "\e[93mUpdate/upgrade failed. Attempting to fix using alternative mirrors...\033[0m"
-            if fix_update_issues; then
-                if ! run_step "Re-running system update after mirror fix" "apt-get update --allow-releaseinfo-change -o DPkg::Lock::Timeout=180 && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y -o DPkg::Lock::Timeout=180"; then
-                    show_step_error
-                    install_pause "System update/upgrade"
-                fi
-            else
-                install_pause "System update/upgrade (mirror fix failed)"
-            fi
+        if ! run_step "Refreshing repositories & upgrading system" "system_update_upgrade"; then
+            show_step_error
+            install_pause "YAZID system package preparation"
         fi
 
         # software-properties-common (only pulled for add-apt-repository) was
