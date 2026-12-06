@@ -3280,7 +3280,7 @@ function remove_bot() {
 
     # Keep database content by default: config values do not prove exclusivity.
     if [ -n "$DB_NAME" ] || [ -n "$DB_USER" ]; then
-        printf " ${C_WARN}Database and database user were preserved for safety.${CR}\\n"
+        printf " ${C_WARN}Database and database user were preserved for safety.${CR}\n"
         echo "Database preserved: ownership/exclusivity was not independently verified." >> "$LOG_FILE"
     fi
 
@@ -3298,7 +3298,6 @@ function remove_bot() {
     if [ -d "$BOT_DIR" ]; then
         rm -rf -- "$BOT_DIR" || {
             printf " ${C_BAD}Could not remove %s. See %s${CR}\n" "$BOT_DIR" "$LOG_FILE"
-            show_menu
             return 1
         }
     fi
@@ -3313,12 +3312,12 @@ function remove_bot() {
     printf "\n ${C_OK}YAZID application files and its own configuration have been removed.${CR}\n"
     printf " ${C_OK}Shared server services and unrelated websites were preserved.${CR}\n"
     printf " ${C_DIM}Log: %s${CR}\n" "$LOG_FILE"
-    printf "\n ${C_PROMPT}Press Enter to return to the YAZID menu...${CR} "
+    printf "\n ${C_PROMPT}Press Enter to finish uninstall...${CR} "
     read -r _
     # Remove management entry points too, otherwise `yazid` would reopen the menu.
     rm -f -- /usr/local/bin/yazid /root/install.sh
-    printf " ${C_OK}YAZID management command and installer have been removed.${CR}\\n"
-    printf " ${C_DIM}To install again, use the official command from the YAZID repository.${CR}\\n"
+    printf " ${C_OK}YAZID management command and installer have been removed.${CR}\n"
+    printf " ${C_DIM}To install again, use the official command from the YAZID repository.${CR}\n"
     exit 0
 }
 function migrate_to_pro() {
