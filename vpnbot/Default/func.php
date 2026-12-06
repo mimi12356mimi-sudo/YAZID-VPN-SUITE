@@ -252,7 +252,12 @@ function yazidAgentCreatePayment(string $gateway, int $amount): bool
         $pay = createInvoice($amount / (float) $rates['TRX']);
         if (empty($pay['success']) || empty($pay['data']['id'])) return yazidAgentPaymentFailed();
         $method = 'Currency Rial 3'; $dec = (string) $pay['data']['id'];
-        $url = 'https://t.me/AvidTrx_Bot?start=' . rawurlencode($dec);
+        yazidAgentPaymentInsert($orderId, $method, (int) $from_id, $amount, $dec);
+        savedata('clear', 'id_order', $orderId);
+        step('getresidcart', $from_id);
+        $voucherKeyboard = json_encode(['inline_keyboard' => [[['text' => 'باز کردن درگاه پرداخت', 'url' => 'https://t.me/AvidTrx_Bot?start=' . rawurlencode($dec)]]]], JSON_UNESCAPED_UNICODE);
+        sendmessage($from_id, "🇮🇷 <b>ایران‌پی ۳</b>\\nفاکتور: <code>{$orderId}</code>\\nمبلغ: " . number_format($amount) . " تومان\\nابتدا پرداخت را در ربات درگاه انجام بده، سپس رسید/کد پرداخت را همین‌جا ارسال کن تا مدیر بررسی کند.", $voucherKeyboard, 'HTML');
+        return true;
     } elseif ($gateway === 'digi') {
         $rates = rate_arze();
         $wallet = trim((string) config_get('pay', 'walletaddress', ''));
