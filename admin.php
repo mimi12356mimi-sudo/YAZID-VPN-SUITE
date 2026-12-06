@@ -163,7 +163,7 @@ if (!empty($callback_query_id)
         $agentId = $factoryMatch[1];
         $row = yazid_factory_admin_get($pdo, (int) $factoryMatch[2], $agentId);
         if (!$row) {
-            Editmessagetext($from_id, $message_id, '❌ ربات مستقل برای این نماینده پیدا نشد.', json_encode(['inline_keyboard' => [[['text' => 'بازگشت', 'callback_data' => 'managebotsell_' . $agentId]]]], JSON_UNESCAPED_UNICODE));
+            Editmessagetext($from_id, $message_id, '❌ ربات نمایندگی برای این نماینده پیدا نشد.', json_encode(['inline_keyboard' => [[['text' => 'بازگشت', 'callback_data' => 'managebotsell_' . $agentId]]]], JSON_UNESCAPED_UNICODE));
             return;
         }
         try {
@@ -224,7 +224,7 @@ if (!empty($callback_query_id)
         $agentId = $factoryMatch[1];
         try {
             $row = yazid_factory_admin_get($pdo, (int) $factoryMatch[2], $agentId);
-            if (!$row) throw new RuntimeException('ربات مستقل پیدا نشد.');
+            if (!$row) throw new RuntimeException('ربات نمایندگی پیدا نشد.');
             [$botId, $folder] = yazid_factory_admin_validate_row($row);
             $token = yazid_factory_admin_decrypt_token((string) $row['token_cipher'], (string) $APIKEY);
             $newStatus = (string) $row['status'] === 'active' ? 'paused' : 'active';
@@ -242,7 +242,7 @@ if (!empty($callback_query_id)
             $hookActive = !empty($hook['ok']) && hash_equals('https://' . $domainhosts . '/' . $folder . '/index.php?secret=' . (string) $row['webhook_secret'], (string) ($hook['result']['url'] ?? ''));
             $status = $newStatus === 'paused' ? '⏸ متوقف' : ($hookActive ? '🟢 فعال' : '⚠️ نیازمند بررسی');
             $name = htmlspecialchars((string) $row['bot_username'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-            $message = "🤖 <b>مدیریت ربات مستقل</b>\n\nربات: @{$name}\nشناسه ربات: <code>{$botId}</code>\nنماینده: <code>{$agentId}</code>\nوضعیت: {$status}\nدیتابیس: اختصاصی و مستقل";
+            $message = "🤝 <b>مدیریت ربات نمایندگی YAZID</b>\n\nربات: @{$name}\nشناسه ربات: <code>{$botId}</code>\nنماینده: <code>{$agentId}</code>\nوضعیت: {$status}\nقالب: استاندارد ربات نمایندگی؛ تنظیمات مالی به‌ازای همین توکن";
             $keyboard = ['inline_keyboard' => [
                 [['text' => $newStatus === 'active' ? '⏸ توقف این ربات' : '▶️ فعال‌سازی این ربات', 'callback_data' => 'togglefactorybot_' . $agentId . '_' . (int) $row['id']]],
                 [['text' => '🧰 بکاپ امن YAZID', 'callback_data' => 'backupfactorybot_' . $agentId . '_' . (int) $row['id']]],
@@ -263,7 +263,7 @@ if (!empty($callback_query_id)
             if (!$row) throw new RuntimeException('ربات مستقل پیدا نشد.');
             [$botId, $folder] = yazid_factory_admin_validate_row($row);
             require_once __DIR__ . '/cronbot/secure_backup_lib.php';
-            $sent = yazid_secure_backup_send('YAZID factory bot @' . (string) $row['bot_username'], 'manual backup from representative management', [__DIR__ . '/' . $folder]);
+            $sent = yazid_secure_backup_send('YAZID reseller bot @' . (string) $row['bot_username'], 'manual backup from representative management', [__DIR__ . '/' . $folder]);
             if (!$sent) throw new RuntimeException('بکاپ ارسال نشد؛ گروه بکاپ و دسترسی ارسال فایل را بررسی کن.');
             telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id, 'text' => 'بکاپ رمزگذاری‌شده ارسال شد.']);
         } catch (Throwable $e) {
@@ -283,7 +283,7 @@ if (!empty($callback_query_id)
             [['text' => 'بله، حذف کامل همین ربات', 'callback_data' => 'confirmremovefactorybot_' . $agentId . '_' . (int) $row['id']]],
             [['text' => 'انصراف', 'callback_data' => 'managefactorybot_' . $agentId . '_' . (int) $row['id']]],
         ]];
-        Editmessagetext($from_id, $message_id, "⚠️ <b>تأیید حذف ربات</b>\n\n@{$name}\nفقط فایل‌ها و دیتابیس اختصاصی همین ربات حذف می‌شود. دو ربات دیگر نماینده دست‌نخورده می‌مانند.", json_encode($keyboard, JSON_UNESCAPED_UNICODE));
+        Editmessagetext($from_id, $message_id, "⚠️ <b>تأیید حذف ربات</b>\n\n@{$name}\nفقط فایل‌ها و اطلاعات همین ربات نمایندگی حذف می‌شود. سایر ربات‌های نماینده دست‌نخورده می‌مانند.", json_encode($keyboard, JSON_UNESCAPED_UNICODE));
         return;
     } elseif (preg_match('/^confirmremovefactorybot_([0-9]+)_([0-9]+)$/', (string) $datain, $factoryMatch)) {
         telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id]);
