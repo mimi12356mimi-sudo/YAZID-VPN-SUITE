@@ -1106,38 +1106,44 @@ install_pause() {
     local where="$1" choice retry=0
     [ "${LAST_STEP_RC:-0}" -ne 0 ] && [ -n "$LAST_STEP_CMD" ] && retry=1
     while true; do
-        echo ""
-        printf " ${C_OK}●${CR} ${C_DIM}YAZID recovery · Completed phases are saved and will not run twice.${CR}\n\n"
-        if [ "$retry" = 1 ]; then
-            printf "   ${C_KEY}[R]${CR} Retry    ${C_KEY}[L]${CR} Show full log    ${C_KEY}[Q]${CR} Quit and resume later\n\n"
-            printf " ${C_PROMPT}❯${CR} Choose ${C_DIM}[R/l/q]${CR}: "
-        else
-            printf "   ${C_KEY}[L]${CR} Show full log    ${C_KEY}[Q]${CR} Quit and resume later\n\n"
-            printf " ${C_PROMPT}❯${CR} Choose ${C_DIM}[l/Q]${CR}: "
-        fi
+        clear
+        _drule
+        printf "  ${C_ACCENT}Y A Z I D${CR}  ${C_NEON}RECOVERY CENTER${CR}\\n"
+        printf "  ${C_DIM}Completed phases are saved and will not run twice.${CR}\\n"
+        _rule
+        _kv "Paused at" "$where"
+        _kv "Progress" "Resume from the last successful phase"
+        echo
+        _sec "AVAILABLE ACTIONS"
+        if [ "$retry" = 1 ]; then _mi R "${C_NEON}Retry failed step${CR}"; fi
+        _mi L "View complete diagnostic log"
+        _mi Q "Exit safely and resume later"
+        echo
+        _rule
+        if [ "$retry" = 1 ]; then printf "  ${C_NEON}YAZID://${CR} Choose [R/L/Q]: "
+        else printf "  ${C_NEON}YAZID://${CR} Choose [L/Q]: "; fi
         read -r choice || choice=q
         [ -z "$choice" ] && { [ "$retry" = 1 ] && choice=r || choice=q; }
         case "$choice" in
             [Rr])
                 [ "$retry" = 1 ] || continue
-                echo ""
                 STEP_NO=$((STEP_NO - 1))
-                run_step "$LAST_STEP_MSG" "$LAST_STEP_CMD" && return 0
+                if run_step "$LAST_STEP_MSG" "$LAST_STEP_CMD"; then return 0; fi
                 show_step_error
                 ;;
             [Ll])
-                if command -v less >/dev/null 2>&1; then less -R +G "$INSTALL_LOG"; else tail -n 60 "$INSTALL_LOG"; fi
+                if command -v less >/dev/null 2>&1; then less -R +G "$INSTALL_LOG"; else tail -n 100 "$INSTALL_LOG"; fi
                 ;;
-            *) break ;;
+            [Qq]) break ;;
+            *) printf "  ${C_WARN}Choose one of the displayed actions.${CR}\\n"; sleep 1 ;;
         esac
     done
-    echo ""
+    echo
     _drule
-    printf " ${C_WARN}●${CR} ${C_TITLE}YAZID setup paused safely${CR} ${C_DIM}(%s)${CR}\n" "$where"
-    printf " ${C_TXT}Run it again to continue from this step:${CR} ${C_KEY}yazid install${CR}\n"
-    printf " ${C_DIM}Values you already entered (domain, token, ...) will not be asked again.${CR}\n"
+    printf "  ${C_WARN}SETUP PAUSED SAFELY${CR}\\n"
+    printf "  ${C_DIM}Continue later with:${CR} ${C_NEON}yazid install${CR}\\n"
+    printf "  ${C_DIM}Your database and completed phases remain preserved.${CR}\\n"
     _drule
-    echo ""
     exit 1
 }
 
@@ -2306,6 +2312,39 @@ function install_welcome_screen() {
     read -r _wizard_choice
     case "${_wizard_choice,,}" in q) return 1 ;; *) return 0 ;; esac
 }
+function install_success_screen() {
+    local elapsed="$1"
+    clear
+    _drule
+    printf "  ${C_NEON}╔═╗${CR}  ${C_TITLE}Y A Z I D${CR}  ${C_OK}DEPLOYMENT COMPLETE${CR}\\n"
+    printf "  ${C_DIM}Your YAZID service is ready.${CR}\\n"
+    _rule
+    _phase_line COMPLETE
+    _lr " ${C_OK}✔ ALL INSTALLATION PHASES COMPLETED${CR}" " ${C_DIM}${elapsed}${CR} "
+    _drule
+    echo
+    _sec "YOUR YAZID BOT"
+    [ -n "$YOUR_BOTNAME" ] && _kv "Telegram" "https://t.me/${YOUR_BOTNAME#@}"
+    _kv "Admin ID" "$YOUR_CHAT_ID"
+    _kv "Domain" "https://$YOUR_DOMAIN"
+    _kv "Application" "$BOT_DIR/config.php"
+    echo
+    _sec "DATABASE SECURITY"
+    _kv "Database" "$dbname"
+    _kv "DB username" "$dbuser"
+    _kv "Credentials" "Stored in protected config; not displayed"
+    _kv "DB root file" "$DB_ROOT_CREDENTIALS"
+    echo
+    _sec "QUICK COMMANDS"
+    _kv "yazid" "Open YAZID control center"
+    _kv "yazid update" "Update YAZID application"
+    _kv "yazid backup" "Create a database backup"
+    _rule
+    printf "  ${C_OK}Next step:${CR} Open Telegram and send ${C_NEON}/start${CR} to your bot.\\n"
+    echo
+    printf "  ${C_NEON}[ENTER]${CR} Return to YAZID control center: "
+    read -r _
+}
 function install_bot() {
     BOT_DIR="$BOT_DIR_DEFAULT"
     INSTALL_STARTED=$(date +%s)
@@ -2982,32 +3021,11 @@ PY
 
     # ── Done ──
     mark_phase COMPLETE
-    clear
-    banner "${C_OK}Installed${CR}" "${C_DIM}took $(_fmt_secs $(( $(date +%s) - INSTALL_STARTED )))${CR}"
-    _phase_line COMPLETE
-    _rule
-    printf " ${C_OK}✔${CR} ${C_TITLE}YAZID %s is running. Send /start to %s to open the admin panel.${CR}\n" \
-        "$(get_installed_version)" "$([ -n "$YOUR_BOTNAME" ] && echo "@${YOUR_BOTNAME#@}" || echo "your bot")"
-    _sec "Open"
-    [ -n "$YOUR_BOTNAME" ] && _kv "Bot" "https://t.me/${YOUR_BOTNAME#@}"
-    _kv "Admin" "${YOUR_CHAT_ID}"
-    _kv "Website" "https://${YOUR_DOMAIN}"
-    _kv "phpMyAdmin" "https://${YOUR_DOMAIN}/phpmyadmin"
-    _sec "Saved on this server"
-    _kv "Database" "${dbname} ${C_DIM}· user${CR} ${dbuser} ${C_DIM}· password in config.php${CR}"
-    _kv "DB root credentials" "$DB_ROOT_CREDENTIALS"
-    _kv "Config" "${BOT_DIR}/config.php"
-    _sec "Next"
-    printf " ${C_KEY}%-14s${CR} %s\n" "yazid" "open the YAZID menu any time"
-    printf " ${C_KEY}%-14s${CR} %s\n" "yazid backup" "send a database backup to Telegram"
-    echo ""
-    _rule
-    echo ""
-
+    install_success_screen "$(_fmt_secs $(( $(date +%s) - INSTALL_STARTED )))"
     chmod +x /root/install.sh
     ln -sf /root/install.sh /usr/local/bin/yazid
     rm -f /usr/local/bin/mirza
-    self_update_script
+    show_menu
 }
 function update_bot() {
     clear
