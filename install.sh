@@ -2137,7 +2137,7 @@ sync_vpnbot_runtime_files() {
         for file in "${files[@]}"; do
             [ -f "$source/$file" ] || { echo "Missing template runtime file: $file"; failed=1; continue; }
             if ! cmp -s "$source/$file" "$child/$file"; then
-                tmp="$child/.yazid-${file}.$"
+                tmp="$child/.yazid-${file}.tmp.$"
                 if cp -f "$source/$file" "$tmp" && chmod 0644 "$tmp" && mv -f "$tmp" "$child/$file"; then
                     echo "Updated $name/$file"
                 else
