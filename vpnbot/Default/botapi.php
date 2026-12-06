@@ -321,9 +321,37 @@ function yazidApplyAgentButtonStyles($replyMarkup)
                     continue;
                 }
                 $callbackData = (string) ($button['callback_data'] ?? '');
-                if (preg_match('/^(?:agentbtn_|agentstyle_|delmsg_)/', $callbackData)) {
+
+                // Only style the reseller bot's own storefront entry points.
+                // Inline buttons inside purchases, service details, payments,
+                // confirmations, pagination and admin workflows must retain
+                // their original appearance and must never enter the catalog.
+                $storefrontCallbacks = ['buy', 'test', 'backorder', 'account', 'support', 'admin'];
+                $isStorefrontButton = $type === 'inline'
+                    ? in_array($callbackData, $storefrontCallbacks, true)
+                    : false;
+
+                // ReplyKeyboard buttons have no callback_data. Match only the
+                // five configured customer-facing main-menu labels; never
+                // collect admin keyboards or text-input navigation buttons.
+                if ($type === 'reply') {
+                    $buttonLabel = yazidStripPremiumEmojiTags($button['text']);
+                    $mainMenuLabels = [];
+                    $buttonTextConfig = is_array($GLOBALS['text_bot_var']['btn_keyboard'] ?? null)
+                        ? $GLOBALS['text_bot_var']['btn_keyboard'] : [];
+                    foreach (['buy', 'test', 'my_service', 'wallet', 'support'] as $mainMenuKey) {
+                        $configuredLabel = (string) ($buttonTextConfig[$mainMenuKey] ?? '');
+                        if ($configuredLabel !== '') {
+                            $mainMenuLabels[] = yazidStripPremiumEmojiTags($configuredLabel);
+                        }
+                    }
+                    $isStorefrontButton = in_array($buttonLabel, $mainMenuLabels, true);
+                }
+
+                if (!$isStorefrontButton) {
                     continue;
                 }
+
                 $identity = yazidAgentButtonIdentity($button, $type);
                 $id = md5($identity);
                 $label = yazidStripPremiumEmojiTags($button['text']);
