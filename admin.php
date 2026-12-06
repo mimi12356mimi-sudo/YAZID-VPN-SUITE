@@ -8201,11 +8201,43 @@ if (isset($update["inline_query"])) {
         return;
     }
     $currentlyActive = (string) ($hookInfo['result']['url'] ?? '') === $expectedUrl;
+    $agentSetting = json_decode((string) ($agentBot['setting'] ?? '{}'), true);
+    if (!is_array($agentSetting)) $agentSetting = [];
     $toggleResult = $currentlyActive
         ? telegram('deleteWebhook', ['drop_pending_updates' => false], $agentBot['bot_token'])
         : setAgentWebhook($agentBot['bot_token'], $id_user, $agentBot['username'], $secret);
     if (empty($toggleResult['ok'])) {
         telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id, 'text' => (string) ($toggleResult['description'] ?? 'عملیات ناموفق بود.'), 'show_alert' => true]);
+        return;
+    }
+    // Persist pause state: the installer must not silently re-enable a bot
+    // whose webhook was deliberately removed by its owner.
+    $agentSetting['agent_bot_paused'] = $currentlyActive;
+    try {
+        $saveAgentState = $pdo->prepare('UPDATE botsaz SET setting = :setting WHERE id_user = :id_user AND bot_token = :token');
+        $saveAgentState->execute([
+            ':setting' => json_encode($agentSetting, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            ':id_user' => $id_user,
+            ':token' => $agentBot['bot_token'],
+        ]);
+        if ($saveAgentState->rowCount() < 1) {
+            $verifyAgentState = $pdo->prepare('SELECT setting FROM botsaz WHERE id_user = ? AND bot_token = ? LIMIT 1');
+            $verifyAgentState->execute([$id_user, $agentBot['bot_token']]);
+            $verifySetting = json_decode((string) $verifyAgentState->fetchColumn(), true);
+            if (!is_array($verifySetting) || !array_key_exists('agent_bot_paused', $verifySetting)
+                || (bool) $verifySetting['agent_bot_paused'] !== $currentlyActive) {
+                throw new RuntimeException('ذخیره وضعیت توقف ربات در دیتابیس تأیید نشد.');
+            }
+        }
+    } catch (Throwable $stateError) {
+        // Roll the webhook back if the persistent state could not be saved.
+        if ($currentlyActive) {
+            setAgentWebhook($agentBot['bot_token'], $id_user, $agentBot['username'], $secret);
+        } else {
+            telegram('deleteWebhook', ['drop_pending_updates' => false], $agentBot['bot_token']);
+        }
+        error_log('YAZID reseller bot pause state save failed: ' . $stateError->getMessage());
+        telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id, 'text' => 'ذخیره وضعیت انجام نشد؛ عملیات برگردانده شد.', 'show_alert' => true]);
         return;
     }
     $newStatusText = $currentlyActive ? '⏸ ربات نمایندگی متوقف شد.' : '✅ ربات نمایندگی دوباره فعال شد.';
