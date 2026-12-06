@@ -8282,7 +8282,7 @@ if (isset($update["inline_query"])) {
         $agentIdPath = preg_replace('/[^0-9]/', '', (string) $id_user);
         $agentDirectory = __DIR__ . '/vpnbot/' . $agentIdPath . $agentUsernamePath;
         $templateDirectory = __DIR__ . '/vpnbot/Default';
-        $runtimeFiles = ['admin.php', 'index.php', 'botapi.php', 'keyboard.php'];
+        $runtimeFiles = ['admin.php', 'index.php', 'botapi.php', 'keyboard.php', 'version'];
         if ($agentIdPath !== '' && $agentUsernamePath !== '' && is_dir($agentDirectory) && !is_link($agentDirectory)) {
             $runtimeBackupDir = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . '/yazid-agent-runtime-backups';
             if ((!is_dir($runtimeBackupDir) && @mkdir($runtimeBackupDir, 0700, true)) || is_dir($runtimeBackupDir)) {
