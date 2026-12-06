@@ -473,6 +473,18 @@ if ($text == "📞 تنظیم نام کاربری پشتیبانی") {
         return;
     }
     DirectPaymentbot($order_id);
+    $manualCashbackKey = [
+        'cart to cart' => 'chashbackcart',
+        'Currency Rial 3' => 'chashbackiranpay3',
+    ][$Payment_report['Payment_Method']] ?? '';
+    if ($manualCashbackKey !== '') {
+        $manualCashbackPercent = max(0, (int) config_get('pay', $manualCashbackKey, 0));
+        $manualCashbackAmount = (int) floor(((int) $Payment_report['price']) * $manualCashbackPercent / 100);
+        if ($manualCashbackAmount > 0) {
+            addBalance($Balance_id['id'], $manualCashbackAmount);
+            sendmessage($Balance_id['id'], '🎁 کش‌بک پرداخت: ' . number_format($manualCashbackAmount) . ' تومان', null, 'HTML');
+        }
+    }
     $Payment_report['price'] = number_format($Payment_report['price']);
     $text_report = "📣 نماینده رسیبد پرداخت کارت به کارت را تایید کرد.
         
