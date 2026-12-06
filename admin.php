@@ -259,7 +259,9 @@ if (!empty($callback_query_id)
                 $label = (string) $item['status'] === 'active' ? '🟢 فعال' : '⏸ متوقف';
                 $buttons[] = [['text' => '@' . (string) $item['bot_username'] . ' · ' . $label, 'callback_data' => 'managefactorybot_' . $agentId . '_' . (int) $item['id']]];
             }
-            if (count($rows) < 3) $buttons[] = [['text' => '➕ افزودن ربات نماینده', 'callback_data' => 'factoryadd_' . $agentId]];
+            $legacyAfterDelete = select('botsaz', '*', 'id_user', $agentId, 'select');
+            $totalAfterDelete = count($rows) + (($legacyAfterDelete && !empty($legacyAfterDelete['bot_token'])) ? 1 : 0);
+            if ($totalAfterDelete < 3) $buttons[] = [['text' => '➕ افزودن ربات نماینده', 'callback_data' => 'factoryadd_' . $agentId]];
             $buttons[] = [['text' => '↩️ بازگشت به نماینده', 'callback_data' => 'manageuser_' . $agentId]];
             $message = '✅ ربات انتخاب‌شده حذف شد. سایر ربات‌های نماینده و اطلاعاتشان دست‌نخورده باقی ماندند.\n\n📦 تعداد باقی‌مانده: ' . count($rows) . '/3';
             Editmessagetext($from_id, $message_id, $message, json_encode(['inline_keyboard' => $buttons], JSON_UNESCAPED_UNICODE));
