@@ -60,7 +60,11 @@ $agentFinanceMenu = static function () use (&$setting, $agentFinanceCatalog): st
     $rows[] = [['text' => '↩️ بازگشت به پنل مدیریت', 'callback_data' => 'agentfinance_back']];
     return json_encode(['inline_keyboard' => $rows], JSON_UNESCAPED_UNICODE);
 };
-if ($text === '💳 مالی' || $datain === 'agentfinance') {
+if ($text === '💳 مالی') {
+    step('home', $from_id);
+    sendmessage($from_id, "💳 <b>مدیریت مالی ربات نمایندگی</b>\n\nتمام کلیدها و تنظیمات این بخش فقط برای همین ربات ذخیره می‌شوند. برای فعال شدن هر درگاه، ابتدا اطلاعات اختصاصی آن را وارد کن و سپس وضعیتش را روشن کن.", $agentFinanceMenu(), 'HTML');
+    return;
+} elseif ($datain === 'agentfinance') {
     step('home', $from_id);
     Editmessagetext($from_id, $message_id, "💳 <b>مدیریت مالی ربات نمایندگی</b>\n\nتمام کلیدها و تنظیمات این بخش فقط برای همین ربات ذخیره می‌شوند. برای فعال شدن هر درگاه، ابتدا اطلاعات اختصاصی آن را وارد کن و سپس وضعیتش را روشن کن.", $agentFinanceMenu(), 'HTML');
     return;
