@@ -2122,6 +2122,37 @@ restore_vpnbots() {
 }
 export -f restore_vpnbots
 
+# Existing reseller bots are independent copies of vpnbot/Default. Update only
+# executable runtime files; preserve each bot's config.php, text.json and data.
+sync_vpnbot_runtime_files() {
+    local bot_dir="$1" source="$1/vpnbot/Default" child name file tmp failed=0
+    [ -d "$source" ] || { echo "Reseller runtime template not found: $source"; return 1; }
+    local files=(admin.php index.php botapi.php keyboard.php func.php)
+    shopt -s nullglob
+    for child in "$bot_dir"/vpnbot/*; do
+        [ -d "$child" ] || continue
+        name=$(basename "$child")
+        case "$name" in Default|update) continue ;; esac
+        [ -f "$child/config.php" ] || continue
+        for file in "${files[@]}"; do
+            [ -f "$source/$file" ] || { echo "Missing template runtime file: $file"; failed=1; continue; }
+            if ! cmp -s "$source/$file" "$child/$file"; then
+                tmp="$child/.yazid-${file}.$"
+                if cp -f "$source/$file" "$tmp" && chmod 0644 "$tmp" && mv -f "$tmp" "$child/$file"; then
+                    echo "Updated $name/$file"
+                else
+                    rm -f "$tmp"
+                    echo "Failed to update $name/$file"
+                    failed=1
+                fi
+            fi
+        done
+    done
+    shopt -u nullglob
+    return "$failed"
+}
+export -f sync_vpnbot_runtime_files
+
 # Factory-created bots live under /bots and must survive the full-directory
 # replacement performed by update_bot, just like vpnbot instances.
 FACTORY_BOTS_BACKUP="/root/yazid_factory_bots_backup"
@@ -2178,13 +2209,18 @@ set_vpnbot_webhooks() {
     [ -n "$dbname" ] && [ -n "$dbuser" ] && [ -n "$domain" ] || return 0
     command -v mysql >/dev/null 2>&1 || return 0
     rows=$(mysql -h "$dbhost" -u "$dbuser" -p"$dbpass" -N -B \
-        -e "SELECT id_user, username, bot_token, IFNULL(webhook_secret, '') FROM botsaz;" "$dbname" 2>/dev/null) \
+        -e "SELECT id_user, username, bot_token, IFNULL(webhook_secret, ''), IFNULL(setting, '{}') FROM botsaz;" "$dbname" 2>/dev/null) \
         || rows=$(mysql -h "$dbhost" -u "$dbuser" -p"$dbpass" -N -B \
-            -e "SELECT id_user, username, bot_token, '' FROM botsaz;" "$dbname" 2>/dev/null) \
+            -e "SELECT id_user, username, bot_token, '', IFNULL(setting, '{}') FROM botsaz;" "$dbname" 2>/dev/null) \
         || return 0
     [ -n "$rows" ] || return 0
-    while IFS=$'\t' read -r id user token secret; do
+    while IFS=$'\\t' read -r id user token secret setting; do
         [ -n "$id" ] && [ -n "$user" ] && [ -n "$token" ] || continue
+        # A deliberately paused reseller bot must stay paused after an update.
+        if printf '%s' "$setting" | grep -Eq '"agent_bot_paused"[[:space:]]*:[[:space:]]*true'; then
+            echo "Keeping reseller bot $user paused; webhook not re-registered."
+            continue
+        fi
         if [ -z "$secret" ] || [ "$secret" = "NULL" ]; then
             secret=$(openssl rand -hex 24)
             mysql -h "$dbhost" -u "$dbuser" -p"$dbpass" \
@@ -3124,6 +3160,8 @@ function update_bot() {
     run_step "Restoring vpnbots" "restore_vpnbots '$BOT_DIR'" \
         || { show_step_error
              echo -e "\e[91mError: Failed to restore vpnbots. Backup: ${VPNBOT_BACKUP}\033[0m"; }
+    run_step "Updating existing reseller bot runtimes" "sync_vpnbot_runtime_files '$BOT_DIR'" \
+        || { show_step_error; echo -e "\e[93mWarning: some existing reseller bot runtime files could not be updated.\033[0m"; }
     run_step "Restoring factory-created bots" "restore_factory_bots '$BOT_DIR'" \
         || { show_step_error; echo -e "\e[91mError: Failed to restore factory bots. Backup: ${FACTORY_BOTS_BACKUP}\033[0m"; }
     _factory_restored=$(factory_bot_instance_count "$BOT_DIR/bots")
@@ -3237,6 +3275,14 @@ EOF
         run_step "Setting vpnbot webhooks" "set_vpnbot_webhooks '$CONFIG_PATH'" \
             || echo -e "\e[93mWarning: vpnbot webhook update failed.\033[0m"
     fi
+    # Restart PHP-FPM as well as Apache so stale OPcache bytecode cannot
+    # keep old admin keyboards/callback handlers alive after a successful update.
+    local _php_fpm_service
+    while IFS= read -r _php_fpm_service; do
+        [ -n "$_php_fpm_service" ] || continue
+        sudo systemctl restart "$_php_fpm_service" 2>/dev/null \
+            || echo -e "\e[93mWarning: could not restart ${_php_fpm_service}.\033[0m"
+    done < <(systemctl list-unit-files --type=service --no-legend 2>/dev/null | awk '$1 ~ /^php([0-9.]+-)?fpm\.service$/ {print $1}')
     rm -rf "$TEMP_DIR"
     echo -e "\n\e[92mYAZID bot updated successfully!\033[0m"
     if [ -f "/root/install.sh" ]; then
