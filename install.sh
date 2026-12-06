@@ -1048,53 +1048,59 @@ ensure_cron() {
 }
 export -f _crontab_present _cron_unit_name _cron_daemon_active ensure_cron
 
-# Refuse to install on a server that already has conflicting software.
-# Only runs on a brand-new install (never on resume / Mirza's own partial state).
+# Reuse compatible LAMP services. Existing Apache/MySQL/phpMyAdmin are not
+# conflicts and must never be purged or rejected by the fresh-server check.
 precheck_fresh_server() {
-    local found=()
-    _pkg_installed apache2 && found+=("apache2 (web server)")
-    { _pkg_installed nginx || _pkg_installed nginx-core || _pkg_installed nginx-full; } && found+=("nginx (web server)")
-    { _pkg_installed mysql-server || _pkg_installed_glob 'mysql-server-[0-9]*'; } && found+=("mysql-server")
-    { _pkg_installed mariadb-server || _pkg_installed_glob 'mariadb-server-[0-9]*'; } && found+=("mariadb-server")
-    _pkg_installed phpmyadmin && found+=("phpMyAdmin")
-    # Known VPN panels
+    local found=() reusable=()
+    _pkg_installed apache2 && reusable+=("Apache")
+    { _pkg_installed mysql-server || _pkg_installed_glob 'mysql-server-[0-9]*'; } && reusable+=("MySQL")
+    { _pkg_installed mariadb-server || _pkg_installed_glob 'mariadb-server-[0-9]*'; } && reusable+=("MariaDB")
+    _pkg_installed phpmyadmin && reusable+=("phpMyAdmin")
+
+    if { _pkg_installed nginx || _pkg_installed nginx-core || _pkg_installed nginx-full; } \
+        && { systemctl is-active --quiet nginx 2>/dev/null || ss -ltn 2>/dev/null | grep -Eq ':(80|443)[[:space:]]'; }; then
+        found+=("nginx is active or occupies HTTP(S) ports")
+    fi
     { [ -d /opt/marzban ] || [ -d /var/lib/marzban ]; } && found+=("Marzban panel")
     { [ -d /opt/hiddify-manager ] || [ -d /opt/hiddify-config ]; } && found+=("Hiddify panel")
 
+    if [ ${#reusable[@]} -gt 0 ]; then
+        printf " ${C_OK}✔${CR} ${C_TXT}Existing services will be reused and preserved:${CR} %s\\n" "$(IFS=', '; echo "${reusable[*]}")"
+    fi
     if [ ${#found[@]} -gt 0 ]; then
         clear
         banner
-        _sec "Server is not clean"
-        printf " ${C_BAD}●${CR} ${C_BAD}This installer needs a fresh server with no other software installed.${CR}\n"
-        printf " ${C_DIM}Detected conflicting components:${CR}\n"
+        _sec "Compatibility check"
+        printf " ${C_BAD}●${CR} ${C_BAD}This server has software that may conflict with YAZID:${CR}\\n"
         local f
-        for f in "${found[@]}"; do printf "      ${C_WARN}-${CR} ${C_TXT}%s${CR}\n" "$f"; done
+        for f in "${found[@]}"; do printf "      ${C_WARN}-${CR} ${C_TXT}%s${CR}\\n" "$f"; done
         echo ""
-        printf " ${C_TXT}Use a clean Ubuntu 22.04/24.04/26.04 or Debian 12/13 server (no web server, database, or panel)${CR}\n"
-        printf " ${C_TXT}or reinstall the OS, then run the installer again.${CR}\n"
+        printf " ${C_TXT}Stop or reconfigure the conflicting service, then run the installer again.${CR}\\n"
         return 1
     fi
     return 0
 }
 
-
 repair_mysql() {
     export DEBIAN_FRONTEND=noninteractive
-    systemctl stop "${DB_SERVICE:-mysql}" 2>/dev/null
-    # 1) Gentle fix first
-    dpkg --configure -a >/dev/null 2>&1
-    apt-get install -f -y >/dev/null 2>&1
-    if dpkg-query -W -f='${Package} ${Status}\n' 'mysql-server-[0-9]*' 'mariadb-server-[0-9]*' 2>/dev/null | grep -q 'install ok installed'; then
+    # A failed web-stack apt transaction is never permission to erase an
+    # existing database. Repair package configuration only; preserve data.
+    dpkg --configure -a || return 1
+    apt-get install -f -y -o DPkg::Lock::Timeout=180 || return 1
+
+    if systemctl is-active --quiet "${DB_SERVICE:-mysql}" 2>/dev/null; then
         return 0
     fi
-    # 2) Hard reset: purge MySQL/MariaDB and wipe its (empty) data dir, then reinstall fresh
-    apt-get purge -y 'mysql-server*' 'mysql-client*' 'mysql-community*' 'mariadb-server*' mysql-common >/dev/null 2>&1
-    apt-get autoremove -y >/dev/null 2>&1
-    rm -rf /var/lib/mysql /var/log/mysql /etc/mysql
-    dpkg --configure -a >/dev/null 2>&1
-    apt-get update --allow-releaseinfo-change >/dev/null 2>&1
-    return 0
+    if dpkg-query -W -f='${Package} ${Status}\\n' 'mysql-server-[0-9]*' 'mariadb-server-[0-9]*' 2>/dev/null | grep -q 'install ok installed'; then
+        systemctl start "${DB_SERVICE:-mysql}" || return 1
+        systemctl is-active --quiet "${DB_SERVICE:-mysql}"
+        return $?
+    fi
+
+    echo "No installed MySQL/MariaDB service could be verified. Database directories were not modified."
+    return 1
 }
+
 export -f repair_mysql
 
 
