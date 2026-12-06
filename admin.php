@@ -8683,6 +8683,16 @@ if (isset($update["inline_query"])) {
         sendmessage($from_id, $textexitsbot, $keyboardadmin, 'HTML');
         return;
     }
+    $factoryBotCount = 0;
+    if (yazid_factory_admin_table_ready($pdo)) {
+        $factoryQuotaStmt = $pdo->prepare("SELECT COUNT(*) FROM yazid_bot_instances WHERE admin_id = ? AND status IN ('provisioning', 'active', 'paused', 'deleting')");
+        $factoryQuotaStmt->execute([$id_user]);
+        $factoryBotCount = (int) $factoryQuotaStmt->fetchColumn();
+    }
+    if ($factoryBotCount >= 3) {
+        sendmessage($from_id, '❌ سقف سه ربات این نماینده تکمیل شده است. ربات قدیمی جدید ساخته نشد.', $keyboardadmin, 'HTML');
+        return;
+    }
     savedata("clear", "id_user", $id_user);
     $texbot = $textbotlang['Admin']['agentbot']['intro'];
     sendmessage($from_id, $texbot, $backadmin, 'HTML');
