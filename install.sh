@@ -190,8 +190,8 @@ run_step() {
 
 show_step_error() {
     local lines hint="" l
-    lines=$(tr '\\r' '\\n' < "$INSTALL_LOG" 2>/dev/null | sed 's/\\x1b\\[[0-9;?]*[A-Za-z]//g' | grep -iE '^(E:|W:|error|fatal|dpkg: error)|failed|denied|timed out' | tail -n 5)
-    [ -z "$lines" ] && lines=$(tr '\\r' '\\n' < "$INSTALL_LOG" 2>/dev/null | grep -v '^[[:space:]]*$' | tail -n 5)
+    lines=$(tr '\r' '\n' < "$INSTALL_LOG" 2>/dev/null | sed 's/\x1b\[[0-9;?]*[A-Za-z]//g' | grep -iE '^(E:|W:|error|fatal|dpkg: error)|failed|denied|timed out' | tail -n 5)
+    [ -z "$lines" ] && lines=$(tr '\r' '\n' < "$INSTALL_LOG" 2>/dev/null | grep -v '^[[:space:]]*$' | tail -n 5)
     if grep -qiE 'Could not get lock|dpkg frontend lock|dpkg was interrupted' "$INSTALL_LOG" 2>/dev/null; then
         hint="Another package task is active or dpkg was interrupted. Wait, then retry."
     elif grep -qiE 'No space left on device' "$INSTALL_LOG" 2>/dev/null; then
@@ -209,14 +209,14 @@ show_step_error() {
     fi
     clear
     _drule
-    printf "  ${C_BAD}Y A Z I D  /  INSTALLATION ALERT${CR}\\n"
-    printf "  ${C_DIM}The current step failed. Your saved progress is preserved.${CR}\\n"
+    printf "  ${C_BAD}Y A Z I D  /  INSTALLATION ALERT${CR}\n"
+    printf "  ${C_DIM}The current step failed. Your saved progress is preserved.${CR}\n"
     _rule
     _kv "Failed step" "${LAST_STEP_MSG:-Unknown step}"
     [ -n "$hint" ] && _kv "Likely cause" "$hint"
     echo
     _sec "DIAGNOSTIC OUTPUT"
-    while IFS= read -r l; do printf "  ${C_BAD}›${CR} %s\\n" "${l:0:$(( UI_W - 5 ))}"; done <<< "${lines:-No diagnostic output was captured.}"
+    while IFS= read -r l; do printf "  ${C_BAD}›${CR} %s\n" "${l:0:$(( UI_W - 5 ))}"; done <<< "${lines:-No diagnostic output was captured.}"
     echo
     _kv "Full log" "$INSTALL_LOG"
     _kv "Recovery state" "$STATE_FILE"
@@ -229,8 +229,8 @@ install_pause() {
     while true; do
         clear
         _drule
-        printf "  ${C_ACCENT}Y A Z I D${CR}  ${C_NEON}RECOVERY CENTER${CR}\\n"
-        printf "  ${C_DIM}Completed phases are saved and will not run twice.${CR}\\n"
+        printf "  ${C_ACCENT}Y A Z I D${CR}  ${C_NEON}RECOVERY CENTER${CR}\n"
+        printf "  ${C_DIM}Completed phases are saved and will not run twice.${CR}\n"
         _rule
         _kv "Paused at" "$where"
         _kv "Progress" "Resume from the last successful phase"
@@ -256,14 +256,14 @@ install_pause() {
                 if command -v less >/dev/null 2>&1; then less -R +G "$INSTALL_LOG"; else tail -n 100 "$INSTALL_LOG"; fi
                 ;;
             [Qq]) break ;;
-            *) printf "  ${C_WARN}Choose one of the displayed actions.${CR}\\n"; sleep 1 ;;
+            *) printf "  ${C_WARN}Choose one of the displayed actions.${CR}\n"; sleep 1 ;;
         esac
     done
     echo
     _drule
-    printf "  ${C_WARN}SETUP PAUSED SAFELY${CR}\\n"
-    printf "  ${C_DIM}Continue later with:${CR} ${C_NEON}yazid install${CR}\\n"
-    printf "  ${C_DIM}Your database and completed phases remain preserved.${CR}\\n"
+    printf "  ${C_WARN}SETUP PAUSED SAFELY${CR}\n"
+    printf "  ${C_DIM}Continue later with:${CR} ${C_NEON}yazid install${CR}\n"
+    printf "  ${C_DIM}Your database and completed phases remain preserved.${CR}\n"
     _drule
     exit 1
 }
@@ -1437,8 +1437,8 @@ function install_success_screen() {
     local elapsed="$1"
     clear
     _drule
-    printf "  ${C_NEON}╔═╗${CR}  ${C_TITLE}Y A Z I D${CR}  ${C_OK}DEPLOYMENT COMPLETE${CR}\\n"
-    printf "  ${C_DIM}Your YAZID service is ready.${CR}\\n"
+    printf "  ${C_NEON}╔═╗${CR}  ${C_TITLE}Y A Z I D${CR}  ${C_OK}DEPLOYMENT COMPLETE${CR}\n"
+    printf "  ${C_DIM}Your YAZID service is ready.${CR}\n"
     _rule
     _phase_line COMPLETE
     _lr " ${C_OK}✔ ALL INSTALLATION PHASES COMPLETED${CR}" " ${C_DIM}${elapsed}${CR} "
@@ -1461,7 +1461,7 @@ function install_success_screen() {
     _kv "yazid update" "Update YAZID application"
     _kv "yazid backup" "Create a database backup"
     _rule
-    printf "  ${C_OK}Next step:${CR} Open Telegram and send ${C_NEON}/start${CR} to your bot.\\n"
+    printf "  ${C_OK}Next step:${CR} Open Telegram and send ${C_NEON}/start${CR} to your bot.\n"
     echo
     printf "  ${C_NEON}[ENTER]${CR} Return to YAZID control center: "
     read -r _
