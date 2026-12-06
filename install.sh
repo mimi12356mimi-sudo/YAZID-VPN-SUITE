@@ -394,6 +394,8 @@ STATE_FILE="$STATE_DIR/.yazid_install_state"
 [ -f "$LEGACY_STATE_DIR/.mirza_install_state" ] && STATE_FILE="$LEGACY_STATE_DIR/.mirza_install_state"
 DB_ROOT_CREDENTIALS="$STATE_DIR/dbroot.txt"
 [ -f "$LEGACY_STATE_DIR/dbrootmirza.txt" ] && DB_ROOT_CREDENTIALS="$LEGACY_STATE_DIR/dbrootmirza.txt"
+# run_step executes exported functions in a child Bash process; pass their paths explicitly.
+export STATE_DIR STATE_FILE DB_ROOT_CREDENTIALS LEGACY_STATE_DIR
 
 state_init() {
     mkdir -p "$STATE_DIR" 2>/dev/null
@@ -777,9 +779,17 @@ upgrade_php_if_needed() {
 
 # Configure MySQL root login (all output captured by run_step's log).
 setup_mysql_root() {
-    sudo mkdir -p "$STATE_DIR" || return 1
+    # Defensive defaults: this function runs in run_step's child Bash process.
+    # Fail clearly rather than ever attempting mkdir "" or writing to an empty path.
+    : "${STATE_DIR:=/root/yazid}"
+    : "${DB_ROOT_CREDENTIALS:=$STATE_DIR/dbroot.txt}"
+    if [ -z "$STATE_DIR" ] || [ -z "$DB_ROOT_CREDENTIALS" ]; then
+        echo "YAZID state paths are empty; refusing to continue MySQL setup." >&2
+        return 1
+    fi
+    sudo mkdir -p -- "$STATE_DIR" || return 1
     sudo chmod 700 "$STATE_DIR" || return 1
-    touch "$DB_ROOT_CREDENTIALS" || return 1
+    sudo touch -- "$DB_ROOT_CREDENTIALS" || return 1
     sudo chmod 600 "$DB_ROOT_CREDENTIALS" || return 1
     local randomdbpasstxt passs userrr RANDOM_NUMBER
     randomdbpasstxt=$(openssl rand -base64 10 | tr -dc 'a-zA-Z0-9' | cut -c1-8)
