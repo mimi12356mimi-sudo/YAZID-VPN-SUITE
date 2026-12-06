@@ -3222,41 +3222,41 @@ EOF
 }
 function remove_bot() {
     clear
-    banner "Remove YAZID" "\${C_DIM}safe application removal\${CR}"
+    banner "Remove YAZID" "${C_DIM}safe application removal${CR}"
     _sec "Review before removal"
     local BOT_DIR="$BOT_DIR_DEFAULT" CONFIG_PATH="$BOT_DIR_DEFAULT/config.php"
     local LOG_FILE="/var/log/yazid-remove.log" DOMAIN="" DB_NAME="" DB_USER=""
     local ROOT_USER="root" ROOT_PASS="" MYSQL_CMD=() CRON_BIN="" CRON_TMP="" VHOST="" _cron_user
 
     if [ ! -d "$BOT_DIR" ] && [ ! -f "$CONFIG_PATH" ]; then
-        printf " \${C_WARN}YAZID files were not found at %s.\${CR}\n" "$BOT_DIR"
-        printf " \${C_DIM}Nothing was changed.\${CR}\n"
-        printf "\n \${C_PROMPT}Press Enter to return...\${CR} "
+        printf " ${C_WARN}YAZID files were not found at %s.${CR}\n" "$BOT_DIR"
+        printf " ${C_DIM}Nothing was changed.${CR}\n"
+        printf "\n ${C_PROMPT}Press Enter to return...${CR} "
         read -r _
         show_menu
         return 0
     fi
 
     if [ -f "$CONFIG_PATH" ]; then
-        DOMAIN=$(sed -n "s/.*\\$domainhosts[[:space:]]*=[[:space:]]*['\"]\\([^'\"]*\\)['\"].*/\\1/p" "$CONFIG_PATH" | head -n1)
-        DB_NAME=$(sed -n "s/.*\\$dbname[[:space:]]*=[[:space:]]*['\"]\\([A-Za-z0-9_]*\\)['\"].*/\\1/p" "$CONFIG_PATH" | head -n1)
-        DB_USER=$(sed -n "s/.*\\$usernamedb[[:space:]]*=[[:space:]]*['\"]\\([A-Za-z0-9_]*\\)['\"].*/\\1/p" "$CONFIG_PATH" | head -n1)
+        DOMAIN=$(sed -n "s/.*\$domainhosts[[:space:]]*=[[:space:]]*['\"]\([^'\"]*\)['\"].*/\1/p" "$CONFIG_PATH" | head -n1)
+        DB_NAME=$(sed -n "s/.*\$dbname[[:space:]]*=[[:space:]]*['\"]\([A-Za-z0-9_]*\)['\"].*/\1/p" "$CONFIG_PATH" | head -n1)
+        DB_USER=$(sed -n "s/.*\$usernamedb[[:space:]]*=[[:space:]]*['\"]\([A-Za-z0-9_]*\)['\"].*/\1/p" "$CONFIG_PATH" | head -n1)
     fi
 
     echo
-    printf " \${C_TITLE}This action removes only the YAZID application.\${CR}\n"
-    printf " \${C_DIM}Application directory:\${CR} %s\n" "$BOT_DIR"
-    [ -n "$DOMAIN" ] && printf " \${C_DIM}Domain configuration:\${CR} %s\n" "$DOMAIN"
-    [ -n "$DB_NAME" ] && printf " \${C_DIM}Application database:\${CR} %s\n" "$DB_NAME"
+    printf " ${C_TITLE}This action removes only the YAZID application.${CR}\n"
+    printf " ${C_DIM}Application directory:${CR} %s\n" "$BOT_DIR"
+    [ -n "$DOMAIN" ] && printf " ${C_DIM}Domain configuration:${CR} %s\n" "$DOMAIN"
+    [ -n "$DB_NAME" ] && printf " ${C_DIM}Application database:${CR} %s\n" "$DB_NAME"
     echo
-    printf " \${C_OK}The following are kept:\${CR} Apache, PHP, MySQL/MariaDB, other websites,\n"
-    printf " \${C_OK}other databases, SSL certificates and unrelated cron jobs.\${CR}\n"
+    printf " ${C_OK}The following are kept:${CR} Apache, PHP, MySQL/MariaDB, other websites,\n"
+    printf " ${C_OK}other databases, SSL certificates and unrelated cron jobs.${CR}\n"
     echo
-    printf " \${C_PROMPT}Type REMOVE to confirm:\${CR} "
+    printf " ${C_PROMPT}Type REMOVE to confirm:${CR} "
     local choice
     read -r choice
     if [ "$choice" != "REMOVE" ]; then
-        printf "\n \${C_WARN}Removal cancelled. No changes were made.\${CR}\n"
+        printf "\n ${C_WARN}Removal cancelled. No changes were made.${CR}\n"
         sleep 1
         show_menu
         return 0
@@ -3282,8 +3282,8 @@ function remove_bot() {
 
     if [[ "$DB_NAME" =~ ^[A-Za-z0-9_]+$ ]] && [[ "$DB_USER" =~ ^[A-Za-z0-9_]+$ ]] && command -v mysql >/dev/null 2>&1; then
         if [ -f "$DB_ROOT_CREDENTIALS" ]; then
-            ROOT_PASS=$(sed -n "s/.*\\$pass[[:space:]]*=[[:space:]]*['\"]\\([^'\"]*\\)['\"].*/\\1/p" "$DB_ROOT_CREDENTIALS" | head -n1)
-            ROOT_USER=$(sed -n "s/.*\\$user[[:space:]]*=[[:space:]]*['\"]\\([^'\"]*\\)['\"].*/\\1/p" "$DB_ROOT_CREDENTIALS" | head -n1)
+            ROOT_PASS=$(sed -n "s/.*\$pass[[:space:]]*=[[:space:]]*['\"]\([^'\"]*\)['\"].*/\1/p" "$DB_ROOT_CREDENTIALS" | head -n1)
+            ROOT_USER=$(sed -n "s/.*\$user[[:space:]]*=[[:space:]]*['\"]\([^'\"]*\)['\"].*/\1/p" "$DB_ROOT_CREDENTIALS" | head -n1)
             [ -n "$ROOT_USER" ] || ROOT_USER=root
         fi
         if [ -n "$ROOT_PASS" ] && mysql -u"$ROOT_USER" -p"$ROOT_PASS" -Nse 'SELECT 1' >/dev/null 2>&1; then
@@ -3291,11 +3291,11 @@ function remove_bot() {
         elif mysql -Nse 'SELECT 1' >/dev/null 2>&1; then
             MYSQL_CMD=(mysql)
         fi
-        if [ "\${#MYSQL_CMD[@]}" -gt 0 ]; then
-            "\${MYSQL_CMD[@]}" -e "DROP DATABASE IF EXISTS $DB_NAME;" >>"$LOG_FILE" 2>&1 || true
-            "\${MYSQL_CMD[@]}" -e "DROP USER IF EXISTS '$DB_USER'@'localhost'; DROP USER IF EXISTS '$DB_USER'@'%'; FLUSH PRIVILEGES;" >>"$LOG_FILE" 2>&1 || true
+        if [ "${#MYSQL_CMD[@]}" -gt 0 ]; then
+            "${MYSQL_CMD[@]}" -e "DROP DATABASE IF EXISTS $DB_NAME;" >>"$LOG_FILE" 2>&1 || true
+            "${MYSQL_CMD[@]}" -e "DROP USER IF EXISTS '$DB_USER'@'localhost'; DROP USER IF EXISTS '$DB_USER'@'%'; FLUSH PRIVILEGES;" >>"$LOG_FILE" 2>&1 || true
         else
-            printf " \${C_WARN}Database was left untouched: database administrator login failed.\${CR}\n"
+            printf " ${C_WARN}Database was left untouched: database administrator login failed.${CR}\n"
             echo "Database removal skipped: admin login failed." >> "$LOG_FILE"
         fi
     else
@@ -3303,7 +3303,7 @@ function remove_bot() {
     fi
 
     if [[ "$DOMAIN" =~ ^[A-Za-z0-9.-]+$ ]]; then
-        for VHOST in "/etc/apache2/sites-available/\${DOMAIN}.conf" "/etc/apache2/sites-available/\${DOMAIN}-le-ssl.conf"; do
+        for VHOST in "/etc/apache2/sites-available/${DOMAIN}.conf" "/etc/apache2/sites-available/${DOMAIN}-le-ssl.conf"; do
             [ -f "$VHOST" ] || continue
             if grep -Fq "$BOT_DIR" "$VHOST"; then
                 a2dissite "$(basename "$VHOST")" >>"$LOG_FILE" 2>&1 || true
@@ -3314,7 +3314,7 @@ function remove_bot() {
 
     if [ -d "$BOT_DIR" ]; then
         rm -rf -- "$BOT_DIR" || {
-            printf " \${C_BAD}Could not remove %s. See %s\${CR}\n" "$BOT_DIR" "$LOG_FILE"
+            printf " ${C_BAD}Could not remove %s. See %s${CR}\n" "$BOT_DIR" "$LOG_FILE"
             show_menu
             return 1
         }
@@ -3324,10 +3324,10 @@ function remove_bot() {
     [ "$STATE_DIR" = "$LEGACY_STATE_DIR" ] || rm -rf -- "$LEGACY_STATE_DIR"
     systemctl reload apache2 >>"$LOG_FILE" 2>&1 || systemctl restart apache2 >>"$LOG_FILE" 2>&1 || true
 
-    printf "\n \${C_OK}YAZID application files and its own configuration have been removed.\${CR}\n"
-    printf " \${C_OK}Shared server services and unrelated websites were preserved.\${CR}\n"
-    printf " \${C_DIM}Log: %s\${CR}\n" "$LOG_FILE"
-    printf "\n \${C_PROMPT}Press Enter to return to the YAZID menu...\${CR} "
+    printf "\n ${C_OK}YAZID application files and its own configuration have been removed.${CR}\n"
+    printf " ${C_OK}Shared server services and unrelated websites were preserved.${CR}\n"
+    printf " ${C_DIM}Log: %s${CR}\n" "$LOG_FILE"
+    printf "\n ${C_PROMPT}Press Enter to return to the YAZID menu...${CR} "
     read -r _
     show_menu
     return 0
