@@ -8462,9 +8462,13 @@ if (isset($update["inline_query"])) {
         return;
     }
     require_once __DIR__ . '/cronbot/agentbot_backup_lib.php';
-    // Recovery backup is best-effort: a missing backup topic or Telegram
-    // delivery failure must not make the administrator's confirmed delete action unusable.
-    $backupOk = yazidAgentBotSendRecoveryBackup($contentbto, 'manual deletion by administrator');
+    // Backup must never block a confirmed delete, even if its helper throws.
+    $backupOk = false;
+    try {
+        $backupOk = (bool) yazidAgentBotSendRecoveryBackup($contentbto, 'manual deletion by administrator');
+    } catch (Throwable $backupError) {
+        error_log('YAZID agent bot deletion: recovery backup exception: ' . $backupError->getMessage());
+    }
     if (!$backupOk) {
         error_log('YAZID agent bot deletion: emergency backup was not delivered; continuing with confirmed deletion.');
     }
@@ -8477,8 +8481,24 @@ if (isset($update["inline_query"])) {
     }
 
     $destination = getcwd();
-    $dirsource = "$destination/vpnbot/$id_user{$contentbto['username']}";
-    if (is_dir($dirsource) && !deleteDirectory($dirsource)) {
+    $dirsource = $destination . "/vpnbot/" . $id_user . (string)$contentbto['username'];
+    $removeAgentTree = static function (string $path) use (&$removeAgentTree): bool {
+        if (is_link($path) || is_file($path)) {
+            @chmod($path, 0600);
+            return @unlink($path);
+        }
+        if (!is_dir($path)) return true;
+        @chmod($path, 0700);
+        $items = @scandir($path);
+        if ($items === false) return false;
+        foreach ($items as $item) {
+            if ($item === '.' || $item === '..') continue;
+            if (!$removeAgentTree($path . DIRECTORY_SEPARATOR . $item)) return false;
+        }
+        @chmod($path, 0700);
+        return @rmdir($path);
+    };
+    if (file_exists($dirsource) && !$removeAgentTree($dirsource)) {
         error_log('Failed to remove bot directory: ' . $dirsource);
         // Keep the database record so the administrator can retry; restore the webhook
         // when possible instead of leaving a registered bot pointing to a missing folder.
