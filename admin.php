@@ -8271,6 +8271,7 @@ if (isset($update["inline_query"])) {
         sendmessage($from_id, '❌ بکاپ ارسال نشد: ' . htmlspecialchars($backupError->getMessage(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), $keyboardadmin, 'HTML');
     }
  } elseif (preg_match('/^managebotsell_(\w+)$/', $datain, $datagetr) && $adminrulecheck['rule'] == "administrator") {
+    if (!empty($callback_query_id)) telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id]);
     $id_user = $datagetr[1];
     $agentUser = select("user", "*", "id", $id_user, "select");
     $agentBot = select("botsaz", "*", "id_user", $id_user, "select");
@@ -8358,6 +8359,7 @@ if (isset($update["inline_query"])) {
     }
     Editmessagetext($from_id, $message_id, $message, json_encode($managementKeyboard, JSON_UNESCAPED_UNICODE));
 } elseif (preg_match('/^changebotselltok_(\w+)$/', $datain, $datagetr) && $adminrulecheck['rule'] == "administrator") {
+    if (!empty($callback_query_id)) telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id]);
     $id_user = $datagetr[1];
     $agentBot = select("botsaz", "*", "id_user", $id_user, "select");
     if (!$agentBot) {
@@ -8586,6 +8588,7 @@ if (isset($update["inline_query"])) {
     $texbot = sprintf($textbotlang['Admin']['agentbot']['created'], $userdate['username']);
     sendmessage($from_id, $texbot, $keyboardadmin, 'HTML');
 } elseif (preg_match('/^removebotsell_(\w+)$/', $datain, $datagetr) && $adminrulecheck['rule'] == "administrator") {
+    if (!empty($callback_query_id)) telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id]);
     $id_user = $datagetr[1];
     $confirmKeyboard = [
         'inline_keyboard' => [
@@ -8595,6 +8598,7 @@ if (isset($update["inline_query"])) {
     ];
     Editmessagetext($from_id, $message_id, $textbotlang['Admin']['agentbot']['deleteConfirm'], json_encode($confirmKeyboard, JSON_UNESCAPED_UNICODE));
 } elseif (preg_match('/^confirmremovebotsell_(\w+)$/', $datain, $datagetr) && $adminrulecheck['rule'] == "administrator") {
+    if (!empty($callback_query_id)) telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id]);
     $id_user = $datagetr[1];
     $contentbto = select("botsaz", "*", "id_user", $id_user, "select");
     if (!$contentbto) {
