@@ -2819,9 +2819,10 @@ EOF
                 dbuser="$ARG_DBUSER"
                 echo -e "\e[32mDatabase username (from --db-user):\e[0m ${dbuser}"
             else
-                echo -e "\n\e[32mPlease enter the database username!\033[0m"
-                printf "[+] Default user name is \e[91m${randomdbdb}\e[0m ( let it blank to use this user name ): "
-                read dbuser
+                echo ""
+                _sec "DATABASE IDENTITY"
+                printf "  ${C_DIM}Database username (leave blank to generate securely):${CR} "
+                read -r dbuser
             fi
             if [ "$dbuser" = "" ]; then
                 dbuser=$randomdbdb
@@ -2834,9 +2835,9 @@ EOF
                 dbpass="$ARG_DBPASS"
                 echo -e "\e[32mDatabase password (from --db-pass): [hidden]\033[0m"
             else
-                echo -e "\n\e[32mPlease enter the database password!\033[0m"
-                printf "[+] Default password is \e[91m${randomdbpass}\e[0m ( let it blank to use this password ): "
-                read dbpass
+                printf "  ${C_DIM}Database password (leave blank to generate securely):${CR} "
+                read -r -s dbpass
+                echo
             fi
             if [ "$dbpass" = "" ]; then
                 dbpass=$randomdbpass
