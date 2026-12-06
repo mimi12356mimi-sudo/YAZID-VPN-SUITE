@@ -114,3 +114,16 @@ function yazid_factory_admin_delete(PDO $pdo, array $row, string $apiKey): void
         throw $e;
     }
 }
+
+
+function yazid_factory_admin_legacy_list(PDO $pdo, string $agentId): array
+{
+    if (yazid_factory_admin_table_ready($pdo)) {
+        $stmt = $pdo->prepare("SELECT b.* FROM botsaz b LEFT JOIN yazid_bot_instances r ON r.admin_id = b.id_user AND r.bot_username = b.username WHERE b.id_user = ? AND r.id IS NULL ORDER BY b.id DESC");
+        $stmt->execute([$agentId]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+    }
+    $stmt = $pdo->prepare('SELECT * FROM botsaz WHERE id_user = ? ORDER BY id DESC');
+    $stmt->execute([$agentId]);
+    return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+}
