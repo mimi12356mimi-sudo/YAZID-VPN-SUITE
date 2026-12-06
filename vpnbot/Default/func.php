@@ -205,6 +205,19 @@ function yazidAgentCreatePayment(string $gateway, int $amount): bool
         step('home', $from_id);
         return false;
     }
+    if ($gateway === 'iranpay4') {
+        $dailyLimit = max(0, (int) config_get('pay', 'dailylimitiranpay4', 0));
+        if ($dailyLimit > 0) {
+            $today = date('Y/m/d');
+            $dailyStmt = $pdo->prepare("SELECT COALESCE(SUM(price), 0) FROM payment_report WHERE Payment_Method = 'AbanGateway' AND payment_Status = 'paid' AND bottype = ? AND time LIKE ?");
+            $dailyStmt->execute([$ApiToken, '%' . $today . '%']);
+            if ((int) $dailyStmt->fetchColumn() >= $dailyLimit) {
+                sendmessage($from_id, '❌ سقف پرداخت روزانه این درگاه تکمیل شده است.', $keyboard, 'HTML');
+                step('home', $from_id);
+                return false;
+            }
+        }
+    }
 
     $orderId = generatePaymentOrderId();
     $method = '';
