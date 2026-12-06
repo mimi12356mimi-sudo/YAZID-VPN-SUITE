@@ -319,6 +319,73 @@ if ($isAgentBotAdmin && strtolower((string) $Chat_type) === 'private') {
         sendmessage($from_id, '✅ متن در تنظیمات همین ربات ذخیره شد.', $keyboard_change_price, 'HTML');
         return;
     }
+    // Button labels are handled here, before the storefront's long
+    // elseif chain, so a reseller admin's edit input cannot be consumed by
+    // a customer action. Keep labels in this bot's own text.json.
+    $agentEditableButtonTexts = [
+        "دکمه خرید" => "buy",
+        "دکمه تست" => "test",
+        "دکمه سرویس های من" => "my_service",
+        "دکمه حساب کاربری" => "wallet",
+        "متن دکمه پشتیبانی" => "support",
+    ];
+    if (($user['step'] ?? '') === 'edit_agent_bot_button_text') {
+        if (in_array((string) $text, ['/start', 'بازگشت به منوی ادمین'], true)) {
+            update('user', 'Processing_value', '0', 'id', $from_id);
+            step('home', $from_id);
+            sendmessage($from_id, 'ویرایش عنوان دکمه لغو شد؛ به منوی مدیریت برگشتی.', $keyboardadmin, 'HTML');
+            return;
+        }
+        $buttonKey = (string) ($user['Processing_value'] ?? '');
+        if (!in_array($buttonKey, ['buy', 'test', 'my_service', 'wallet', 'support'], true)) {
+            update('user', 'Processing_value', '0', 'id', $from_id);
+            step('home', $from_id);
+            sendmessage($from_id, '❌ گزینه ویرایش معتبر نیست. دوباره از تنظیم متون انتخاب کن.', $keyboard_change_price, 'HTML');
+            return;
+        }
+        $newLabel = trim((string) $text);
+        $plainLabel = yazidStripPremiumEmojiTags($newLabel);
+        if ($newLabel === '' || mb_strlen($plainLabel, 'UTF-8') > 64) {
+            sendmessage($from_id, '❌ عنوان دکمه باید بین ۱ تا ۶۴ کاراکتر باشد.', $backadmin, 'HTML');
+            return;
+        }
+        $textPath = __DIR__ . '/text.json';
+        $textData = is_file($textPath) ? json_decode((string) file_get_contents($textPath), true) : [];
+        if (!is_array($textData)) $textData = [];
+        if (!is_array($textData['btn_keyboard'] ?? null)) $textData['btn_keyboard'] = [];
+        $textData['btn_keyboard'][$buttonKey] = $newLabel;
+        $encodedTextData = json_encode($textData, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR);
+        $savedBytes = file_put_contents($textPath, $encodedTextData, LOCK_EX);
+        $verifyTextData = $savedBytes === false ? null : json_decode((string) file_get_contents($textPath), true);
+        if (!is_array($verifyTextData) || (string) ($verifyTextData['btn_keyboard'][$buttonKey] ?? '') !== $newLabel) {
+            error_log('YAZID reseller button label save failed for ' . $buttonKey);
+            sendmessage($from_id, '❌ ذخیره عنوان دکمه تأیید نشد؛ دسترسی نوشتن فایل text.json را بررسی کن.', $backadmin, 'HTML');
+            return;
+        }
+        $text_bot_var = $verifyTextData;
+        update('user', 'Processing_value', '0', 'id', $from_id);
+        step('home', $from_id);
+        sendmessage($from_id, '✅ عنوان دکمه ذخیره و تأیید شد. برای دیدن عنوان جدید، منوی ربات را دوباره باز کن.', $keyboard_change_price, 'HTML');
+        return;
+    }
+    if (isset($agentEditableButtonTexts[$text])) {
+        $buttonKey = $agentEditableButtonTexts[$text];
+        $textData = is_file(__DIR__ . '/text.json') ? json_decode((string) file_get_contents(__DIR__ . '/text.json'), true) : [];
+        if (!is_array($textData)) $textData = [];
+        $currentLabel = (string) ($textData['btn_keyboard'][$buttonKey] ?? '');
+        update('user', 'Processing_value', $buttonKey, 'id', $from_id);
+        step('edit_agent_bot_button_text', $from_id);
+        sendmessage(
+            $from_id,
+            "✏️ <b>" . htmlspecialchars((string) $text, ENT_QUOTES, 'UTF-8') . "</b>\n\nعنوان فعلی:\n" .
+                htmlspecialchars($currentLabel !== '' ? $currentLabel : '—', ENT_QUOTES, 'UTF-8') .
+                "\n\nعنوان جدید را بفرست (حداکثر ۶۴ کاراکتر). ایموجی Premium هم قابل ارسال است.",
+            $backadmin,
+            'HTML'
+        );
+        return;
+    }
+
     if (isset($agentEditableMessages[$text])) {
         $messageKey = $agentEditableMessages[$text];
         $currentText = (string) ($setting['agent_bot_messages'][$messageKey] ?? ($text_bot_var['messages'][$messageKey] ?? ''));
