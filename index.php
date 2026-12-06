@@ -242,7 +242,7 @@ $user = select("user", "*", "id", $from_id, "select");
 if (
     $callback_query_id
     && in_array((string) $from_id, array_map('strval', $admin_ids), true)
-    && preg_match('/^(managebotsell_|removebotsell_|confirmremovebotsell_|changebotselltok_|createbot_)/', (string) $datain)
+    && preg_match('/^(managebotsell_|removebotsell_|confirmremovebotsell_|changebotselltok_|createbot_|togglebotsell_|backupbotsell_)/', (string) $datain)
 ) {
     step('home', $from_id);
     if (is_array($user)) {
@@ -299,6 +299,8 @@ if ($callback_query_id && preg_match('/^managebotsell_([0-9]+)$/', (string) $dat
             $screenKeyboard = [
                 'inline_keyboard' => [
                     [['text' => $textbotlang['keyboard']['changeSalesBotToken'] ?? 'تغییر توکن ربات', 'callback_data' => "changebotselltok_" . $agentId]],
+                    [['text' => '⏸ توقف / فعال‌سازی ربات', 'callback_data' => "togglebotsell_" . $agentId]],
+                    [['text' => '🧰 ارسال بکاپ امن', 'callback_data' => "backupbotsell_" . $agentId]],
                     [['text' => $textbotlang['keyboard']['deleteSalesBot'] ?? 'حذف ربات نمایندگی', 'callback_data' => "removebotsell_" . $agentId]],
                     [['text' => $textbotlang['Admin']['backAdminBtn'] ?? 'بازگشت', 'callback_data' => "manageuser_" . $agentId]],
                 ],
