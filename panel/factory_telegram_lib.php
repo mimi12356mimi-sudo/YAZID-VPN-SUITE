@@ -335,3 +335,95 @@ function ybf_create(string $token, string $adminId): array {
         throw $e;
     }
 }
+
+
+/**
+ * Convert a previously-created standalone/main-bot clone into the real
+ * YAZID reseller runtime without changing its Telegram token or username.
+ */
+function ybf_convert_existing_to_reseller(PDO $pdo, array $row): array {
+    global $domainhosts;
+    $botId = (string) ($row['bot_id'] ?? '');
+    $adminId = (string) ($row['admin_id'] ?? '');
+    $username = (string) ($row['bot_username'] ?? '');
+    $oldFolder = (string) ($row['folder'] ?? '');
+    if (!preg_match('/^[1-9]\\d{4,14}$/', $botId)
+        || !preg_match('/^[1-9]\\d{4,19}$/', $adminId)
+        || !preg_match('/^[A-Za-z0-9_]{3,32}$/', $username)
+        || $oldFolder !== 'bots/y' . $botId
+        || (string) ($row['db_name'] ?? '') !== 'yazid_bot_' . $botId) {
+        throw new RuntimeException('این ربات قبلاً از نوع ربات مستقل نیست یا ساختار آن معتبر نیست.');
+    }
+    $token = ybf_decrypt((string) ($row['token_cipher'] ?? ''));
+    $root = dirname(__DIR__);
+    $targetFolder = 'vpnbot/' . $adminId . $username;
+    $target = $root . '/' . $targetFolder;
+    $oldTarget = $root . '/' . $oldFolder;
+    $template = $root . '/vpnbot/Default';
+    if (file_exists($target)) throw new RuntimeException('پوشه ربات نمایندگی از قبل وجود دارد؛ چیزی جایگزین نشد.');
+    if (!is_dir($template) || !is_dir($root . '/vpnbot')) throw new RuntimeException('قالب ربات نمایندگی در سرور پیدا نشد.');
+
+    $createdFolder = false;
+    $createdBotRow = false;
+    $secret = bin2hex(random_bytes(24));
+    try {
+        if (!copyDirectoryContents($template, $target)) throw new RuntimeException('کپی قالب ربات نمایندگی کامل نشد.');
+        $createdFolder = true;
+        $configPath = $target . '/config.php';
+        $config = @file_get_contents($configPath);
+        if (!is_string($config) || $config === '' || !str_contains($config, 'BotTokenNew')) throw new RuntimeException('فایل تنظیمات قالب ربات نمایندگی معتبر نیست.');
+        $config = str_replace('BotTokenNew', $token, $config);
+        if (str_contains($config, 'BotTokenNew') || @file_put_contents($configPath, $config, LOCK_EX) === false) throw new RuntimeException('ثبت توکن در قالب ربات نمایندگی ناموفق بود.');
+
+        $existing = $pdo->prepare('SELECT id, id_user FROM botsaz WHERE bot_token = ? LIMIT 1');
+        $existing->execute([$token]);
+        $existingRow = $existing->fetch(PDO::FETCH_ASSOC);
+        if ($existingRow && (string) $existingRow['id_user'] !== $adminId) throw new RuntimeException('این توکن به نماینده دیگری متصل است.');
+        if (!$existingRow) {
+            $setting = [
+                'minpricetime' => 4000, 'pricetime' => 4000,
+                'minpricevolume' => 4000, 'pricevolume' => 4000,
+                'support_username' => '@YazidSup', 'Channel_Report' => 0,
+                'cart_info' => '', 'card_number' => '', 'card_owner' => '',
+                'card_bank' => '', 'card_description' => '', 'show_product' => true,
+            ];
+            $stmt = $pdo->prepare('INSERT INTO botsaz (id_user,bot_token,admin_ids,username,time,setting,hide_panel,webhook_secret) VALUES (?,?,?,?,?,?,?,?)');
+            $stmt->execute([$adminId, $token, json_encode([$adminId], JSON_UNESCAPED_UNICODE), $username, date('Y/m/d H:i:s'), json_encode($setting, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), '{}', $secret]);
+            $createdBotRow = true;
+        } else {
+            $secret = (string) ($row['webhook_secret'] ?? '');
+            if ($secret === '') $secret = bin2hex(random_bytes(24));
+            $pdo->prepare('UPDATE botsaz SET webhook_secret = ? WHERE bot_token = ?')->execute([$secret, $token]);
+        }
+
+        $hook = ybf_telegram('setWebhook', ['url' => 'https://' . $domainhosts . '/' . $targetFolder . '/index.php?secret=' . $secret], $token);
+        if (empty($hook['ok'])) throw new RuntimeException('وب‌هوک ربات نمایندگی ثبت نشد: ' . ($hook['description'] ?? 'خطای تلگرام'));
+
+        $pdo->prepare("UPDATE yazid_bot_instances SET folder = ?, db_name = ?, webhook_secret = ?, status = 'active' WHERE id = ? AND admin_id = ?")
+            ->execute([$targetFolder, 'reseller_' . $botId, $secret, (int) $row['id'], $adminId]);
+
+        // Old standalone DB is no longer used. Its deletion is best-effort after
+        // the reseller webhook and registry are safely switched.
+        try {
+            $pdo->prepare("UPDATE yazid_bot_instances SET status = 'deleting' WHERE id = ?")->execute([(int) $row['id']]);
+            ybf_db_helper(['action' => 'delete', 'bot_id' => $botId]);
+            $pdo->prepare("UPDATE yazid_bot_instances SET status = 'active' WHERE id = ?")->execute([(int) $row['id']]);
+        } catch (Throwable $dbCleanupError) {
+            error_log('YAZID old standalone DB cleanup after reseller conversion: ' . $dbCleanupError->getMessage());
+            $pdo->prepare("UPDATE yazid_bot_instances SET status = 'active' WHERE id = ?")->execute([(int) $row['id']]);
+        }
+
+        $expectedParent = realpath($root . '/bots');
+        if ($expectedParent !== false && !is_link($oldTarget) && is_dir($oldTarget) && realpath($oldTarget) === $expectedParent . '/y' . $botId) {
+            ybf_remove_tree($oldTarget);
+        }
+        return ['username' => $username, 'folder' => $targetFolder, 'url' => 'https://t.me/' . $username];
+    } catch (Throwable $e) {
+        try { ybf_telegram('deleteWebhook', ['drop_pending_updates' => true], $token); } catch (Throwable $ignored) {}
+        if ($createdBotRow) {
+            try { $pdo->prepare('DELETE FROM botsaz WHERE bot_token = ?')->execute([$token]); } catch (Throwable $ignored) {}
+        }
+        if ($createdFolder) ybf_remove_tree($target);
+        throw $e;
+    }
+}
