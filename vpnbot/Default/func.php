@@ -225,16 +225,27 @@ function yazidAgentCreatePayment(string $gateway, int $amount): bool
     $dec = '';
 
     if ($gateway === 'card') {
-        $cardInfo = trim((string) ($setting['cart_info'] ?? ''));
-        if ($cardInfo === '') {
-            sendmessage($from_id, '❌ اطلاعات کارت‌به‌کارت برای این ربات هنوز تنظیم نشده است.', $keyboard, 'HTML');
+        $cardNumber = trim((string) ($setting['card_number'] ?? ''));
+        $cardOwner = trim((string) ($setting['card_owner'] ?? ''));
+        $cardBank = trim((string) ($setting['card_bank'] ?? ''));
+        $cardDescription = trim((string) ($setting['card_description'] ?? ''));
+        $legacyCardInfo = trim((string) ($setting['cart_info'] ?? ''));
+        if ($cardNumber !== '' && $cardOwner !== '') {
+            $cardInfo = "🏦 بانک: " . ($cardBank !== '' ? htmlspecialchars($cardBank, ENT_QUOTES, 'UTF-8') : 'ثبت نشده')
+                . "\\n💳 شماره کارت: <code>" . htmlspecialchars($cardNumber, ENT_QUOTES, 'UTF-8') . "</code>"
+                . "\\n👤 به نام: <b>" . htmlspecialchars($cardOwner, ENT_QUOTES, 'UTF-8') . "</b>";
+            if ($cardDescription !== '') $cardInfo .= "\\n📝 " . htmlspecialchars($cardDescription, ENT_QUOTES, 'UTF-8');
+        } elseif ($legacyCardInfo !== '') {
+            $cardInfo = htmlspecialchars($legacyCardInfo, ENT_QUOTES, 'UTF-8');
+        } else {
+            sendmessage($from_id, '❌ اطلاعات کارت‌به‌کارت این ربات کامل نیست. شماره کارت و نام صاحب کارت باید در پنل مالی تنظیم شوند.', $keyboard, 'HTML');
             step('home', $from_id);
             return false;
         }
         yazidAgentPaymentInsert($orderId, 'cart to cart', (int) $from_id, $amount);
         savedata('clear', 'id_order', $orderId);
         step('getresidcart', $from_id);
-        sendmessage($from_id, "💳 <b>اطلاعات واریز</b>\n\n" . $cardInfo . "\n\n🧾 کد پیگیری: <code>{$orderId}</code>\nپس از واریز، تصویر رسید یا توضیحات پرداخت را ارسال کن.", $keyboard, 'HTML');
+        sendmessage($from_id, "💳 <b>اطلاعات واریز به حساب نماینده</b>\\n\\n" . $cardInfo . "\\n\\n💰 مبلغ قابل واریز: <b>" . number_format($amount) . " تومان</b>\\n🧾 کد پیگیری: <code>{$orderId}</code>\\nپس از واریز، تصویر رسید یا توضیحات پرداخت را ارسال کن.", $keyboard, 'HTML');
         yazidAgentSendPaymentHelp('card');
         return true;
     }
