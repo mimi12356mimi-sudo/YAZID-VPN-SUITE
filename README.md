@@ -230,7 +230,7 @@ YAZID اسکریپت نصب و ابزار مدیریتی اختصاصی دارد
 برای دریافت و اجرای نصب‌کننده از شاخه اصلی:
 
 ```bash
-bash <(curl -fsSL "https://raw.githubusercontent.com/mimi12356mimi-sudo/YAZID-VPN-SUITE/main/install.sh")
+bash <(curl -fsSL "https://raw.githubusercontent.com/mimi12356mimi-sudo/YAZID-VPN-SUITE/main/scripts/install-new-vps.sh")
 ```
 
 ### فرمان‌های مدیریت
