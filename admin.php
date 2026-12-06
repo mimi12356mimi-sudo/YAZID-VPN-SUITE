@@ -8719,6 +8719,21 @@ if (isset($update["inline_query"])) {
         return;
     }
     $userdate = json_decode($user['Processing_value'], true);
+    $agentIdForQuota = (string) ($userdate['id_user'] ?? '');
+    $factoryQuotaCount = 0;
+    if ($agentIdForQuota !== '' && yazid_factory_admin_table_ready($pdo)) {
+        $factoryQuotaStmt = $pdo->prepare("SELECT COUNT(*) FROM yazid_bot_instances WHERE admin_id = ? AND status IN ('provisioning', 'active', 'paused', 'deleting')");
+        $factoryQuotaStmt->execute([$agentIdForQuota]);
+        $factoryQuotaCount = (int) $factoryQuotaStmt->fetchColumn();
+    }
+    $legacyQuotaStmt = $pdo->prepare('SELECT COUNT(*) FROM botsaz WHERE id_user = ?');
+    $legacyQuotaStmt->execute([$agentIdForQuota]);
+    $legacyQuotaCount = (int) $legacyQuotaStmt->fetchColumn();
+    if ($agentIdForQuota === '' || ($factoryQuotaCount + $legacyQuotaCount) >= 3) {
+        step("home", $from_id);
+        sendmessage($from_id, '❌ سهمیه سه ربات این نماینده تکمیل شده است؛ ربات جدید ساخته نشد.', $keyboardadmin, 'HTML');
+        return;
+    }
     step("home", $from_id);
     $admin_ids = json_encode(array_values(array_unique([strval($userdate['id_user']), $text])));
     $destination = __DIR__;
