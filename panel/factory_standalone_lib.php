@@ -72,6 +72,7 @@ function yazid_factory_standalone_create(PDO $parentPdo, string $token, string $
             VALUES (?, ?, ?, ?, ?, ?, '', 'provisioning')");
         $insert->execute([(int) $botId, $username, $customerTelegramId, $dbName, $folder, ybf_encrypt($token)]);
         $parentPdo->commit();
+        $instanceId = (int) $parentPdo->lastInsertId();
     } catch (Throwable $error) {
         if ($parentPdo->inTransaction()) $parentPdo->rollBack();
         throw $error;
@@ -145,7 +146,7 @@ function yazid_factory_standalone_create(PDO $parentPdo, string $token, string $
         if ($update->rowCount() !== 1) throw new RuntimeException('ثبت وضعیت نهایی ربات در Factory ناموفق بود.');
 
         return [
-            'instance_id' => (int) $parentPdo->lastInsertId(),
+            'instance_id' => $instanceId,
             'bot_id' => $botId,
             'username' => $username,
             'customer_telegram_id' => $customerTelegramId,
