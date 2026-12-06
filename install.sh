@@ -2562,7 +2562,7 @@ function install_bot() {
     # ╭──────────────────────── PHASE: DBROOT ──────────────────────╮
     if ! phase_done DBROOT; then
         if [ ! -f "$DB_ROOT_CREDENTIALS" ] || ! grep -q '\$pass' $DB_ROOT_CREDENTIALS 2>/dev/null; then
-            run_step "Configuring MySQL root access" "setup_mysql_root" \
+            run_step "Configuring MySQL root access" "STATE_DIR='$STATE_DIR' DB_ROOT_CREDENTIALS='$DB_ROOT_CREDENTIALS' DB_SERVICE='${DB_SERVICE:-mysql}' setup_mysql_root" \
                 || { show_step_error; install_pause "MySQL root setup"; }
         fi
         mark_phase DBROOT
