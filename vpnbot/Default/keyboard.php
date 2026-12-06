@@ -14,11 +14,11 @@ $buttonLabel = static function (string $key, string $fallback) use ($buttonTexts
     return $value;
 };
 $keyboarddate = [
-    'text_sell' => ['text' => $buttonLabel('buy', '🛍 خرید اشتراک'), 'callback_data' => 'buy', 'style' => 'primary'],
+    'text_sell' => ['text' => $buttonLabel('buy', '🛍 خرید اشتراک'), 'callback_data' => 'buy', 'style' => 'success'],
     'text_usertest' => ['text' => $buttonLabel('test', '🔑 سرویس تست'), 'callback_data' => 'test', 'style' => 'primary'],
     'text_Purchased_services' => ['text' => $buttonLabel('my_service', '🛒 سرویس‌های من'), 'callback_data' => 'backorder', 'style' => 'primary'],
     'accountwallet' => ['text' => $buttonLabel('wallet', '👤 حساب کاربری و کیف پول'), 'callback_data' => 'account', 'style' => 'primary'],
-    'text_support' => ['text' => $buttonLabel('support', '☎️ پشتیبانی'), 'callback_data' => 'support', 'style' => 'primary'],
+    'text_support' => ['text' => $buttonLabel('support', '☎️ پشتیبانی'), 'callback_data' => 'support', 'style' => 'danger'],
     'text_Admin' => ['text' => '🛠 پنل مدیریت', 'callback_data' => 'admin', 'style' => 'primary'],
 ];
 $list_admin = select("botsaz", "*", "bot_token", $ApiToken, "select");
@@ -40,7 +40,15 @@ if (!in_array($from_id, $admin_ids_decoded) && !in_array($from_id, $admin_idsmai
 $keyboard = ['keyboard' => [], 'resize_keyboard' => true, 'one_time_keyboard' => false, 'is_persistent' => true];
 $tempArray = [];
 foreach ($keyboarddate as $button) {
-    $tempArray[] = ['text' => $button['text']];
+    // Preserve Bot API 9.4 button styling and custom emoji icon metadata.
+    // Previously only "text" was copied, silently discarding every style.
+    $buttonPayload = ['text' => (string) ($button['text'] ?? '')];
+    foreach (['style', 'icon_custom_emoji_id'] as $optionalButtonField) {
+        if (isset($button[$optionalButtonField]) && $button[$optionalButtonField] !== '') {
+            $buttonPayload[$optionalButtonField] = $button[$optionalButtonField];
+        }
+    }
+    $tempArray[] = $buttonPayload;
     if (count($tempArray) === 2) {
         $keyboard['keyboard'][] = $tempArray;
         $tempArray = [];
