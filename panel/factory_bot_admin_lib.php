@@ -127,3 +127,10 @@ function yazid_factory_admin_legacy_list(PDO $pdo, string $agentId): array
     $stmt->execute([$agentId]);
     return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
 }
+
+
+function yazid_factory_admin_legacy_get(PDO $pdo, string $agentId): ?array
+{
+    $rows = yazid_factory_admin_legacy_list($pdo, $agentId);
+    return $rows[0] ?? null;
+}
