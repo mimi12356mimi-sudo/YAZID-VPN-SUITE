@@ -12,12 +12,63 @@ if (!in_array((string) $from_id, array_map('strval', is_array($admin_ids ?? null
 }
 
 require_once __DIR__ . '/panel/factory_bot_admin_lib.php';
+require_once __DIR__ . '/panel/factory_telegram_lib.php';
+
+// Add an independent reseller bot directly from Telegram; no web factory page.
+if (($user['step'] ?? '') === 'factory_bot_token') {
+    $factoryState = json_decode((string) ($user['Processing_value'] ?? ''), true);
+    $factoryAgentId = is_array($factoryState) ? (string) ($factoryState['factory_agent_id'] ?? '') : '';
+    if (!preg_match('/^[1-9][0-9]{4,19}$/', $factoryAgentId)) {
+        step('home', $from_id);
+        sendmessage($from_id, '❌ نشست افزودن ربات معتبر نیست؛ دوباره از مدیریت ربات نماینده شروع کن.', $keyboardadmin, 'HTML');
+        return;
+    }
+    if (trim((string) $text) === 'لغو' || trim((string) $text) === '/cancel') {
+        step('home', $from_id);
+        sendmessage($from_id, 'عملیات افزودن ربات لغو شد.', $keyboardadmin, 'HTML');
+        return;
+    }
+    try {
+        $agentCheck = select('user', '*', 'id', $factoryAgentId, 'select');
+        if (!$agentCheck || ($agentCheck['agent'] ?? 'f') === 'f') throw new RuntimeException('نماینده موردنظر پیدا نشد.');
+        $createdFactoryBot = ybf_create(trim((string) $text), $factoryAgentId);
+        step('home', $from_id);
+        $createdKeyboard = ['inline_keyboard' => [
+            [['text' => '🤖 مدیریت ربات‌های همین نماینده', 'callback_data' => 'managebotsell_' . $factoryAgentId]],
+            [['text' => '🔗 باز کردن @' . $createdFactoryBot['username'], 'url' => $createdFactoryBot['url']]],
+        ]];
+        sendmessage($from_id, '✅ ربات نماینده با موفقیت ساخته و وب‌هوک آن فعال شد.\n\n🤖 @' . htmlspecialchars($createdFactoryBot['username'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '\n👤 نماینده: <code>' . $factoryAgentId . '</code>\n\nاطلاعات و دیتابیس این ربات مستقل است.', json_encode($createdKeyboard, JSON_UNESCAPED_UNICODE), 'HTML');
+    } catch (Throwable $factoryCreateError) {
+        step('home', $from_id);
+        sendmessage($from_id, '❌ ساخت ربات انجام نشد:\n' . htmlspecialchars($factoryCreateError->getMessage(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), json_encode(['keyboard' => [[['text' => 'لغو']]], 'resize_keyboard' => true]), 'HTML');
+    }
+    return;
+}
 
 // Main-bot representative manager: show legacy and factory-created bots together.
 if (!empty($callback_query_id)
     && (in_array((string) $from_id, array_map('strval', is_array($admin_ids ?? null) ? $admin_ids : []), true)
         || (($adminrulecheck['rule'] ?? '') === 'administrator'))) {
-    if ($datain === 'agentlistusers') {
+    if (preg_match('/^factoryadd_([0-9]+)$/', (string) $datain, $factoryAddMatch)) {
+        telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id]);
+        $factoryAgentId = $factoryAddMatch[1];
+        $agentCheck = select('user', '*', 'id', $factoryAgentId, 'select');
+        if (!$agentCheck || ($agentCheck['agent'] ?? 'f') === 'f') {
+            Editmessagetext($from_id, $message_id, '❌ نماینده موردنظر پیدا نشد.', json_encode(['inline_keyboard' => [[['text' => 'بازگشت', 'callback_data' => 'managebotsell_' . $factoryAgentId]]]], JSON_UNESCAPED_UNICODE));
+            return;
+        }
+        $factoryRows = yazid_factory_admin_list($pdo, $factoryAgentId);
+        $legacyRow = select('botsaz', '*', 'id_user', $factoryAgentId, 'select');
+        $factoryTotal = count($factoryRows) + (($legacyRow && !empty($legacyRow['bot_token'])) ? 1 : 0);
+        if ($factoryTotal >= 3) {
+            Editmessagetext($from_id, $message_id, '❌ سقف ۳ ربات این نماینده تکمیل شده است.', json_encode(['inline_keyboard' => [[['text' => 'بازگشت به مدیریت ربات‌ها', 'callback_data' => 'managebotsell_' . $factoryAgentId]]]], JSON_UNESCAPED_UNICODE));
+            return;
+        }
+        savedata('clear', 'factory_agent_id', $factoryAgentId);
+        step('factory_bot_token', $from_id);
+        Editmessagetext($from_id, $message_id, "➕ <b>افزودن ربات نماینده</b>\n\nتوکن ربات جدید را که از BotFather گرفتی ارسال کن.\n\n📦 ظرفیت استفاده‌شده: <b>{$factoryTotal}/3</b>\n🔒 توکن به‌صورت رمزنگاری‌شده ذخیره می‌شود.\n\nبرای لغو، «لغو» را بفرست.", null, 'HTML');
+        return;
+    } elseif ($datain === 'agentlistusers') {
         telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id]);
         $agentTypeKeyboard = ['inline_keyboard' => [
             [
@@ -91,12 +142,8 @@ if (!empty($callback_query_id)
             : "\n➕ امکان ساخت " . (3 - $count) . " ربات دیگر وجود دارد.";
         if ($count > 0) $message .= "\n\nبرای مدیریت هر ربات، دکمه مربوط به همان ربات را بزن.";
         if (!$factoryBots && !$legacyBot) $message .= "\n\nهنوز رباتی برای این نماینده ساخته نشده است.";
-        $buttons[] = [[
-            'text' => '🏭 رفتن به ربات‌ساز و ساخت/مدیریت ربات‌ها',
-            'url' => 'https://' . $domainhosts . '/panel/bot_factory.php',
-        ]];
-        if (!$factoryBots && !$legacyBot) {
-            $buttons[] = [['text' => $textbotlang['keyboard']['activateSalesBot'], 'callback_data' => 'createbot_' . $agentId]];
+        if ($count < 3) {
+            $buttons[] = [['text' => '➕ افزودن ربات نماینده', 'callback_data' => 'factoryadd_' . $agentId]];
         }
         $buttons[] = [['text' => $textbotlang['Admin']['backAdminBtn'], 'callback_data' => 'manageuser_' . $agentId]];
         Editmessagetext($from_id, $message_id, $message, json_encode(['inline_keyboard' => $buttons], JSON_UNESCAPED_UNICODE));
@@ -212,7 +259,7 @@ if (!empty($callback_query_id)
                 $label = (string) $item['status'] === 'active' ? '🟢 فعال' : '⏸ متوقف';
                 $buttons[] = [['text' => '@' . (string) $item['bot_username'] . ' · ' . $label, 'callback_data' => 'managefactorybot_' . $agentId . '_' . (int) $item['id']]];
             }
-            $buttons[] = [['text' => '🏭 ربات‌ساز', 'url' => 'https://' . $domainhosts . '/panel/bot_factory.php']];
+            if (count($rows) < 3) $buttons[] = [['text' => '➕ افزودن ربات نماینده', 'callback_data' => 'factoryadd_' . $agentId]];
             $buttons[] = [['text' => '↩️ بازگشت به نماینده', 'callback_data' => 'manageuser_' . $agentId]];
             $message = '✅ ربات انتخاب‌شده حذف شد. سایر ربات‌های نماینده و اطلاعاتشان دست‌نخورده باقی ماندند.\n\n📦 تعداد باقی‌مانده: ' . count($rows) . '/3';
             Editmessagetext($from_id, $message_id, $message, json_encode(['inline_keyboard' => $buttons], JSON_UNESCAPED_UNICODE));
@@ -2738,15 +2785,6 @@ elseif ($datain == "systemsms") {
     sendmessage($from_id, $textbotlang['Admin']['SettingnowPayment']['saveApi'], $keyboardvariza, 'HTML');
     config_set('pay', "variza_webhook_secret", trim($text));
     step('home', $from_id);
-} elseif ($text === ($textbotlang['bottext']['factory_button'] ?? '🤖 ربات‌ساز اختصاصی YAZID') && $adminrulecheck['rule'] === "administrator") {
-    $factoryUrl = "https://" . $domainhosts . "/panel/bot_factory.php";
-    $factoryKeyboard = json_encode([
-        'inline_keyboard' => [
-            [['text' => $textbotlang['bottext']['factory_open_button'], 'url' => $factoryUrl]],
-            [['text' => $textbotlang['bottext']['factory_back_button'], 'callback_data' => 'admin']]
-        ]
-    ], JSON_UNESCAPED_UNICODE);
-    sendmessage($from_id, $textbotlang['bottext']['factory_message'], $factoryKeyboard, 'HTML');
 } elseif ($text == $textbotlang['Admin']['btnKeyboard']['managementPanel'] && $adminrulecheck['rule'] == "administrator") {
     sendmessage($from_id, $textbotlang['Admin']['managepanel']['getLoc'], $json_list_marzban_panel, 'HTML');
     step('GetLocationEdit', $from_id);
