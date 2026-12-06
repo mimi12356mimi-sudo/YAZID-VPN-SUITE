@@ -78,6 +78,93 @@ function yazidPrepareAgentEmojiPayload(array $datas, bool $fallback = false): ar
     return $datas;
 }
 
+function yazidApplyPremiumEmojiMap(array $datas): array
+{
+    if (!function_exists('config_get')) {
+        return $datas;
+    }
+
+    $rawRules = config_get('setting', 'premium_emoji_map', '[]');
+    $rules = is_array($rawRules) ? $rawRules : json_decode((string)$rawRules, true);
+    if (!is_array($rules) || !$rules) {
+        return $datas;
+    }
+
+    $validRules = [];
+    foreach ($rules as $rule) {
+        if (!is_array($rule)) continue;
+        $emoji = (string)($rule['emoji'] ?? '');
+        $id = (string)($rule['id'] ?? '');
+        if ($emoji === '' || !preg_match('/^[0-9]{5,30}$/', $id)) continue;
+        $validRules[] = ['emoji' => $emoji, 'id' => $id];
+    }
+    if (!$validRules) return $datas;
+
+    // Match longer emoji sequences first (for example family/ZWJ emoji).
+    usort($validRules, static fn($a, $b) => mb_strlen($b['emoji'], 'UTF-8') <=> mb_strlen($a['emoji'], 'UTF-8'));
+
+    $replaceText = static function (string $value, bool &$changed) use ($validRules): string {
+        // Keep explicitly-authored Telegram custom emoji tags intact and only
+        // map ordinary text outside those tags.
+        $parts = preg_split('~(<tg-emoji\\b[^>]*>.*?</tg-emoji>)~isu', $value, -1, PREG_SPLIT_DELIM_CAPTURE);
+        if (!is_array($parts)) return $value;
+        foreach ($parts as $index => $part) {
+            if ($index % 2 === 1) continue;
+            foreach ($validRules as $rule) {
+                if (strpos($part, $rule['emoji']) === false) continue;
+                $tag = '<tg-emoji emoji-id="' . $rule['id'] . '">' . htmlspecialchars($rule['emoji'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</tg-emoji>';
+                $part = str_replace($rule['emoji'], $tag, $part);
+                $changed = true;
+            }
+            $parts[$index] = $part;
+        }
+        return implode('', $parts);
+    };
+
+    $changedText = false;
+    $parseMode = strtolower((string)($datas['parse_mode'] ?? ''));
+    foreach (['text', 'caption'] as $field) {
+        if (!isset($datas[$field]) || !is_string($datas[$field])) continue;
+        if ($parseMode !== '' && $parseMode !== 'html') continue;
+        $datas[$field] = $replaceText($datas[$field], $changedText);
+    }
+    if ($changedText && $parseMode === '') {
+        $datas['parse_mode'] = 'HTML';
+    }
+
+    if (isset($datas['reply_markup']) && is_string($datas['reply_markup'])) {
+        $markup = json_decode($datas['reply_markup'], true);
+        if (is_array($markup)) {
+            $changedMarkup = false;
+            foreach (['keyboard', 'inline_keyboard'] as $keyboardType) {
+                if (!isset($markup[$keyboardType]) || !is_array($markup[$keyboardType])) continue;
+                foreach ($markup[$keyboardType] as $rowIndex => $row) {
+                    if (!is_array($row)) continue;
+                    foreach ($row as $buttonIndex => $button) {
+                        $wasString = is_string($button);
+                        if ($wasString) $button = ['text' => $button];
+                        if (!is_array($button) || !is_string($button['text'] ?? null)) continue;
+                        $buttonChanged = false;
+                        $button['text'] = $replaceText($button['text'], $buttonChanged);
+                        if ($buttonChanged) {
+                            $changedMarkup = true;
+                            $markup[$keyboardType][$rowIndex][$buttonIndex] = $button;
+                        } elseif ($wasString) {
+                            $markup[$keyboardType][$rowIndex][$buttonIndex] = $button;
+                        }
+                    }
+                }
+            }
+            if ($changedMarkup) {
+                $encoded = json_encode($markup, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                if ($encoded !== false) $datas['reply_markup'] = $encoded;
+            }
+        }
+    }
+
+    return $datas;
+}
+
 function yazidConvertPremiumEmojiEntities(string $value, $entities): string
 {
     if ($value === '' || !is_array($entities)) {
@@ -311,6 +398,7 @@ function telegram($method, $datas = [], $botToken = null)
     $url = "https://api.telegram.org/bot" . $requestToken . "/" . $method;
     if (is_array($datas)) {
         $datas = yazidApplyAgentTextOverrides($datas);
+        $datas = yazidApplyPremiumEmojiMap($datas);
         if (isset($datas['reply_markup'])) {
             $datas['reply_markup'] = yazidApplyAgentButtonStyles($datas['reply_markup']);
         }
