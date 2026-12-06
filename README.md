@@ -7,18 +7,18 @@
 <div align="center">
   <img src="assets/yazid-logo.svg" alt="YAZID" width="170">
 
-  <h1>YAZID</h1>
+  <h1>YAZID SUITE</h1>
   <p><strong>سامانه یکپارچه مدیریت فروش، اشتراک و زیرساخت سرویس‌های VPN</strong></p>
   <p>از ربات تلگرام و تجربه خرید در Mini App تا پنل مدیریت، نمایندگی‌ها و اتصال چندپنلی</p>
 
   <p>
     <a href="https://t.me/vpnyazid">کانال رسمی</a> ·
     <a href="https://t.me/YazidSup">پشتیبانی</a> ·
-    <a href="https://github.com/mimi12356mimi-sudo/YAZID-VPN-SUITE">مخزن GitHub</a>
+    <a href="https://github.com/mimi12356mimi-sudo/YAZID-VPN-SUITE">مخزن رسمی YAZID SUITE</a>
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/Project-YAZID-1687d9?style=for-the-badge" alt="YAZID">
+    <img src="https://img.shields.io/badge/Project-YAZID--SUITE-8A2BE2?style=for-the-badge" alt="YAZID">
     <img src="https://img.shields.io/badge/Platform-Telegram-229ED9?style=for-the-badge&logo=telegram&logoColor=white" alt="Telegram">
     <img src="https://img.shields.io/badge/Language-PHP-777BB4?style=for-the-badge&logo=php&logoColor=white" alt="PHP">
     <img src="https://img.shields.io/badge/License-AGPL--3.0-green?style=for-the-badge" alt="AGPL-3.0">
@@ -45,9 +45,9 @@
 
 ---
 
-## معرفی YAZID
+## معرفی YAZID SUITE
 
-**YAZID** یک مجموعه نرم‌افزاری برای راه‌اندازی و مدیریت کسب‌وکار فروش سرویس‌های VPN و پروکسی است. هدف پروژه این است که ابزارهای موردنیاز فروشنده در یک سامانه منسجم کنار هم قرار بگیرند: ارتباط با مشتری در تلگرام، مدیریت از طریق پنل وب، تجربه خرید در Mini App، مدیریت نمایندگان، اتصال به پنل‌های سرویس‌دهنده و نگهداری نصب روی سرور.
+**YAZID SUITE** یک مجموعه نرم‌افزاری برای راه‌اندازی و مدیریت کسب‌وکار فروش سرویس‌های VPN و پروکسی است. هدف پروژه این است که ابزارهای موردنیاز فروشنده در یک سامانه منسجم کنار هم قرار بگیرند: ارتباط با مشتری در تلگرام، مدیریت از طریق پنل وب، تجربه خرید در Mini App، مدیریت نمایندگان، اتصال به پنل‌های سرویس‌دهنده و نگهداری نصب روی سرور.
 
 YAZID به یک پنل VPN خاص محدود نیست. لایه Driver برای اتصال به سرویس‌دهنده‌های مختلف طراحی شده تا مدیر بتواند متناسب با زیرساخت خود پنل‌های موردنیازش را به سامانه متصل کند. تنظیمات فروش، محصولات، کاربران، پرداخت‌ها و محتوای ربات نیز از بخش‌های مدیریتی قابل کنترل هستند.
 
