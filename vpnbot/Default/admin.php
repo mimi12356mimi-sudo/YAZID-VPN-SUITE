@@ -88,8 +88,9 @@ if ($text === '💳 مالی' || $datain === 'agentfinance') {
         $rows[] = [['text' => '✏️ ' . $label, 'callback_data' => 'agentfinance_edit_' . $field]];
     }
     $rows[] = [['text' => '↩️ بازگشت به مالی', 'callback_data' => 'agentfinance']];
-    $gatewayHint = $gatewayId === 'variza' ? "\\n\\n🔗 آدرس وب‌هوک واریزا را در پنل درگاه ثبت کن:\\n<code>https://{$domainhosts}/payment/variza_webhook.php</code>" : '';
-    Editmessagetext($from_id, $message_id, '⚙️ <b>' . htmlspecialchars($gateway['label'], ENT_QUOTES, 'UTF-8') . '</b>\\nوضعیت: ' . ($enabled ? 'فعال' : 'غیرفعال') . '\\n\\nابتدا اطلاعات درگاه را کامل کن؛ سپس آن را فعال کن.' . $gatewayHint, json_encode(['inline_keyboard' => $rows], JSON_UNESCAPED_UNICODE), 'HTML');
+    $gatewayHint = $gatewayId === 'variza' ? PHP_EOL . PHP_EOL . '🔗 آدرس وب‌هوک واریزا را در پنل درگاه ثبت کن:' . PHP_EOL . '<code>https://' . $domainhosts . '/payment/variza_webhook.php</code>' : '';
+    $gatewayDescription = '⚙️ <b>' . htmlspecialchars($gateway['label'], ENT_QUOTES, 'UTF-8') . '</b>' . PHP_EOL . 'وضعیت: ' . ($enabled ? 'فعال' : 'غیرفعال') . PHP_EOL . PHP_EOL . 'ابتدا اطلاعات درگاه را کامل کن؛ سپس آن را فعال کن.' . $gatewayHint;
+    Editmessagetext($from_id, $message_id, $gatewayDescription, json_encode(['inline_keyboard' => $rows], JSON_UNESCAPED_UNICODE), 'HTML');
     return;
 } elseif (preg_match('/^agentfinance_toggle_([a-z0-9]+)$/', (string) $datain, $financeToggleMatch) && isset($agentFinanceCatalog[$financeToggleMatch[1]])) {
     $gatewayId = $financeToggleMatch[1];
