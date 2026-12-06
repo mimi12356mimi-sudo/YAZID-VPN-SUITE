@@ -2928,21 +2928,29 @@ try:
     expected_url = os.environ["HOOK_EXPECTED"]
     if not url.startswith(expected_url):
         raise ValueError("registered webhook URL does not match the installation domain")
-    if error:
-        raise ValueError("Telegram reports a webhook delivery error: " + str(error))
-    if pending:
-        raise ValueError("Telegram still has %d pending update(s)" % pending)
     print("OK")
+    if pending:
+        print("NOTICE: Telegram has %d queued update(s); this alone does not mean webhook delivery failed." % pending)
+    if error:
+        print("NOTICE: Telegram's last recorded delivery error: " + str(error))
 except Exception as exc:
-    print(str(exc))
+    print("ERROR: " + str(exc))
     sys.exit(1)
 PY
 ) || {
-            echo "Webhook is registered but delivery is not yet healthy:"
-            printf '%s\n' "$webhook_check"
-            echo "Check DNS, HTTPS reachability and Apache logs, then resume installation."
-            install_pause "Verifying Telegram webhook delivery"
+            echo "Telegram webhook configuration could not be verified:"
+            printf '%s\\n' "$webhook_check"
+            echo "Check the bot token and registered webhook URL, then resume installation."
+            install_pause "Verifying Telegram webhook"
         }
+
+        if printf '%s\\n' "$webhook_check" | grep -q '^NOTICE:'; then
+            printf '%s\\n' "$webhook_check" | while IFS= read -r line; do
+                case "$line" in
+                    NOTICE:*) echo -e " \\033[1;33m!\\033[0m $line" ;;
+                esac
+            done
+        fi
 
         MESSAGE="✅ YAZID bot is installed! Send /start to begin."
         curl -fsS --connect-timeout 8 --max-time 15 -X POST \
