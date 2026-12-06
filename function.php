@@ -647,7 +647,30 @@ function agentPaymentSettingsForToken(string $token): array
         $stmt->execute([$token]);
         $raw = $stmt->fetchColumn();
         $settings = is_string($raw) ? json_decode($raw, true) : [];
-        $payment = is_array($settings) && is_array($settings['agent_payment'] ?? null) ? $settings['agent_payment'] : [];
+        $storedPayment = is_array($settings) && is_array($settings['agent_payment'] ?? null) ? $settings['agent_payment'] : [];
+
+        // Never inherit a missing reseller credential or gateway option from
+        // the main bot's global pay scope. Empty tenant values deliberately
+        // shadow global values until this reseller enters its own settings.
+        $tenantPaymentKeys = [
+            'Cartstatus', 'nowpaymentstatus', 'statusnowpayment', 'statusSwapWallet', 'statustarnado',
+            'statusiranpay4', 'statusiranpay3', 'statusaqayepardakht', 'zarinpalstatus', 'variza_status',
+            'digistatus', 'statusstar',
+            'minbalancecart', 'maxbalancecart', 'chashbackcart', 'helpcart',
+            'apinowpayment', 'minbalanceplisio', 'maxbalanceplisio', 'chashbackplisio', 'helpplisio',
+            'marchent_tronseller', 'minbalancenowpayment', 'maxbalancenowpayment', 'cashbacknowpayment', 'helpnowpayment',
+            'marchent_floypay', 'minbalanceiranpay1', 'maxbalanceiranpay1', 'chashbackiranpay1', 'helpiranpay1',
+            'apiternado', 'minbalanceiranpay2', 'maxbalanceiranpay2', 'feeternado', 'feestatusternado', 'chashbackiranpay2', 'helpiranpay2',
+            'apiiranpay', 'walletaddress', 'minbalanceiranpay', 'maxbalanceiranpay', 'chashbackiranpay3', 'helpiranpay3',
+            'apiiranpay4', 'endpointiranpay4', 'minbalanceiranpay4', 'maxbalanceiranpay4', 'dailylimitiranpay4', 'chashbackiranpay4', 'helpiranpay4',
+            'merchant_id_aqayepardakht', 'minbalanceaqayepardakht', 'maxbalanceaqayepardakht', 'chashbackaqaypardokht', 'helpaqayepardakht',
+            'merchant_zarinpal', 'minbalancezarinpal', 'maxbalancezarinpal', 'chashbackzarinpal', 'helpzarinpal',
+            'variza_api_token', 'variza_webhook_secret', 'minbalancevariza', 'maxbalancevariza', 'chashbackvariza', 'helpvariza',
+            'minbalancedigitaltron', 'maxbalancedigitaltron', 'helpofflinearze',
+            'minbalancestar', 'maxbalancestar', 'chashbackstar', 'helpstar',
+        ];
+        $payment = array_fill_keys($tenantPaymentKeys, '');
+        $payment = array_merge($payment, $storedPayment);
         return $cache[$token] = $payment;
     } catch (Throwable $e) {
         error_log('Unable to load reseller payment settings: ' . $e->getMessage());
