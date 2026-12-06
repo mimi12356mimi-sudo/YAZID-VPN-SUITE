@@ -136,6 +136,28 @@ function yazidAgentPaymentInsert(string $orderId, string $method, int $userId, i
     $stmt->execute([$userId, $orderId, date('Y/m/d H:i:s'), $amount, 'Unpaid', $method, $dec, '0 | 0', $ApiToken]);
 }
 
+function yazidAgentSendPaymentHelp(string $gateway): void
+{
+    global $from_id;
+    $keys = [
+        'card' => 'helpcart', 'plisio' => 'helpplisio', 'nowpayment' => 'helpnowpayment',
+        'iranpay1' => 'helpiranpay1', 'iranpay2' => 'helpiranpay2', 'iranpay3' => 'helpiranpay3',
+        'iranpay4' => 'helpiranpay4', 'aqayepardakht' => 'helpaqayepardakht', 'zarinpal' => 'helpzarinpal',
+        'variza' => 'helpvariza', 'digi' => 'helpofflinearze', 'star' => 'helpstar',
+    ];
+    if (!isset($keys[$gateway])) return;
+    $raw = config_get('pay', $keys[$gateway], '2');
+    if ($raw === null || $raw === '' || $raw === '2') return;
+    $data = is_string($raw) ? json_decode($raw, true) : null;
+    if (is_array($data)) {
+        if (($data['type'] ?? '') === 'text' && !empty($data['text'])) sendmessage($from_id, $data['text'], null, 'HTML');
+        elseif (($data['type'] ?? '') === 'photo' && !empty($data['photoid'])) sendphoto($from_id, $data['photoid'], $data['text'] ?? '');
+        elseif (($data['type'] ?? '') === 'video' && !empty($data['videoid'])) sendvideo($from_id, $data['videoid'], $data['text'] ?? '');
+        return;
+    }
+    sendmessage($from_id, (string) $raw, null, 'HTML');
+}
+
 function yazidAgentPaymentSendLink(string $orderId, string $method, int $amount, string $url, string $label = 'رفتن به صفحه پرداخت'): void
 {
     global $from_id, $textbotlang, $keyboard;
@@ -200,6 +222,7 @@ function yazidAgentCreatePayment(string $gateway, int $amount): bool
         savedata('clear', 'id_order', $orderId);
         step('getresidcart', $from_id);
         sendmessage($from_id, "💳 <b>اطلاعات واریز</b>\n\n" . $cardInfo . "\n\n🧾 کد پیگیری: <code>{$orderId}</code>\nپس از واریز، تصویر رسید یا توضیحات پرداخت را ارسال کن.", $keyboard, 'HTML');
+        yazidAgentSendPaymentHelp('card');
         return true;
     }
 
@@ -257,6 +280,7 @@ function yazidAgentCreatePayment(string $gateway, int $amount): bool
         step('getresidcart', $from_id);
         $voucherKeyboard = json_encode(['inline_keyboard' => [[['text' => 'باز کردن درگاه پرداخت', 'url' => 'https://t.me/AvidTrx_Bot?start=' . rawurlencode($dec)]]]], JSON_UNESCAPED_UNICODE);
         sendmessage($from_id, "🇮🇷 <b>ایران‌پی ۳</b>\\nفاکتور: <code>{$orderId}</code>\\nمبلغ: " . number_format($amount) . " تومان\\nابتدا پرداخت را در ربات درگاه انجام بده، سپس رسید/کد پرداخت را همین‌جا ارسال کن تا مدیر بررسی کند.", $voucherKeyboard, 'HTML');
+        yazidAgentSendPaymentHelp('iranpay3');
         return true;
     } elseif ($gateway === 'digi') {
         $rates = rate_arze();
@@ -269,6 +293,7 @@ function yazidAgentCreatePayment(string $gateway, int $amount): bool
         savedata('clear', 'id_order', $orderId);
         step('getresidcart', $from_id);
         sendmessage($from_id, "₿ <b>پرداخت رمزارزی</b>\n\nآدرس کیف پول: <code>" . htmlspecialchars($wallet, ENT_QUOTES, 'UTF-8') . "</code>\nمقدار تقریبی: <b>{$trx} TRX</b>\nمبلغ فاکتور: " . number_format($amount) . " تومان\nکد پیگیری: <code>{$orderId}</code>\n\nپس از پرداخت، رسید را ارسال کن.", $keyboard, 'HTML');
+        yazidAgentSendPaymentHelp('digi');
         return true;
     } elseif ($gateway === 'star') {
         $rates = rate_arze();
@@ -289,6 +314,7 @@ function yazidAgentCreatePayment(string $gateway, int $amount): bool
     if ($method === '' || $url === '') return yazidAgentPaymentFailed();
     yazidAgentPaymentInsert($orderId, $method, (int) $from_id, $amount, $dec);
     yazidAgentPaymentSendLink($orderId, $method, $amount, $url, $gateway === 'star' ? 'پرداخت با Telegram Stars' : 'پرداخت آنلاین');
+    yazidAgentSendPaymentHelp($gateway);
     return true;
 }
 
