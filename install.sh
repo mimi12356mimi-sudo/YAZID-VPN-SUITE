@@ -1652,40 +1652,70 @@ function import_bot() {
 
 function show_menu() {
     while true; do
-    show_logo
-    local m2="" m4="" m5=""
-    [ "$DASH_UPDATE" = 1 ] && m2=" ${C_KEY}●${CR}"
-    [ "$DASH_PHP_BAD" = 1 ] && m4=" ${C_BAD}▲${CR}"
-    [ "$DASH_SSL" = 1 ] && m5=" ${C_KEY}●${CR}"
-    if [ "$UI_W" -ge 80 ]; then
-        _cols 22 " ${C_BORDER}BOT${CR}" 26 "${C_BORDER}MAINTENANCE${CR}" 32 "${C_BORDER}TOOLS${CR}"
-        _cols 22 " ${C_KEY}[1]${CR} Install" 26 "${C_KEY}[4]${CR} Update PHP${m4}" 32 "${C_KEY}[7]${CR} Migrate Free → Pro ${C_DIM}(Beta)${CR}"
-        _cols 22 " ${C_KEY}[2]${CR} Update${m2}" 26 "${C_KEY}[5]${CR} Renew SSL${m5}" 32 "${C_KEY}[8]${CR} Help & parameters"
-        _cols 22 " ${C_KEY}[3]${CR} Remove" 26 "${C_KEY}[6]${CR} Backup database" 32 "${C_KEY}[9]${CR} Import database ${C_DIM}(Beta)${CR}"
-        _cols 22 "" 26 "" 32 "${C_KEY}[0]${CR} Exit"
-    else
-        _cols 20 " ${C_KEY}[1]${CR} Install" 20 "${C_KEY}[6]${CR} Backup"
-        _cols 20 " ${C_KEY}[2]${CR} Update${m2}" 20 "${C_KEY}[7]${CR} Migrate"
-        _cols 20 " ${C_KEY}[3]${CR} Remove" 20 "${C_KEY}[8]${CR} Help"
-        _cols 20 " ${C_KEY}[4]${CR} PHP${m4}" 20 "${C_KEY}[9]${CR} Import"
-        _cols 20 " ${C_KEY}[5]${CR} SSL${m5}" 20 "${C_KEY}[0]${CR} Exit"
-    fi
-    _rule
-    printf " ${C_PROMPT}❯${CR} Select ${C_DIM}[0-9]${CR}: "
-    read -r option || exit 0
-    case $option in
-        1) install_bot ;;
-        2) update_bot ;;
-        3) remove_bot ;;
-        4) update_php ;;
-        5) renew_ssl ;;
-        6) backup_bot ;;
-        7) migrate_to_pro ;;
-        8) show_help_screen ;;
-        9) import_bot ;;
-        0) echo -e "\n${C_OK}Exiting...${CR}"; exit 0 ;;
-        *) echo -e "\n${C_BAD}Invalid option. Please try again.${CR}"; sleep 1; continue ;;
-    esac
+        _measure
+        clear
+        local installed_version latest_version menu_status
+        installed_version=$(get_installed_version)
+        latest_version=$(get_latest_version)
+        if [ -f "$CONFIG_FILE_DEFAULT" ]; then
+            menu_status="${C_OK}● ONLINE INSTALLATION${CR}"
+        else
+            menu_status="${C_KEY}○ READY TO INSTALL${CR}"
+        fi
+
+        echo
+        _lr " ${C_BORDER}╭──────────────────────────────────────────────────────────────╮${CR}" " "
+        _lr " ${C_BORDER}│${CR}  ${C_OK}▌${CR} ${C_TITLE}Y A Z I D${CR}  ${C_DIM}V P N   S U I T E${CR}" " "
+        _lr " ${C_BORDER}│${CR}  ${C_DIM}YOUR SERVER. YOUR NETWORK. YOUR CONTROL.${CR}" " "
+        _lr " ${C_BORDER}│${CR}  ${menu_status}" " "
+        if [ -n "$installed_version" ]; then
+            _lr " ${C_BORDER}│${CR}  ${C_DIM}Installed${CR} ${C_TITLE}${installed_version}${CR}  ${C_DIM}Latest${CR} ${C_KEY}${latest_version:-unknown}${CR}" " "
+        else
+            _lr " ${C_BORDER}│${CR}  ${C_DIM}Fresh deployment · secure setup · simple management${CR}" " "
+        fi
+        _lr " ${C_BORDER}╰──────────────────────────────────────────────────────────────╯${CR}" " "
+        echo
+
+        if [ "$UI_W" -ge 72 ]; then
+            _cols 36 " ${C_BORDER}01  DEPLOYMENT${CR}" 36 "${C_BORDER}02  SERVER CARE${CR}"
+            _cols 36 " ${C_KEY}[1]${CR}  Install YAZID" 36 "${C_KEY}[4]${CR}  PHP Runtime"
+            _cols 36 " ${C_KEY}[2]${CR}  Update YAZID" 36 "${C_KEY}[5]${CR}  SSL Certificate"
+            _cols 36 " ${C_KEY}[3]${CR}  Remove YAZID" 36 "${C_KEY}[6]${CR}  Database Backup"
+            echo
+            _cols 36 " ${C_BORDER}03  DATA & RECOVERY${CR}" 36 "${C_BORDER}04  ADVANCED TOOLS${CR}"
+            _cols 36 " ${C_KEY}[9]${CR}  Import Database ${C_DIM}(Beta)${CR}" 36 "${C_KEY}[7]${CR}  Free → Pro Migration ${C_DIM}(Beta)${CR}"
+            _cols 36 "" 36 "${C_KEY}[8]${CR}  Help & Parameters"
+            echo
+        else
+            _sec "DEPLOYMENT"
+            _mi 1 "Install YAZID"
+            _mi 2 "Update YAZID"
+            _mi 3 "Remove YAZID"
+            _sec "SERVER CARE"
+            _mi 4 "PHP Runtime"
+            _mi 5 "SSL Certificate"
+            _mi 6 "Database Backup"
+            _sec "ADVANCED"
+            _mi 7 "Free to Pro Migration (Beta)"
+            _mi 8 "Help & Parameters"
+            _mi 9 "Import Database (Beta)"
+        fi
+        _rule
+        printf " ${C_PROMPT}YAZID ❯${CR} Select an option ${C_DIM}[0-9]${CR}  ${C_DIM}· 0 to exit${CR}: "
+        read -r option || exit 0
+        case "$option" in
+            1) install_bot ;;
+            2) update_bot ;;
+            3) remove_bot ;;
+            4) update_php ;;
+            5) renew_ssl ;;
+            6) backup_bot ;;
+            7) migrate_to_pro ;;
+            8) show_help_screen ;;
+            9) import_bot ;;
+            0) echo -e "\\n${C_OK}YAZID session closed. See you soon.${CR}"; exit 0 ;;
+            *) echo -e "\\n${C_BAD}Invalid selection. Choose an option from 0 to 9.${CR}"; sleep 1 ;;
+        esac
     done
 }
 
