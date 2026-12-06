@@ -10,6 +10,58 @@ if (!in_array((string) $from_id, array_map('strval', is_array($admin_ids ?? null
     && (($adminrulecheck['rule'] ?? '') !== 'administrator')) {
     return;
 }
+
+// Reliable first-pass dispatcher for the main bot's representative screens.
+if (!empty($callback_query_id) && ($adminrulecheck['rule'] ?? '') === 'administrator') {
+    if ($datain === 'agentlistusers') {
+        telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id]);
+        $agentTypeKeyboard = ['inline_keyboard' => [
+            [
+                ['text' => 'n', 'callback_data' => 'agenttypshowlist_n'],
+                ['text' => 'n2', 'callback_data' => 'agenttypshowlist_n2'],
+            ],
+            [['text' => $textbotlang['keyboard']['allAgents'], 'callback_data' => 'agenttypshowlist_all']],
+        ]];
+        Editmessagetext($from_id, $message_id, $textbotlang['Admin']['agent']['selectGroup'], json_encode($agentTypeKeyboard, JSON_UNESCAPED_UNICODE));
+        return;
+    }
+    if (preg_match('/^managebotsell_([0-9]+)$/', (string) $datain, $directAgentMatch)) {
+        telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id]);
+        $directAgentId = $directAgentMatch[1];
+        $directAgent = select('user', '*', 'id', $directAgentId, 'select');
+        if (!$directAgent || ($directAgent['agent'] ?? 'f') === 'f') {
+            Editmessagetext($from_id, $message_id, $textbotlang['Admin']['agentbot']['noneFound'], $keyboardadmin);
+            return;
+        }
+        $directBot = select('botsaz', '*', 'id_user', $directAgentId, 'select');
+        if ($directBot && !empty($directBot['bot_token'])) {
+            $directBotName = htmlspecialchars((string) ($directBot['username'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $directSecretInfo = ensureAgentWebhookSecret($directBot);
+            $directSecret = (string) ($directSecretInfo['secret'] ?? ($directBot['webhook_secret'] ?? ''));
+            $directBotInfo = telegram('getMe', [], $directBot['bot_token']);
+            $directHookInfo = telegram('getWebhookInfo', [], $directBot['bot_token']);
+            $directExpectedHook = "https://{$domainhosts}/vpnbot/{$directAgentId}{$directBot['username']}/index.php?secret=" . $directSecret;
+            $directHookActive = !empty($directHookInfo['ok']) && hash_equals($directExpectedHook, (string) ($directHookInfo['result']['url'] ?? ''));
+            $directStatus = empty($directBotInfo['ok']) ? $textbotlang['Admin']['agentbot']['statusFailed'] : ($directHookActive ? $textbotlang['Admin']['agentbot']['statusActive'] : '⚠️ وب‌هوک نیازمند بررسی');
+            $directMessage = sprintf($textbotlang['Admin']['agentbot']['managementTitle'], $directBotName, $directAgentId, $directStatus);
+            $directKeyboard = ['inline_keyboard' => [
+                [['text' => $textbotlang['keyboard']['changeSalesBotToken'], 'callback_data' => "changebotselltok_{$directAgentId}"]],
+                [['text' => $directHookActive ? '⏸ توقف ربات نمایندگی' : '▶️ فعال‌سازی ربات نمایندگی', 'callback_data' => "togglebotsell_{$directAgentId}"]],
+                [['text' => '🧰 ارسال بکاپ امن', 'callback_data' => "backupbotsell_{$directAgentId}"]],
+                [['text' => $textbotlang['keyboard']['deleteSalesBot'], 'callback_data' => "removebotsell_{$directAgentId}"]],
+                [['text' => $textbotlang['Admin']['backAdminBtn'], 'callback_data' => "manageuser_{$directAgentId}"]],
+            ]];
+        } else {
+            $directMessage = sprintf($textbotlang['Admin']['agentbot']['notInstalled'], $directAgentId);
+            $directKeyboard = ['inline_keyboard' => [
+                [['text' => $textbotlang['keyboard']['activateSalesBot'], 'callback_data' => "createbot_{$directAgentId}"]],
+                [['text' => $textbotlang['Admin']['backAdminBtn'], 'callback_data' => "manageuser_{$directAgentId}"]],
+            ]];
+        }
+        Editmessagetext($from_id, $message_id, $directMessage, json_encode($directKeyboard, JSON_UNESCAPED_UNICODE));
+        return;
+    }
+}
 $domainhostsEscaped = htmlspecialchars($domainhosts, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
 $miniAppInstructionText = sprintf($textbotlang['Admin']['webpanel']['miniAppHelp'], $domainhostsEscaped);
