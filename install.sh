@@ -2803,7 +2803,7 @@ EOF
             }
         fi
         sleep 1
-        cat <<EOF > $BOT_DIR_DEFAULT/config.php
+        cat <<EOF > "$BOT_DIR_DEFAULT/config.php"
 <?php
 // This variable added for high load panels which their response time is long and bot can't communicate with online panel!
 // null for default settings
@@ -2821,8 +2821,8 @@ try { \$pdo = new PDO(\$dsn, \$usernamedb, \$passworddb, \$options); \$pdo->exec
 \$usernamebot = '${YOUR_BOTNAME}';
 ?>
 EOF
-        sudo chown www-data:www-data $BOT_DIR_DEFAULT/config.php 2>/dev/null
-        sudo chmod 640 $BOT_DIR_DEFAULT/config.php 2>/dev/null
+        sudo chown www-data:www-data "$BOT_DIR_DEFAULT/config.php" 2>/dev/null
+        sudo chmod 640 "$BOT_DIR_DEFAULT/config.php" 2>/dev/null
         mark_phase CONFIG
     else
         echo -e " ${C_OK}●${CR} ${C_DIM}config.php already written - skipping.${CR}"
