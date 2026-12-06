@@ -8314,7 +8314,8 @@ if (isset($update["inline_query"])) {
         sendmessage($from_id, $textbotlang['Admin']['agentbot']['tokenUpdateFailed'], $keyboardadmin, 'HTML');
         return;
     }
-    if ($oldToken !== $newToken) telegram('deleteWebhook', [], $oldToken);
+    // Do NOT delete the webhook with the old token here: both tokens belong to the same bot,
+    // and deleteWebhook(oldToken) would also remove the webhook just registered with newToken.
     step("home", $from_id);
     $successKeyboard = ['inline_keyboard' => [[['text' => $textbotlang['keyboard']['manageSalesBot'], 'callback_data' => "managebotsell_" . $id_user]]]];
     sendmessage($from_id, sprintf($textbotlang['Admin']['agentbot']['tokenUpdated'], $newUsername), json_encode($successKeyboard, JSON_UNESCAPED_UNICODE), 'HTML');
@@ -8461,16 +8462,37 @@ if (isset($update["inline_query"])) {
         return;
     }
     require_once __DIR__ . '/cronbot/agentbot_backup_lib.php';
-    if (!yazidAgentBotSendRecoveryBackup($contentbto, 'manual deletion by administrator')) {
-        sendmessage($from_id, $textbotlang['Admin']['agentbot']['backupFailed'], $keyboardadmin, 'HTML');
-        return;
+    // Recovery backup is best-effort: a missing backup topic or Telegram
+    // delivery failure must not make the administrator's confirmed delete action unusable.
+    $backupOk = yazidAgentBotSendRecoveryBackup($contentbto, 'manual deletion by administrator');
+    if (!$backupOk) {
+        error_log('YAZID agent bot deletion: emergency backup was not delivered; continuing with confirmed deletion.');
     }
-    if (!empty($contentbto['bot_token'])) telegram('deleteWebhook', [], $contentbto['bot_token']);
+
+    if (!empty($contentbto['bot_token'])) {
+        $hookDelete = telegram('deleteWebhook', ['drop_pending_updates' => true], $contentbto['bot_token']);
+        if (empty($hookDelete['ok']) && stripos((string)($hookDelete['description'] ?? ''), 'webhook is not set') === false) {
+            error_log('YAZID agent bot deletion: deleteWebhook failed: ' . (string)($hookDelete['description'] ?? 'unknown error'));
+        }
+    }
+
     $destination = getcwd();
     $dirsource = "$destination/vpnbot/$id_user{$contentbto['username']}";
     if (is_dir($dirsource) && !deleteDirectory($dirsource)) {
         error_log('Failed to remove bot directory: ' . $dirsource);
+        // Keep the database record so the administrator can retry; restore the webhook
+        // when possible instead of leaving a registered bot pointing to a missing folder.
+        $secret = (string)($contentbto['webhook_secret'] ?? '');
+        if (!empty($contentbto['bot_token']) && $secret !== '') {
+            $restoreHook = setAgentWebhook($contentbto['bot_token'], $id_user, (string)$contentbto['username'], $secret);
+            if (empty($restoreHook['ok'])) {
+                error_log('YAZID agent bot deletion rollback: webhook restore failed: ' . (string)($restoreHook['description'] ?? 'unknown error'));
+            }
+        }
+        sendmessage($from_id, '❌ حذف فایل‌های ربات انجام نشد؛ رکورد ربات حفظ شد تا بعد از اصلاح دسترسی پوشه دوباره حذف را اجرا کنی.', $keyboardadmin, 'HTML');
+        return;
     }
+
     $stmt = $pdo->prepare("DELETE FROM botsaz WHERE id_user = :id_user");
     $stmt->execute([':id_user' => $id_user]);
     try {
@@ -8478,7 +8500,12 @@ if (isset($update["inline_query"])) {
     } catch (Throwable $e) {
         // The monitor table is created automatically on its first scheduled run.
     }
-    sendmessage($from_id, $textbotlang['Admin']['agentbot']['deleted'], $keyboardadmin, 'HTML');
+
+    $deleteMessage = (string)$textbotlang['Admin']['agentbot']['deleted'];
+    if (!$backupOk) {
+        $deleteMessage .= "\n\n⚠️ بکاپ اضطراری ارسال نشد؛ حذف طبق تأیید شما انجام شد.";
+    }
+    sendmessage($from_id, $deleteMessage, $keyboardadmin, 'HTML');
 } elseif (preg_match('/setvolumesrc_(\w+)/', $datain, $datagetr)) {
     $id_user = $datagetr[1];
     savedata("clear", "id_user", $id_user);
