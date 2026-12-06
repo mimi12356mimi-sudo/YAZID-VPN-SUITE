@@ -39,7 +39,7 @@ $agentFinanceCatalog = [
     'plisio' => ['label' => '🌐 Plisio', 'setting' => 'nowpaymentstatus', 'on' => 'onnowpayment', 'off' => 'offnowpayment', 'fields' => ['apinowpayment' => 'کلید API', 'minbalanceplisio' => 'حداقل مبلغ', 'maxbalanceplisio' => 'حداکثر مبلغ', 'chashbackplisio' => 'درصد کش‌بک', 'helpplisio' => 'متن راهنمای پرداخت']],
     'nowpayment' => ['label' => '🌐 NOWPayments', 'setting' => 'statusnowpayment', 'on' => '1', 'off' => '0', 'fields' => ['marchent_tronseller' => 'کلید API', 'minbalancenowpayment' => 'حداقل مبلغ', 'maxbalancenowpayment' => 'حداکثر مبلغ', 'chashbacknowpayment' => 'درصد کش‌بک', 'helpnowpayment' => 'متن راهنمای پرداخت']],
     'iranpay1' => ['label' => '🇮🇷 ایران‌پی ۱', 'setting' => 'statusSwapWallet', 'on' => 'onSwapinoBot', 'off' => 'offSwapinoBot', 'fields' => ['marchent_floypay' => 'کلید API', 'minbalanceiranpay1' => 'حداقل مبلغ', 'maxbalanceiranpay1' => 'حداکثر مبلغ', 'chashbackiranpay1' => 'درصد کش‌بک', 'helpiranpay1' => 'متن راهنمای پرداخت']],
-    'iranpay2' => ['label' => '🇮🇷 ایران‌پی ۲', 'setting' => 'statustarnado', 'on' => 'onternado', 'off' => 'offternado', 'fields' => ['apiternado' => 'کلید API', 'minbalanceiranpay2' => 'حداقل مبلغ', 'maxbalanceiranpay2' => 'حداکثر مبلغ', 'feeternado' => 'مقدار کارمزد', 'chashbackiranpay2' => 'درصد کش‌بک', 'helpiranpay2' => 'متن راهنمای پرداخت']],
+    'iranpay2' => ['label' => '🇮🇷 ایران‌پی ۲', 'setting' => 'statustarnado', 'on' => 'onternado', 'off' => 'offternado', 'fields' => ['apiternado' => 'کلید API', 'minbalanceiranpay2' => 'حداقل مبلغ', 'maxbalanceiranpay2' => 'حداکثر مبلغ', 'feestatusternado' => 'وضعیت کارمزد (onfeeternado/offfeeternado)', 'feeternado' => 'مقدار کارمزد', 'chashbackiranpay2' => 'درصد کش‌بک', 'helpiranpay2' => 'متن راهنمای پرداخت']],
     'iranpay3' => ['label' => '🇮🇷 ایران‌پی ۳', 'setting' => 'statusiranpay3', 'on' => 'oniranpay3', 'off' => 'offiranpay3', 'fields' => ['apiiranpay' => 'کلید API', 'walletaddress' => 'آدرس کیف پول', 'minbalanceiranpay' => 'حداقل مبلغ', 'maxbalanceiranpay' => 'حداکثر مبلغ', 'chashbackiranpay3' => 'درصد کش‌بک', 'helpiranpay3' => 'متن راهنمای پرداخت']],
     'iranpay4' => ['label' => '🇮🇷 آبان‌گیت‌وی', 'setting' => 'statusiranpay4', 'on' => 'oniranpay4', 'off' => 'offiranpay4', 'fields' => ['apiiranpay4' => 'کلید API', 'endpointiranpay4' => 'آدرس API (HTTPS)', 'minbalanceiranpay4' => 'حداقل مبلغ', 'maxbalanceiranpay4' => 'حداکثر مبلغ', 'dailylimitiranpay4' => 'سقف روزانه', 'chashbackiranpay4' => 'درصد کش‌بک', 'helpiranpay4' => 'متن راهنمای پرداخت']],
     'aqayepardakht' => ['label' => '💠 آقای پرداخت', 'setting' => 'statusaqayepardakht', 'on' => 'onaqayepardakht', 'off' => 'offaqayepardakht', 'fields' => ['merchant_id_aqayepardakht' => 'مرچنت / پین', 'minbalanceaqayepardakht' => 'حداقل مبلغ', 'maxbalanceaqayepardakht' => 'حداکثر مبلغ', 'chashbackaqaypardokht' => 'درصد کش‌بک', 'helpaqayepardakht' => 'متن راهنمای پرداخت']],
@@ -125,6 +125,10 @@ if ($text === '💳 مالی' || $datain === 'agentfinance') {
         return;
     }
     $value = trim((string) $text);
+    if ($field === 'feestatusternado' && !in_array($value, ['onfeeternado', 'offfeeternado'], true)) {
+        sendmessage($from_id, '❌ فقط onfeeternado یا offfeeternado معتبر است.', $backadmin, 'HTML');
+        return;
+    }
     if ($value !== 'پاک' && preg_match('/^(minbalance|maxbalance|chashback|dailylimit|feeternado)/i', $field) && !preg_match('/^\d+(?:\.\d+)?$/', $value)) {
         sendmessage($from_id, '❌ برای این گزینه فقط عدد معتبر بفرست.', $backadmin, 'HTML');
         return;
