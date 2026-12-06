@@ -8241,36 +8241,45 @@ if (isset($update["inline_query"])) {
     $agentUser = select("user", "*", "id", $id_user, "select");
     $agentBot = select("botsaz", "*", "id_user", $id_user, "select");
     $agentRuntimeSynced = false;
+    $agentRuntimeSyncErrors = [];
     if ($agentBot) {
-        // Existing reseller bots are independent copies of vpnbot/Default.
-        // Sync the admin runtime safely when their management page is opened.
+        // Existing reseller bots are independent runtime copies. Keep their
+        // bot-specific config.php and text.json, but update executable files
+        // from the canonical template after every management-page open.
         $agentUsernamePath = preg_replace('/[^A-Za-z0-9_]/', '', (string) ($agentBot['username'] ?? ''));
-        $agentDirectory = __DIR__ . '/vpnbot/' . $id_user . $agentUsernamePath;
-        $templateAdminPath = __DIR__ . '/vpnbot/Default/admin.php';
-        $targetAdminPath = $agentDirectory . '/admin.php';
-        if ($agentUsernamePath !== '' && is_dir($agentDirectory) && !is_link($agentDirectory)
-            && is_file($templateAdminPath) && is_file($targetAdminPath) && !is_link($targetAdminPath)) {
-            $templateAdminContent = @file_get_contents($templateAdminPath);
-            $currentAdminContent = @file_get_contents($targetAdminPath);
-            if (is_string($templateAdminContent) && is_string($currentAdminContent)
-                && !hash_equals(hash('sha256', $templateAdminContent), hash('sha256', $currentAdminContent))) {
-                $runtimeBackupDir = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . '/yazid-agent-admin-backups';
-                if ((!is_dir($runtimeBackupDir) && @mkdir($runtimeBackupDir, 0700, true)) || is_dir($runtimeBackupDir)) {
-                    $runtimeBackup = $runtimeBackupDir . '/' . preg_replace('/[^0-9]/', '', $id_user) . '-' . $agentUsernamePath . '-' . date('YmdHis') . '.php';
-                    $runtimeTemp = $targetAdminPath . '.yazid-tmp-' . bin2hex(random_bytes(4));
-                    if (@copy($targetAdminPath, $runtimeBackup)
-                        && @file_put_contents($runtimeTemp, $templateAdminContent, LOCK_EX) !== false
-                        && @rename($runtimeTemp, $targetAdminPath)) {
-                        @chmod($targetAdminPath, 0644);
+        $agentIdPath = preg_replace('/[^0-9]/', '', (string) $id_user);
+        $agentDirectory = __DIR__ . '/vpnbot/' . $agentIdPath . $agentUsernamePath;
+        $templateDirectory = __DIR__ . '/vpnbot/Default';
+        $runtimeFiles = ['admin.php', 'index.php', 'botapi.php', 'keyboard.php'];
+        if ($agentIdPath !== '' && $agentUsernamePath !== '' && is_dir($agentDirectory) && !is_link($agentDirectory)) {
+            $runtimeBackupDir = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . '/yazid-agent-runtime-backups';
+            if ((!is_dir($runtimeBackupDir) && @mkdir($runtimeBackupDir, 0700, true)) || is_dir($runtimeBackupDir)) {
+                foreach ($runtimeFiles as $runtimeFile) {
+                    $templateFile = $templateDirectory . '/' . $runtimeFile;
+                    $targetFile = $agentDirectory . '/' . $runtimeFile;
+                    if (!is_file($templateFile) || is_link($targetFile)) continue;
+                    $templateHash = @hash_file('sha256', $templateFile);
+                    $targetHash = is_file($targetFile) ? @hash_file('sha256', $targetFile) : false;
+                    if (is_string($templateHash) && is_string($targetHash) && hash_equals($templateHash, $targetHash)) continue;
+                    $stamp = date('YmdHis') . '-' . bin2hex(random_bytes(3));
+                    $runtimeBackup = $runtimeBackupDir . '/' . $agentIdPath . '-' . $agentUsernamePath . '-' . $runtimeFile . '-' . $stamp . '.bak';
+                    $runtimeTemp = $targetFile . '.yazid-tmp-' . bin2hex(random_bytes(4));
+                    $backupOk = !is_file($targetFile) || @copy($targetFile, $runtimeBackup);
+                    if ($backupOk && @copy($templateFile, $runtimeTemp) && @rename($runtimeTemp, $targetFile)) {
+                        @chmod($targetFile, 0644);
                         $agentRuntimeSynced = true;
                     } else {
                         @unlink($runtimeTemp);
-                        error_log('YAZID reseller admin runtime sync failed for user ' . $id_user);
+                        $agentRuntimeSyncErrors[] = $runtimeFile;
+                        error_log('YAZID reseller runtime sync failed for user ' . $id_user . ': ' . $runtimeFile);
                     }
-                } else {
-                    error_log('YAZID reseller admin runtime backup directory could not be created.');
                 }
+            } else {
+                $agentRuntimeSyncErrors[] = 'backup directory';
+                error_log('YAZID reseller runtime backup directory could not be created.');
             }
+        } else {
+            $agentRuntimeSyncErrors[] = 'bot directory';
         }
     }
     if (!$agentUser || $agentUser['agent'] == "f") {
@@ -8291,7 +8300,8 @@ if (isset($update["inline_query"])) {
             ? $textbotlang['Admin']['agentbot']['statusFailed']
             : ($isWebhookActive ? $textbotlang['Admin']['agentbot']['statusActive'] : ($actualWebhookUrl === '' ? '⏸ متوقف' : '⚠️ وب‌هوک نیازمند بررسی'));
         $message = sprintf($textbotlang['Admin']['agentbot']['managementTitle'], $botName, $id_user, $statusText);
-        if ($agentRuntimeSynced) $message .= "\n\n🔄 فایل مدیریت ربات نمایندگی همگام شد؛ حالا دکمه پنل مدیریت داخل خود ربات هم فعال است.";
+        if ($agentRuntimeSynced) $message .= "\n\n🔄 فایل‌های اجرایی ربات نمایندگی با نسخه جدید YAZID همگام شدند.";
+        if (!empty($agentRuntimeSyncErrors)) $message .= "\n\n⚠️ همگام‌سازی این فایل‌ها ناموفق بود: " . htmlspecialchars(implode(', ', $agentRuntimeSyncErrors), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $managementKeyboard = [
             'inline_keyboard' => [
                 [['text' => $textbotlang['keyboard']['changeSalesBotToken'], 'callback_data' => "changebotselltok_" . $id_user]],
