@@ -207,9 +207,6 @@ if ($adminrulecheck['rule'] == "administrator") {
         [['text' => $textbotlang['bottext']['open_button']]],
         [['text' => $textbotlang['users']['aboutButton'] ?? 'ℹ️ درباره ربات']],
     ];
-    if (!isset($factory_parent_dbname) || (string) $factory_parent_dbname === (string) $dbname) {
-        $adminRows[] = [['text' => $textbotlang['bottext']['factory_button']]];
-    }
     $adminRows[] = [['text' => $textbotlang['Admin']['backAdminBtn']]];
     $keyboardadmin = json_encode([
         'keyboard' => $adminRows,
