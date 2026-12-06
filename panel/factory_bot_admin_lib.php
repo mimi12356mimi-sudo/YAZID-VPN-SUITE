@@ -4,8 +4,9 @@ declare(strict_types=1);
 /** Factory-created representative bots are stored separately from legacy botsaz rows. */
 function yazid_factory_admin_table_ready(PDO $pdo): bool
 {
-    $stmt = $pdo->query("SHOW TABLES LIKE 'yazid_bot_instances'");
-    return (bool) $stmt->fetchColumn();
+    $stmt = $pdo->prepare("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?");
+    $stmt->execute(['yazid_bot_instances']);
+    return (int) $stmt->fetchColumn() === 1;
 }
 
 function yazid_factory_admin_list(PDO $pdo, string $agentId): array
