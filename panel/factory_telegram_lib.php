@@ -198,7 +198,7 @@ function ybf_factory_selfcheck(): array {
 }
 
 function ybf_create(string $token, string $adminId): array {
-    global $pdo, $dbhost, $dbname, $domainhosts;
+    global $pdo, $dbname, $domainhosts;
     $pdo->exec("CREATE TABLE IF NOT EXISTS yazid_bot_instances (
         id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
         bot_id BIGINT NOT NULL UNIQUE,
@@ -211,89 +211,126 @@ function ybf_create(string $token, string $adminId): array {
         status VARCHAR(16) NOT NULL DEFAULT 'active',
         created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
-    if (!preg_match('/^\d{5,15}:[A-Za-z0-9_-]{20,}$/', $token)) throw new InvalidArgumentException('فرمت توکن BotFather معتبر نیست.');
-    if (!preg_match('/^[1-9]\d{4,19}$/', $adminId)) throw new InvalidArgumentException('آیدی عددی ادمین معتبر نیست.');
-    if (!function_exists('openssl_encrypt') || !function_exists('proc_open')) throw new RuntimeException('روی سرور PHP OpenSSL و proc_open باید فعال باشند.');
-    ybf_db_helper(['action' => 'healthcheck']);
-    if (!is_writable(dirname(__DIR__))) throw new RuntimeException('پوشه اصلی برنامه برای ساخت پوشه ربات توسط www-data قابل نوشتن نیست.');
+
+    if (!preg_match('/^\\d{5,15}:[A-Za-z0-9_-]{20,}$/', $token)) throw new InvalidArgumentException('فرمت توکن BotFather معتبر نیست.');
+    if (!preg_match('/^[1-9]\\d{4,19}$/', $adminId)) throw new InvalidArgumentException('آیدی نماینده معتبر نیست.');
+    if (!function_exists('openssl_encrypt')) throw new RuntimeException('PHP OpenSSL باید فعال باشد.');
+    if (!function_exists('copyDirectoryContents')) throw new RuntimeException('تابع کپی قالب ربات نمایندگی در دسترس نیست.');
+
     $me = ybf_telegram('getMe', [], $token);
-    if (empty($me['ok']) || empty($me['result']['id']) || empty($me['result']['username'])) throw new RuntimeException('توکن به تلگرام وصل نشد؛ از BotFather توکن صحیح بگیر.');
+    if (empty($me['ok']) || empty($me['result']['id']) || empty($me['result']['username'])) {
+        throw new RuntimeException('توکن به تلگرام وصل نشد؛ توکن صحیح BotFather را بفرست.');
+    }
     $botId = (string) $me['result']['id'];
-    if (!preg_match('/^[1-9]\d{4,14}$/', $botId)) throw new RuntimeException('شناسه ربات تلگرام معتبر نیست.');
-    $username = (string) $me['result']['username'];
-    $check = $pdo->prepare('SELECT id FROM yazid_bot_instances WHERE bot_id = ?');
-    $check->execute([$botId]);
-    if ($check->fetchColumn()) throw new RuntimeException('این ربات قبلاً به‌عنوان ربات نماینده ثبت شده است.');
+    $username = preg_replace('/[^A-Za-z0-9_]/', '', (string) $me['result']['username']);
+    if (!preg_match('/^[1-9]\\d{4,14}$/', $botId) || $username === '') throw new RuntimeException('مشخصات ربات دریافتی از تلگرام معتبر نیست.');
+
+    $duplicate = $pdo->prepare('SELECT id FROM botsaz WHERE bot_token = ? LIMIT 1');
+    $duplicate->execute([$token]);
+    if ($duplicate->fetchColumn()) throw new RuntimeException('این توکن قبلاً در YAZID ثبت شده است.');
+
+    $registryCheck = $pdo->prepare('SELECT id FROM yazid_bot_instances WHERE bot_id = ? LIMIT 1');
+    $registryCheck->execute([$botId]);
+    if ($registryCheck->fetchColumn()) throw new RuntimeException('این ربات قبلاً به‌عنوان ربات نمایندگی ثبت شده است.');
 
     $root = dirname(__DIR__);
-    $folder = 'bots/y' . $botId;
+    $folder = 'vpnbot/' . $adminId . $username;
     $target = $root . '/' . $folder;
+    $template = $root . '/vpnbot/Default';
     if (file_exists($target)) throw new RuntimeException('پوشه مقصد از قبل وجود دارد؛ برای جلوگیری از حذف اطلاعات متوقف شد.');
-    $dbNew = 'yazid_bot_' . $botId;
-    $dbUser = 'yzb_' . $botId;
-    $dbPass = bin2hex(random_bytes(32));
-    $folderCreated = false; $dbProvisioned = false; $rowCreated = false;
+    if (!is_dir($template) || !is_writable($root . '/vpnbot')) throw new RuntimeException('قالب ربات نمایندگی یا دسترسی پوشه vpnbot آماده نیست.');
 
-    // Serialize creation per representative so simultaneous requests cannot bypass the 3-bot cap.
+    // Lock quota checks and provisioning so two simultaneous requests cannot
+    // exceed the three reseller bots allowed for one representative.
     $quotaLock = 'yazid_factory_' . substr(hash('sha256', $adminId), 0, 40);
     $lockStmt = $pdo->prepare('SELECT GET_LOCK(?, 10)');
     $lockStmt->execute([$quotaLock]);
-    if ((int) $lockStmt->fetchColumn() !== 1) {
-        throw new RuntimeException('درخواست ساخت ربات دیگری برای این نماینده در حال انجام است؛ چند لحظه بعد دوباره تلاش کن.');
-    }
-    $quotaStmt = $pdo->prepare("SELECT COUNT(*) FROM yazid_bot_instances WHERE admin_id = ? AND status IN ('provisioning', 'active', 'paused', 'deleting')");
-    $quotaStmt->execute([$adminId]);
-    $factoryBotCount = (int) $quotaStmt->fetchColumn();
-    // A legacy botsaz bot belongs to the same representative quota.
-    $legacyQuotaStmt = $pdo->prepare('SELECT COUNT(*) FROM botsaz WHERE id_user = ?');
-    $legacyQuotaStmt->execute([$adminId]);
-    $legacyBotCount = (int) $legacyQuotaStmt->fetchColumn();
-    $representativeBotCount = $factoryBotCount + $legacyBotCount;
-    if ($representativeBotCount >= 3) {
-        $pdo->prepare('SELECT RELEASE_LOCK(?)')->execute([$quotaLock]);
-        throw new RuntimeException('سقف ساخت ربات برای این نماینده تکمیل شده است؛ هر نماینده حداکثر ۳ ربات می‌تواند داشته باشد.');
-    }
+    if ((int) $lockStmt->fetchColumn() !== 1) throw new RuntimeException('درخواست افزودن ربات دیگری برای این نماینده در حال انجام است؛ کمی بعد دوباره تلاش کن.');
 
+    $folderCreated = false;
+    $registryCreated = false;
+    $botRowCreated = false;
+    $secret = bin2hex(random_bytes(24));
     try {
-        $insert = $pdo->prepare("INSERT INTO yazid_bot_instances (bot_id, bot_username, admin_id, db_name, folder, token_cipher, webhook_secret, status) VALUES (?, ?, ?, ?, ?, ?, '', 'provisioning')");
-        $insert->execute([$botId, $username, $adminId, $dbNew, $folder, ybf_encrypt($token)]);
-        $rowCreated = true;
-        ybf_db_helper(['action' => 'create', 'bot_id' => $botId, 'password' => $dbPass]);
-        $dbProvisioned = true;
+        $quotaStmt = $pdo->prepare("SELECT COUNT(*) FROM yazid_bot_instances WHERE admin_id = ? AND status IN ('provisioning', 'active', 'paused', 'deleting')");
+        $quotaStmt->execute([$adminId]);
+        $registeredCount = (int) $quotaStmt->fetchColumn();
+        $legacyStmt = $pdo->prepare("SELECT COUNT(*) FROM botsaz b LEFT JOIN yazid_bot_instances r ON r.admin_id = b.id_user AND r.bot_username = b.username WHERE b.id_user = ? AND r.id IS NULL");
+        $legacyStmt->execute([$adminId]);
+        $legacyCount = (int) $legacyStmt->fetchColumn();
+        if ($registeredCount + $legacyCount >= 3) throw new RuntimeException('سقف سه ربات نمایندگی این کاربر تکمیل شده است.');
 
-        ybf_copy_tree($root, $target);
+        if (!copyDirectoryContents($template, $target)) throw new RuntimeException('کپی قالب اصلی ربات نمایندگی کامل نشد.');
         $folderCreated = true;
-        ybf_write_config($target . '/config.php', (string) $dbhost, $dbNew, $dbUser, $dbPass, $token, $adminId, (string) $domainhosts, $username, (string) $dbname);
+        $configPath = $target . '/config.php';
+        $config = @file_get_contents($configPath);
+        if (!is_string($config) || $config === '' || !str_contains($config, 'BotTokenNew')) {
+            throw new RuntimeException('فایل config قالب ربات نمایندگی معتبر نیست.');
+        }
+        $config = str_replace('BotTokenNew', $token, $config);
+        if (str_contains($config, 'BotTokenNew') || @file_put_contents($configPath, $config, LOCK_EX) === false) {
+            throw new RuntimeException('ذخیره توکن در قالب ربات نمایندگی ناموفق بود.');
+        }
+        foreach (['index.php', 'admin.php', 'keyboard.php', 'func.php', 'botapi.php'] as $required) {
+            if (!is_file($target . '/' . $required)) throw new RuntimeException('فایل ضروری قالب نمایندگی موجود نیست: ' . $required);
+        }
 
-        $command = [ybf_php_cli(), $target . '/panel/factory_child_init.php'];
-        $pipes = [];
-        $process = proc_open($command, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $target);
-        if (!is_resource($process)) throw new RuntimeException('اجرای نصب اولیه ربات جدید ناموفق بود.');
-        fclose($pipes[0]); stream_set_timeout($pipes[1], 60); stream_set_timeout($pipes[2], 60);
-        $stdout = stream_get_contents($pipes[1]); $stderr = stream_get_contents($pipes[2]);
-        fclose($pipes[1]); fclose($pipes[2]); $exitCode = proc_close($process);
-        if ($exitCode !== 0 || !str_contains((string) $stdout, 'YAZID_CHILD_INIT_OK')) throw new RuntimeException('راه‌اندازی دیتابیس ربات جدید ناموفق بود. ' . mb_substr(trim($stderr . ' ' . $stdout), 0, 350));
+        $setting = [
+            'minpricetime' => 4000,
+            'pricetime' => 4000,
+            'minpricevolume' => 4000,
+            'pricevolume' => 4000,
+            'support_username' => '@YazidSup',
+            'Channel_Report' => 0,
+            'cart_info' => '',
+            'card_number' => '',
+            'card_owner' => '',
+            'card_bank' => '',
+            'card_description' => '',
+            'show_product' => true,
+        ];
+        $adminIds = json_encode([(string) $adminId], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $settingJson = json_encode($setting, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        if ($adminIds === false || $settingJson === false) throw new RuntimeException('ساخت تنظیمات اولیه ربات نمایندگی ناموفق بود.');
 
-        $childPdo = new PDO('mysql:host=' . $dbhost . ';dbname=' . $dbNew . ';charset=utf8mb4', $dbUser, $dbPass, [
-            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC, PDO::ATTR_EMULATE_PREPARES => false,
-        ]);
-        $copiedCustomizationCount = yazid_factory_copy_customizations($pdo, $childPdo);
-        $secretStmt = $childPdo->prepare("SELECT value FROM config WHERE scope = 'setting' AND name = 'webhook_secret' LIMIT 1");
-        $secretStmt->execute(); $secret = (string) $secretStmt->fetchColumn();
-        if ($secret === '') throw new RuntimeException('کلید وبهوک در دیتابیس ربات جدید ساخته نشد.');
-        $hook = ybf_telegram('setWebhook', ['url' => 'https://' . $domainhosts . '/' . $folder . '/index.php?secret=' . $secret], $token);
-        if (empty($hook['ok'])) throw new RuntimeException('ثبت وبهوک ناموفق بود: ' . ($hook['description'] ?? 'خطای تلگرام'));
-        $pdo->prepare("UPDATE yazid_bot_instances SET webhook_secret = ?, status = 'active' WHERE bot_id = ?")->execute([$secret, $botId]);
-        $result = ['username' => $username, 'admin_id' => $adminId, 'url' => 'https://t.me/' . $username, 'folder' => $folder];
-        $pdo->prepare('SELECT RELEASE_LOCK(?)')->execute([$quotaLock]);
-        return $result;
+        $pdo->beginTransaction();
+        $botInsert = $pdo->prepare("INSERT INTO botsaz (id_user,bot_token,admin_ids,username,time,setting,hide_panel,webhook_secret) VALUES (?,?,?,?,?,?,?,?)");
+        $botInsert->execute([$adminId, $token, $adminIds, $username, date('Y/m/d H:i:s'), $settingJson, '{}', $secret]);
+        $botRowCreated = true;
+
+        // db_name is retained as a unique runtime identifier for compatibility
+        // with existing management records. Reseller bots use the shared YAZID
+        // database with token-scoped settings and the real vpnbot/Default runtime.
+        $runtimeId = 'reseller_' . $botId;
+        $registryInsert = $pdo->prepare("INSERT INTO yazid_bot_instances (bot_id,bot_username,admin_id,db_name,folder,token_cipher,webhook_secret,status) VALUES (?,?,?,?,?,?,?,'provisioning')");
+        $registryInsert->execute([(int) $botId, $username, $adminId, $runtimeId, $folder, ybf_encrypt($token), $secret]);
+        $registryCreated = true;
+        $pdo->commit();
+
+        $hook = ybf_telegram('setWebhook', [
+            'url' => 'https://' . $domainhosts . '/' . $folder . '/index.php?secret=' . $secret,
+        ], $token);
+        if (empty($hook['ok'])) throw new RuntimeException('ثبت وب‌هوک ربات نمایندگی ناموفق بود: ' . ($hook['description'] ?? 'خطای تلگرام'));
+
+        $pdo->prepare("UPDATE yazid_bot_instances SET status = 'active' WHERE bot_id = ?")->execute([(int) $botId]);
+        $pdo->prepare("SELECT RELEASE_LOCK(?)")->execute([$quotaLock]);
+        return [
+            'username' => $username,
+            'admin_id' => $adminId,
+            'url' => 'https://t.me/' . $username,
+            'folder' => $folder,
+            'runtime' => 'reseller',
+        ];
     } catch (Throwable $e) {
         try { ybf_telegram('deleteWebhook', ['drop_pending_updates' => true], $token); } catch (Throwable $ignored) {}
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        if ($botRowCreated) {
+            try { $pdo->prepare('DELETE FROM botsaz WHERE bot_token = ?')->execute([$token]); } catch (Throwable $ignored) {}
+        }
+        if ($registryCreated) {
+            try { $pdo->prepare('DELETE FROM yazid_bot_instances WHERE bot_id = ?')->execute([(int) $botId]); } catch (Throwable $ignored) {}
+        }
         if ($folderCreated || is_dir($target)) ybf_remove_tree($target);
-        if ($dbProvisioned) {
-            try { ybf_db_helper(['action' => 'rollback', 'bot_id' => $botId]); $pdo->prepare('DELETE FROM yazid_bot_instances WHERE bot_id = ?')->execute([$botId]); }
-            catch (Throwable $cleanupError) { error_log('YAZID factory cleanup failed: ' . $cleanupError->getMessage()); }
-        } elseif ($rowCreated) { $pdo->prepare('DELETE FROM yazid_bot_instances WHERE bot_id = ?')->execute([$botId]); }
         try { $pdo->prepare('SELECT RELEASE_LOCK(?)')->execute([$quotaLock]); } catch (Throwable $ignored) {}
         throw $e;
     }
