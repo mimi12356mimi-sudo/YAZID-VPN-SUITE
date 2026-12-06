@@ -57,9 +57,18 @@ $textbotlang = languagechange();
 // Tenant-scoped Telegram Stars checkout and successful-payment settlement.
 if (!empty($update['pre_checkout_query'])) {
     $preCheckout = $update['pre_checkout_query'];
+    $preOrderId = trim((string) ($preCheckout['invoice_payload'] ?? ''));
+    $preOrder = $preOrderId !== '' ? select('payment_report', '*', 'id_order', $preOrderId, 'select') : false;
+    $preValid = $preOrder
+        && ($preOrder['Payment_Method'] ?? '') === 'Star Telegram'
+        && ($preOrder['bottype'] ?? '') === $ApiToken
+        && ($preOrder['payment_Status'] ?? '') === 'Unpaid'
+        && ($preCheckout['currency'] ?? '') === 'XTR'
+        && (int) ($preCheckout['total_amount'] ?? 0) === (int) ($preOrder['dec_not_confirmed'] ?? 0);
     telegram('answerPreCheckoutQuery', [
         'pre_checkout_query_id' => $preCheckout['id'],
-        'ok' => true,
+        'ok' => $preValid,
+        'error_message' => $preValid ? null : 'فاکتور پرداخت معتبر نیست یا منقضی شده است.',
     ]);
     return;
 }
