@@ -147,7 +147,6 @@ $keyboardprice = json_encode([
 $keyboard_change_price = json_encode([
     'keyboard' => [
         [
-            ['text' => "متن کارت"],
             ['text' => "دکمه خرید"]
         ],
         [
