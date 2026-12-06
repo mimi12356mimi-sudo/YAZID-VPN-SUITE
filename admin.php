@@ -11,7 +11,9 @@ if (!in_array((string) $from_id, array_map('strval', is_array($admin_ids ?? null
     return;
 }
 
-// Reliable first-pass dispatcher for the main bot's representative screens.
+require_once __DIR__ . '/panel/factory_bot_admin_lib.php';
+
+// Main-bot representative manager: show legacy and factory-created bots together.
 if (!empty($callback_query_id)
     && (in_array((string) $from_id, array_map('strval', is_array($admin_ids ?? null) ? $admin_ids : []), true)
         || (($adminrulecheck['rule'] ?? '') === 'administrator'))) {
@@ -27,43 +29,176 @@ if (!empty($callback_query_id)
         Editmessagetext($from_id, $message_id, $textbotlang['Admin']['agent']['selectGroup'], json_encode($agentTypeKeyboard, JSON_UNESCAPED_UNICODE));
         return;
     }
-    if (preg_match('/^managebotsell_([0-9]+)$/', (string) $datain, $directAgentMatch)) {
+
+    // Keep the legacy single-bot screen available when a representative has an old botsaz bot.
+    if (preg_match('/^managelegacybotsell_([0-9]+)$/', (string) $datain, $legacyMatch)) {
+        $datain = 'managebotsell_' . $legacyMatch[1];
+    } elseif (preg_match('/^managebotsell_([0-9]+)$/', (string) $datain, $agentMatch)) {
         telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id]);
-        $directAgentId = $directAgentMatch[1];
-        $directAgent = select('user', '*', 'id', $directAgentId, 'select');
-        if (!$directAgent || ($directAgent['agent'] ?? 'f') === 'f') {
+        $agentId = $agentMatch[1];
+        $agent = select('user', '*', 'id', $agentId, 'select');
+        if (!$agent || ($agent['agent'] ?? 'f') === 'f') {
             Editmessagetext($from_id, $message_id, $textbotlang['Admin']['agentbot']['noneFound'], $keyboardadmin);
             return;
         }
-        $directBot = select('botsaz', '*', 'id_user', $directAgentId, 'select');
-        if ($directBot && !empty($directBot['bot_token'])) {
-            $directBotName = htmlspecialchars((string) ($directBot['username'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-            $directSecretInfo = ensureAgentWebhookSecret($directBot);
-            $directSecret = (string) ($directSecretInfo['secret'] ?? ($directBot['webhook_secret'] ?? ''));
-            $directBotInfo = telegram('getMe', [], $directBot['bot_token']);
-            $directHookInfo = telegram('getWebhookInfo', [], $directBot['bot_token']);
-            $directExpectedHook = "https://{$domainhosts}/vpnbot/{$directAgentId}{$directBot['username']}/index.php?secret=" . $directSecret;
-            $directHookActive = !empty($directHookInfo['ok']) && hash_equals($directExpectedHook, (string) ($directHookInfo['result']['url'] ?? ''));
-            $directStatus = empty($directBotInfo['ok']) ? $textbotlang['Admin']['agentbot']['statusFailed'] : ($directHookActive ? $textbotlang['Admin']['agentbot']['statusActive'] : '⚠️ وب‌هوک نیازمند بررسی');
-            $directMessage = sprintf($textbotlang['Admin']['agentbot']['managementTitle'], $directBotName, $directAgentId, $directStatus);
-            $directKeyboard = ['inline_keyboard' => [
-                [['text' => $textbotlang['keyboard']['changeSalesBotToken'], 'callback_data' => "changebotselltok_{$directAgentId}"]],
-                [['text' => $directHookActive ? '⏸ توقف ربات نمایندگی' : '▶️ فعال‌سازی ربات نمایندگی', 'callback_data' => "togglebotsell_{$directAgentId}"]],
-                [['text' => '🧰 ارسال بکاپ امن', 'callback_data' => "backupbotsell_{$directAgentId}"]],
-                [['text' => $textbotlang['keyboard']['deleteSalesBot'], 'callback_data' => "removebotsell_{$directAgentId}"]],
-                [['text' => $textbotlang['Admin']['backAdminBtn'], 'callback_data' => "manageuser_{$directAgentId}"]],
-            ]];
-        } else {
-            $directMessage = sprintf($textbotlang['Admin']['agentbot']['notInstalled'], $directAgentId);
-            $directKeyboard = ['inline_keyboard' => [
-                [['text' => $textbotlang['keyboard']['activateSalesBot'], 'callback_data' => "createbot_{$directAgentId}"]],
-                [['text' => $textbotlang['Admin']['backAdminBtn'], 'callback_data' => "manageuser_{$directAgentId}"]],
+
+        $factoryBots = yazid_factory_admin_list($pdo, (string) $agentId);
+        $legacyBot = select('botsaz', '*', 'id_user', $agentId, 'select');
+        $buttons = [];
+        foreach ($factoryBots as $factoryBot) {
+            $factoryStatus = (string) ($factoryBot['status'] ?? '');
+            $statusLabel = $factoryStatus === 'active' ? '🟢 فعال' : ($factoryStatus === 'paused' ? '⏸ متوقف' : '⚠️ ' . $factoryStatus);
+            $buttons[] = [[
+                'text' => '@' . (string) $factoryBot['bot_username'] . ' · ' . $statusLabel,
+                'callback_data' => 'managefactorybot_' . $agentId . '_' . (int) $factoryBot['id'],
             ]];
         }
-        Editmessagetext($from_id, $message_id, $directMessage, json_encode($directKeyboard, JSON_UNESCAPED_UNICODE));
+        if ($legacyBot && !empty($legacyBot['bot_token'])) {
+            $buttons[] = [[
+                'text' => '🧩 مدیریت ربات قدیمی @' . (string) $legacyBot['username'],
+                'callback_data' => 'managelegacybotsell_' . $agentId,
+            ]];
+        }
+        $count = count($factoryBots);
+        $message = "🤖 <b>مدیریت ربات‌های نماینده</b>\n\n👤 شناسه نماینده: <code>{$agentId}</code>\n📦 ربات‌های مستقل: <b>{$count}/3</b>\n";
+        $message .= $count >= 3
+            ? "\n✅ سقف سه ربات این نماینده تکمیل شده است."
+            : "\n➕ امکان ساخت " . (3 - $count) . " ربات مستقل دیگر وجود دارد.";
+        if ($count > 0) $message .= "\n\nبرای مدیریت هر ربات، دکمه مربوط به همان ربات را بزن.";
+        if (!$factoryBots && !$legacyBot) $message .= "\n\nهنوز رباتی برای این نماینده ساخته نشده است.";
+        $buttons[] = [[
+            'text' => '🏭 رفتن به ربات‌ساز و ساخت/مدیریت ربات‌ها',
+            'url' => 'https://' . $domainhosts . '/panel/bot_factory.php',
+        ]];
+        if (!$factoryBots && !$legacyBot) {
+            $buttons[] = [['text' => $textbotlang['keyboard']['activateSalesBot'], 'callback_data' => 'createbot_' . $agentId]];
+        }
+        $buttons[] = [['text' => $textbotlang['Admin']['backAdminBtn'], 'callback_data' => 'manageuser_' . $agentId]];
+        Editmessagetext($from_id, $message_id, $message, json_encode(['inline_keyboard' => $buttons], JSON_UNESCAPED_UNICODE));
+        return;
+    } elseif (preg_match('/^managefactorybot_([0-9]+)_([0-9]+)$/', (string) $datain, $factoryMatch)) {
+        telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id]);
+        $agentId = $factoryMatch[1];
+        $row = yazid_factory_admin_get($pdo, (int) $factoryMatch[2], $agentId);
+        if (!$row) {
+            Editmessagetext($from_id, $message_id, '❌ ربات مستقل برای این نماینده پیدا نشد.', json_encode(['inline_keyboard' => [[['text' => 'بازگشت', 'callback_data' => 'managebotsell_' . $agentId]]]], JSON_UNESCAPED_UNICODE));
+            return;
+        }
+        try {
+            [$botId, $folder] = yazid_factory_admin_validate_row($row);
+            $token = yazid_factory_admin_decrypt_token((string) $row['token_cipher'], (string) $APIKEY);
+            $me = telegram('getMe', [], $token);
+            $hook = telegram('getWebhookInfo', [], $token);
+            $expected = 'https://' . $domainhosts . '/' . $folder . '/index.php?secret=' . (string) $row['webhook_secret'];
+            $hookActive = !empty($hook['ok']) && hash_equals($expected, (string) ($hook['result']['url'] ?? ''));
+            $status = (string) $row['status'] === 'paused' ? '⏸ متوقف' : ($hookActive ? '🟢 فعال' : '⚠️ نیازمند بررسی');
+            $name = htmlspecialchars((string) $row['bot_username'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $message = "🤖 <b>مدیریت ربات مستقل</b>\n\nربات: @{$name}\nشناسه ربات: <code>{$botId}</code>\nنماینده: <code>{$agentId}</code>\nوضعیت: {$status}\nدیتابیس: اختصاصی و مستقل";
+            $toggleLabel = (string) $row['status'] === 'active' ? '⏸ توقف این ربات' : '▶️ فعال‌سازی این ربات';
+            $keyboard = ['inline_keyboard' => [
+                [['text' => $toggleLabel, 'callback_data' => 'togglefactorybot_' . $agentId . '_' . (int) $row['id']]],
+                [['text' => '🧰 بکاپ امن YAZID', 'callback_data' => 'backupfactorybot_' . $agentId . '_' . (int) $row['id']]],
+                [['text' => '🗑 حذف این ربات', 'callback_data' => 'removefactorybot_' . $agentId . '_' . (int) $row['id']]],
+                [['text' => '🔗 باز کردن ربات', 'url' => 'https://t.me/' . rawurlencode((string) $row['bot_username'])]],
+                [['text' => '↩️ بازگشت به فهرست ربات‌ها', 'callback_data' => 'managebotsell_' . $agentId]],
+            ]];
+        } catch (Throwable $e) {
+            $message = '❌ خطا در بررسی ربات: ' . htmlspecialchars($e->getMessage(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $keyboard = ['inline_keyboard' => [[['text' => 'بازگشت', 'callback_data' => 'managebotsell_' . $agentId]]]];
+        }
+        Editmessagetext($from_id, $message_id, $message, json_encode($keyboard, JSON_UNESCAPED_UNICODE));
+        return;
+    } elseif (preg_match('/^togglefactorybot_([0-9]+)_([0-9]+)$/', (string) $datain, $factoryMatch)) {
+        telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id]);
+        $agentId = $factoryMatch[1];
+        try {
+            $row = yazid_factory_admin_get($pdo, (int) $factoryMatch[2], $agentId);
+            if (!$row) throw new RuntimeException('ربات مستقل پیدا نشد.');
+            [$botId, $folder] = yazid_factory_admin_validate_row($row);
+            $token = yazid_factory_admin_decrypt_token((string) $row['token_cipher'], (string) $APIKEY);
+            $newStatus = (string) $row['status'] === 'active' ? 'paused' : 'active';
+            $api = $newStatus === 'paused'
+                ? telegram('deleteWebhook', [], $token)
+                : telegram('setWebhook', ['url' => 'https://' . $domainhosts . '/' . $folder . '/index.php?secret=' . (string) $row['webhook_secret']], $token);
+            if (empty($api['ok'])) throw new RuntimeException((string) ($api['description'] ?? 'تلگرام عملیات را نپذیرفت.'));
+            $pdo->prepare('UPDATE yazid_bot_instances SET status = ? WHERE id = ? AND admin_id = ?')->execute([$newStatus, (int) $row['id'], $agentId]);
+            telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id, 'text' => $newStatus === 'active' ? 'ربات فعال شد.' : 'ربات متوقف شد.']);
+            $datain = 'managefactorybot_' . $agentId . '_' . (int) $row['id'];
+            // Render the refreshed detail screen below through the same handler.
+            $row = yazid_factory_admin_get($pdo, (int) $row['id'], $agentId);
+            $token = yazid_factory_admin_decrypt_token((string) $row['token_cipher'], (string) $APIKEY);
+            $hook = telegram('getWebhookInfo', [], $token);
+            $hookActive = !empty($hook['ok']) && hash_equals('https://' . $domainhosts . '/' . $folder . '/index.php?secret=' . (string) $row['webhook_secret'], (string) ($hook['result']['url'] ?? ''));
+            $status = $newStatus === 'paused' ? '⏸ متوقف' : ($hookActive ? '🟢 فعال' : '⚠️ نیازمند بررسی');
+            $name = htmlspecialchars((string) $row['bot_username'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $message = "🤖 <b>مدیریت ربات مستقل</b>\n\nربات: @{$name}\nشناسه ربات: <code>{$botId}</code>\nنماینده: <code>{$agentId}</code>\nوضعیت: {$status}\nدیتابیس: اختصاصی و مستقل";
+            $keyboard = ['inline_keyboard' => [
+                [['text' => $newStatus === 'active' ? '⏸ توقف این ربات' : '▶️ فعال‌سازی این ربات', 'callback_data' => 'togglefactorybot_' . $agentId . '_' . (int) $row['id']]],
+                [['text' => '🧰 بکاپ امن YAZID', 'callback_data' => 'backupfactorybot_' . $agentId . '_' . (int) $row['id']]],
+                [['text' => '🗑 حذف این ربات', 'callback_data' => 'removefactorybot_' . $agentId . '_' . (int) $row['id']]],
+                [['text' => '🔗 باز کردن ربات', 'url' => 'https://t.me/' . rawurlencode((string) $row['bot_username'])]],
+                [['text' => '↩️ بازگشت به فهرست ربات‌ها', 'callback_data' => 'managebotsell_' . $agentId]],
+            ]];
+            Editmessagetext($from_id, $message_id, $message, json_encode($keyboard, JSON_UNESCAPED_UNICODE));
+        } catch (Throwable $e) {
+            telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id, 'text' => $e->getMessage(), 'show_alert' => true]);
+        }
+        return;
+    } elseif (preg_match('/^backupfactorybot_([0-9]+)_([0-9]+)$/', (string) $datain, $factoryMatch)) {
+        telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id]);
+        $agentId = $factoryMatch[1];
+        try {
+            $row = yazid_factory_admin_get($pdo, (int) $factoryMatch[2], $agentId);
+            if (!$row) throw new RuntimeException('ربات مستقل پیدا نشد.');
+            [$botId, $folder] = yazid_factory_admin_validate_row($row);
+            require_once __DIR__ . '/cronbot/secure_backup_lib.php';
+            $sent = yazid_secure_backup_send('YAZID factory bot @' . (string) $row['bot_username'], 'manual backup from representative management', [__DIR__ . '/' . $folder]);
+            if (!$sent) throw new RuntimeException('بکاپ ارسال نشد؛ گروه بکاپ و دسترسی ارسال فایل را بررسی کن.');
+            telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id, 'text' => 'بکاپ رمزگذاری‌شده ارسال شد.']);
+        } catch (Throwable $e) {
+            telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id, 'text' => $e->getMessage(), 'show_alert' => true]);
+        }
+        return;
+    } elseif (preg_match('/^removefactorybot_([0-9]+)_([0-9]+)$/', (string) $datain, $factoryMatch)) {
+        telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id]);
+        $agentId = $factoryMatch[1];
+        $row = yazid_factory_admin_get($pdo, (int) $factoryMatch[2], $agentId);
+        if (!$row) {
+            Editmessagetext($from_id, $message_id, '❌ ربات مستقل پیدا نشد.', json_encode(['inline_keyboard' => [[['text' => 'بازگشت', 'callback_data' => 'managebotsell_' . $agentId]]]], JSON_UNESCAPED_UNICODE));
+            return;
+        }
+        $name = htmlspecialchars((string) $row['bot_username'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $keyboard = ['inline_keyboard' => [
+            [['text' => 'بله، حذف کامل همین ربات', 'callback_data' => 'confirmremovefactorybot_' . $agentId . '_' . (int) $row['id']]],
+            [['text' => 'انصراف', 'callback_data' => 'managefactorybot_' . $agentId . '_' . (int) $row['id']]],
+        ]];
+        Editmessagetext($from_id, $message_id, "⚠️ <b>تأیید حذف ربات</b>\n\n@{$name}\nفقط فایل‌ها و دیتابیس اختصاصی همین ربات حذف می‌شود. دو ربات دیگر نماینده دست‌نخورده می‌مانند.", json_encode($keyboard, JSON_UNESCAPED_UNICODE));
+        return;
+    } elseif (preg_match('/^confirmremovefactorybot_([0-9]+)_([0-9]+)$/', (string) $datain, $factoryMatch)) {
+        telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id]);
+        $agentId = $factoryMatch[1];
+        try {
+            $row = yazid_factory_admin_get($pdo, (int) $factoryMatch[2], $agentId);
+            if (!$row) throw new RuntimeException('ربات مستقل پیدا نشد.');
+            yazid_factory_admin_delete($pdo, $row, (string) $APIKEY);
+            $rows = yazid_factory_admin_list($pdo, $agentId);
+            $buttons = [];
+            foreach ($rows as $item) {
+                $label = (string) $item['status'] === 'active' ? '🟢 فعال' : '⏸ متوقف';
+                $buttons[] = [['text' => '@' . (string) $item['bot_username'] . ' · ' . $label, 'callback_data' => 'managefactorybot_' . $agentId . '_' . (int) $item['id']]];
+            }
+            $buttons[] = [['text' => '🏭 ربات‌ساز', 'url' => 'https://' . $domainhosts . '/panel/bot_factory.php']];
+            $buttons[] = [['text' => '↩️ بازگشت به نماینده', 'callback_data' => 'manageuser_' . $agentId]];
+            $message = '✅ ربات انتخاب‌شده حذف شد. سایر ربات‌های نماینده و اطلاعاتشان دست‌نخورده باقی ماندند.\n\n📦 تعداد باقی‌مانده: ' . count($rows) . '/3';
+            Editmessagetext($from_id, $message_id, $message, json_encode(['inline_keyboard' => $buttons], JSON_UNESCAPED_UNICODE));
+            telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id, 'text' => 'ربات حذف شد.']);
+        } catch (Throwable $e) {
+            telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id, 'text' => $e->getMessage(), 'show_alert' => true]);
+        }
         return;
     }
 }
+
 $domainhostsEscaped = htmlspecialchars($domainhosts, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
 $miniAppInstructionText = sprintf($textbotlang['Admin']['webpanel']['miniAppHelp'], $domainhostsEscaped);
