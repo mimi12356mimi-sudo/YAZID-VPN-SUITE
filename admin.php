@@ -181,9 +181,9 @@ if (!empty($callback_query_id)
             $toggleLabel = (string) $row['status'] === 'active' ? '⏸ توقف این ربات' : '▶️ فعال‌سازی این ربات';
             $keyboard = ['inline_keyboard' => []];
             if ($isLegacyClone) $keyboard['inline_keyboard'][] = [['text' => '🔄 تبدیل به ربات نمایندگی YAZID', 'callback_data' => 'convertfactorybot_' . $agentId . '_' . (int) $row['id']]];
-            else $keyboard['inline_keyboard'][] = [['text' => $toggleLabel, 'callback_data' => 'togglefactorybot_' . $agentId . '_' . (int) $row['id']];
-            $keyboard['inline_keyboard'][] = [['text' => '🧰 بکاپ امن YAZID', 'callback_data' => 'backupfactorybot_' . $agentId . '_' . (int) $row['id']];
-            $keyboard['inline_keyboard'][] = [['text' => '🗑 حذف این ربات', 'callback_data' => 'removefactorybot_' . $agentId . '_' . (int) $row['id']];
+            else $keyboard['inline_keyboard'][] = [['text' => $toggleLabel, 'callback_data' => 'togglefactorybot_' . $agentId . '_' . (int) $row['id']]];
+            $keyboard['inline_keyboard'][] = [['text' => '🧰 بکاپ امن YAZID', 'callback_data' => 'backupfactorybot_' . $agentId . '_' . (int) $row['id']]];
+            $keyboard['inline_keyboard'][] = [['text' => '🗑 حذف این ربات', 'callback_data' => 'removefactorybot_' . $agentId . '_' . (int) $row['id']]];
             $keyboard['inline_keyboard'][] = [['text' => '🔗 باز کردن ربات', 'url' => 'https://t.me/' . rawurlencode((string) $row['bot_username'])]];
             $keyboard['inline_keyboard'][] = [['text' => '↩️ بازگشت به فهرست ربات‌ها', 'callback_data' => 'managebotsell_' . $agentId]];
         } catch (Throwable $e) {
