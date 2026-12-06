@@ -8355,19 +8355,42 @@ if (isset($update["inline_query"])) {
     step("home", $from_id);
     $admin_ids = json_encode(array_values(array_unique([strval($userdate['id_user']), $text])));
     $destination = getcwd();
-    $dirsource = "$destination/vpnbot/{$userdate['id_user']}{$userdate['username']}";
+    $templateDir = $destination . '/vpnbot/Default';
+    $dirsource = $destination . "/vpnbot/{$userdate['id_user']}{$userdate['username']}";
+
+    // Do not register a webhook until the complete child-bot runtime exists.
+    // Previously copy/config failures were only logged and setup continued,
+    // leaving Telegram pointed at a directory that returned HTTP 404.
     if (is_dir($dirsource) && !deleteDirectory($dirsource)) {
-        error_log('Failed to remove existing bot directory: ' . $dirsource);
+        error_log('YAZID agent bot: cannot remove stale directory: ' . $dirsource);
+        sendmessage($from_id, '❌ پوشه قبلی ربات نمایندگی قابل پاک‌سازی نبود؛ ساخت متوقف شد.', $keyboardadmin, 'HTML');
+        return;
     }
-    if (!copyDirectoryContents($destination . '/vpnbot/Default', $dirsource)) {
-        error_log('Failed to copy default bot files into: ' . $dirsource);
+    if (!is_dir($templateDir) || !copyDirectoryContents($templateDir, $dirsource)) {
+        error_log('YAZID agent bot: failed to copy runtime files into: ' . $dirsource);
+        if (is_dir($dirsource)) deleteDirectory($dirsource);
+        sendmessage($from_id, '❌ فایل‌های پایه ربات نمایندگی کامل کپی نشدند؛ وب‌هوک ثبت نشد. گزارش خطا ذخیره شد.', $keyboardadmin, 'HTML');
+        return;
     }
-    $contentconfig = file_get_contents($dirsource . "/config.php");
+
+    $agentConfigPath = $dirsource . '/config.php';
+    $contentconfig = @file_get_contents($agentConfigPath);
+    if (!is_string($contentconfig) || $contentconfig === '' || strpos($contentconfig, 'BotTokenNew') === false) {
+        error_log('YAZID agent bot: template config is missing or invalid: ' . $agentConfigPath);
+        deleteDirectory($dirsource);
+        sendmessage($from_id, '❌ فایل تنظیمات قالب ربات نمایندگی معتبر نیست؛ وب‌هوک ثبت نشد.', $keyboardadmin, 'HTML');
+        return;
+    }
     $new_code = str_replace('BotTokenNew', $userdate['token'], $contentconfig);
-    file_put_contents($dirsource . "/config.php", $new_code);
+    if (strpos($new_code, 'BotTokenNew') !== false || @file_put_contents($agentConfigPath, $new_code, LOCK_EX) === false
+        || !is_file($dirsource . '/index.php') || !is_file($dirsource . '/func.php')) {
+        error_log('YAZID agent bot: failed to finalize child runtime files: ' . $dirsource);
+        deleteDirectory($dirsource);
+        sendmessage($from_id, '❌ آماده‌سازی فایل‌های ربات نمایندگی ناموفق بود؛ وب‌هوک ثبت نشد.', $keyboardadmin, 'HTML');
+        return;
+    }
+
     $agent_secret = bin2hex(random_bytes(24));
-    setAgentWebhook($userdate['token'], $userdate['id_user'], $userdate['username'], $agent_secret);
-    file_get_contents(sprintf($textbotlang['Admin']['agentbot']['activatedUrlAlt'], $userdate['token'], $userdate['id_user']));
     $datasetting = json_encode(array(
         "minpricetime" => 4000,
         "pricetime" => 4000,
@@ -8377,19 +8400,48 @@ if (isset($update["inline_query"])) {
         "Channel_Report" => 0,
         "cart_info" => $textbotlang['users']['Balance']['cardInstructionAlt'],
         'show_product' => true,
-    ));
-    $value = "{}";
-    $stmt = $pdo->prepare("INSERT INTO botsaz (id_user,bot_token,admin_ids,username,time,setting,hide_panel,webhook_secret) VALUES (:id_user,:bot_token,:admin_ids,:username,:time,:setting,:hide_panel,:webhook_secret)");
-    $stmt->bindParam(':id_user', $userdate['id_user'], PDO::PARAM_STR);
-    $stmt->bindParam(':bot_token', $userdate['token'], PDO::PARAM_STR);
-    $stmt->bindParam(':admin_ids', $admin_ids);
-    $stmt->bindParam(':username', $userdate['username'], PDO::PARAM_STR);
-    $time = date('Y/m/d H:i:s');
-    $stmt->bindParam(':time', $time, PDO::PARAM_STR);
-    $stmt->bindParam(':setting', $datasetting, PDO::PARAM_STR);
-    $stmt->bindParam(':hide_panel', $value, PDO::PARAM_STR);
-    $stmt->bindParam(':webhook_secret', $agent_secret, PDO::PARAM_STR);
-    $stmt->execute();
+    ), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    if ($datasetting === false) {
+        deleteDirectory($dirsource);
+        sendmessage($from_id, '❌ ساخت تنظیمات ربات نمایندگی ناموفق بود.', $keyboardadmin, 'HTML');
+        return;
+    }
+
+    try {
+        $value = "{}";
+        $stmt = $pdo->prepare("INSERT INTO botsaz (id_user,bot_token,admin_ids,username,time,setting,hide_panel,webhook_secret) VALUES (:id_user,:bot_token,:admin_ids,:username,:time,:setting,:hide_panel,:webhook_secret)");
+        $stmt->bindValue(':id_user', $userdate['id_user'], PDO::PARAM_STR);
+        $stmt->bindValue(':bot_token', $userdate['token'], PDO::PARAM_STR);
+        $stmt->bindValue(':admin_ids', $admin_ids, PDO::PARAM_STR);
+        $stmt->bindValue(':username', $userdate['username'], PDO::PARAM_STR);
+        $stmt->bindValue(':time', date('Y/m/d H:i:s'), PDO::PARAM_STR);
+        $stmt->bindValue(':setting', $datasetting, PDO::PARAM_STR);
+        $stmt->bindValue(':hide_panel', $value, PDO::PARAM_STR);
+        $stmt->bindValue(':webhook_secret', $agent_secret, PDO::PARAM_STR);
+        $stmt->execute();
+
+        // Register only after the DB row and runtime files are ready.
+        $webhookResult = setAgentWebhook($userdate['token'], $userdate['id_user'], $userdate['username'], $agent_secret);
+        if (empty($webhookResult['ok'])) {
+            telegram('deleteWebhook', [], $userdate['token']);
+            $deleteBotRow = $pdo->prepare('DELETE FROM botsaz WHERE bot_token = ?');
+            $deleteBotRow->execute([$userdate['token']]);
+            deleteDirectory($dirsource);
+            error_log('YAZID agent bot: Telegram setWebhook failed: ' . json_encode($webhookResult, JSON_UNESCAPED_UNICODE));
+            sendmessage($from_id, '❌ تلگرام وب‌هوک ربات نمایندگی را نپذیرفت؛ ساخت ناقص پاک‌سازی شد. توکن و دامنه را بررسی کن.', $keyboardadmin, 'HTML');
+            return;
+        }
+    } catch (Throwable $e) {
+        telegram('deleteWebhook', [], $userdate['token']);
+        $deleteBotRow = $pdo->prepare('DELETE FROM botsaz WHERE bot_token = ?');
+        $deleteBotRow->execute([$userdate['token']]);
+        deleteDirectory($dirsource);
+        error_log('YAZID agent bot creation failed: ' . $e->getMessage());
+        sendmessage($from_id, '❌ ساخت ربات نمایندگی کامل نشد؛ اطلاعات ناقص پاک‌سازی شد.', $keyboardadmin, 'HTML');
+        return;
+    }
+
+    file_get_contents(sprintf($textbotlang['Admin']['agentbot']['activatedUrlAlt'], $userdate['token'], $userdate['id_user']));
     $texbot = sprintf($textbotlang['Admin']['agentbot']['created'], $userdate['username']);
     sendmessage($from_id, $texbot, $keyboardadmin, 'HTML');
 } elseif (preg_match('/^removebotsell_(\w+)$/', $datain, $datagetr) && $adminrulecheck['rule'] == "administrator") {
@@ -9428,15 +9480,55 @@ if ($datain == "settimecornday" && $adminrulecheck['rule'] == "administrator") {
         return;
     }
     sendmessage($from_id, $textbotlang['Admin']['agentbot']['webhookRunning'], null, 'HTML');
+    $webhookOkCount = 0;
+    $webhookFailCount = 0;
+    $projectRoot = getcwd();
     foreach ($bots_agent as $bot) {
+        $agentDir = $projectRoot . "/vpnbot/{$bot['id_user']}{$bot['username']}";
+
+        // Recover a wholly missing child directory from the shipped template.
+        // Never overwrite an existing directory: it may contain user data.
+        if (!is_dir($agentDir)) {
+            if (!copyDirectoryContents($projectRoot . '/vpnbot/Default', $agentDir)) {
+                $webhookFailCount++;
+                error_log('YAZID webhook repair: failed to restore missing bot directory: ' . $agentDir);
+                continue;
+            }
+            $templateConfig = @file_get_contents($agentDir . '/config.php');
+            if (!is_string($templateConfig) || strpos($templateConfig, 'BotTokenNew') === false
+                || @file_put_contents($agentDir . '/config.php', str_replace('BotTokenNew', $bot['bot_token'], $templateConfig), LOCK_EX) === false) {
+                deleteDirectory($agentDir);
+                $webhookFailCount++;
+                error_log('YAZID webhook repair: failed to configure restored bot directory: ' . $agentDir);
+                continue;
+            }
+        }
+
+        if (!is_file($agentDir . '/index.php') || !is_file($agentDir . '/config.php') || !is_file($agentDir . '/func.php')) {
+            $webhookFailCount++;
+            error_log('YAZID webhook repair: child bot directory is incomplete; not overwriting it: ' . $agentDir);
+            continue;
+        }
+
         $agent_secret = (string) ($bot['webhook_secret'] ?? '');
         if ($agent_secret === '') {
             $agent_secret = bin2hex(random_bytes(24));
             update("botsaz", "webhook_secret", $agent_secret, "bot_token", $bot['bot_token']);
         }
-        setAgentWebhook($bot['bot_token'], $bot['id_user'], $bot['username'], $agent_secret);
+        $webhookResult = setAgentWebhook($bot['bot_token'], $bot['id_user'], $bot['username'], $agent_secret);
+        if (!empty($webhookResult['ok'])) {
+            $webhookOkCount++;
+        } else {
+            $webhookFailCount++;
+            error_log('YAZID webhook repair: Telegram rejected webhook for ' . $bot['username'] . ': ' . json_encode($webhookResult, JSON_UNESCAPED_UNICODE));
+        }
     }
-    sendmessage($from_id, $textbotlang['Admin']['agentbot']['webhookDone'], null, 'HTML');
+    sendmessage(
+        $from_id,
+        "نتیجه تعمیر وب‌هوک ربات‌های نمایندگی:\n✅ موفق: {$webhookOkCount}\n❌ ناموفق: {$webhookFailCount}",
+        null,
+        'HTML'
+    );
 } elseif (preg_match('/statuscronuser-(.*)/', $datain, $dataget)) {
     $id_user = $dataget[1];
     $user_status = select("user", "*", "id", $id_user);
