@@ -399,19 +399,16 @@ function ybf_convert_existing_to_reseller(PDO $pdo, array $row): array {
         $hook = ybf_telegram('setWebhook', ['url' => 'https://' . $domainhosts . '/' . $targetFolder . '/index.php?secret=' . $secret], $token);
         if (empty($hook['ok'])) throw new RuntimeException('وب‌هوک ربات نمایندگی ثبت نشد: ' . ($hook['description'] ?? 'خطای تلگرام'));
 
-        $pdo->prepare("UPDATE yazid_bot_instances SET folder = ?, db_name = ?, webhook_secret = ?, status = 'active' WHERE id = ? AND admin_id = ?")
-            ->execute([$targetFolder, 'reseller_' . $botId, $secret, (int) $row['id'], $adminId]);
-
-        // Old standalone DB is no longer used. Its deletion is best-effort after
-        // the reseller webhook and registry are safely switched.
+        // The restricted helper validates the old DB name while status=deleting,
+        // so retire that DB before changing the registry to its reseller runtime path.
         try {
             $pdo->prepare("UPDATE yazid_bot_instances SET status = 'deleting' WHERE id = ?")->execute([(int) $row['id']]);
             ybf_db_helper(['action' => 'delete', 'bot_id' => $botId]);
-            $pdo->prepare("UPDATE yazid_bot_instances SET status = 'active' WHERE id = ?")->execute([(int) $row['id']]);
         } catch (Throwable $dbCleanupError) {
             error_log('YAZID old standalone DB cleanup after reseller conversion: ' . $dbCleanupError->getMessage());
-            $pdo->prepare("UPDATE yazid_bot_instances SET status = 'active' WHERE id = ?")->execute([(int) $row['id']]);
         }
+        $pdo->prepare("UPDATE yazid_bot_instances SET folder = ?, db_name = ?, webhook_secret = ?, status = 'active' WHERE id = ? AND admin_id = ?")
+            ->execute([$targetFolder, 'reseller_' . $botId, $secret, (int) $row['id'], $adminId]);
 
         $expectedParent = realpath($root . '/bots');
         if ($expectedParent !== false && !is_link($oldTarget) && is_dir($oldTarget) && realpath($oldTarget) === $expectedParent . '/y' . $botId) {
