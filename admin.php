@@ -275,7 +275,7 @@ if (!empty($callback_query_id)
         $agentId = $factoryMatch[1];
         $row = yazid_factory_admin_get($pdo, (int) $factoryMatch[2], $agentId);
         if (!$row) {
-            Editmessagetext($from_id, $message_id, '❌ ربات مستقل پیدا نشد.', json_encode(['inline_keyboard' => [[['text' => 'بازگشت', 'callback_data' => 'managebotsell_' . $agentId]]]], JSON_UNESCAPED_UNICODE));
+            Editmessagetext($from_id, $message_id, '❌ ربات نمایندگی پیدا نشد.', json_encode(['inline_keyboard' => [[['text' => 'بازگشت', 'callback_data' => 'managebotsell_' . $agentId]]]], JSON_UNESCAPED_UNICODE));
             return;
         }
         $name = htmlspecialchars((string) $row['bot_username'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
