@@ -241,7 +241,8 @@ $user = select("user", "*", "id", $from_id, "select");
 // branch may consume the update, leaving the management screen inert.
 if (
     !empty($callback_query_id)
-    && (($adminrulecheck['rule'] ?? '') === 'administrator')
+    && (in_array((string) $from_id, array_map('strval', is_array($admin_ids ?? null) ? $admin_ids : []), true)
+        || (($adminrulecheck['rule'] ?? '') === 'administrator'))
     && preg_match(
         '/^(?:agentlistusers|agenttypshowlist_|next_pageuseragent_|previous_pageuseragent_|manageuser_|addagent_|removeagent_|managebotsell_|removebotsell_|confirmremovebotsell_|changebotselltok_|createbot_|togglebotsell_|backupbotsell_)/',
         (string) $datain
