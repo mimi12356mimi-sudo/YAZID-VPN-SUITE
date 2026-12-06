@@ -108,12 +108,12 @@ phase_header() {
     _phase_line "$1"
     _lr " ${C_DIM}Overall${CR} $(_bar "$pct" 36) ${pct}%" "$left"
     _rule
-    printf " ${C_BORDER}%s${CR}\n" "${2^^}"
+    printf " ${C_BORDER}YAZID  ·  %s${CR}\n" "${2^^}"
 }
 
 install_banner() {
     clear
-    banner "${C_DIM}Installing${CR} ${C_TITLE}$(state_get SRC_LABEL)${CR}" "${C_DIM}step${CR} ${C_TITLE}$((STEP_NO + 1))${CR} ${C_DIM}of ${STEP_TOTAL}${CR}"
+    banner "${C_DIM}YAZID INSTALLATION${CR}  ${C_TITLE}$(state_get SRC_LABEL)${CR}" "${C_DIM}step${CR} ${C_TITLE}$((STEP_NO + 1))${CR} ${C_DIM}of ${STEP_TOTAL}${CR}"
 }
 
 plan_eta() {
@@ -209,7 +209,7 @@ show_step_error() {
         hint="Let's Encrypt could not verify the domain. Check that it points to this server and ports 80 and 443 are open."
     fi
     echo ""
-    printf " ${C_BAD}┃ What went wrong${CR}\n"
+    printf " ${C_BAD}┃ YAZID · INSTALLATION DIAGNOSTICS${CR}\n"
     while IFS= read -r l; do
         printf " ${C_BAD}┃${CR} %s\n" "${l:0:$(( UI_W - 4 ))}"
     done <<< "${lines:-No output was captured.}"
@@ -1086,7 +1086,7 @@ install_pause() {
     [ "${LAST_STEP_RC:-0}" -ne 0 ] && [ -n "$LAST_STEP_CMD" ] && retry=1
     while true; do
         echo ""
-        printf " ${C_OK}●${CR} ${C_DIM}Completed steps are saved. Nothing has to run twice.${CR}\n\n"
+        printf " ${C_OK}●${CR} ${C_DIM}YAZID recovery · Completed phases are saved and will not run twice.${CR}\n\n"
         if [ "$retry" = 1 ]; then
             printf "   ${C_KEY}[R]${CR} Retry    ${C_KEY}[L]${CR} Show full log    ${C_KEY}[Q]${CR} Quit and resume later\n\n"
             printf " ${C_PROMPT}❯${CR} Choose ${C_DIM}[R/l/q]${CR}: "
@@ -1112,7 +1112,7 @@ install_pause() {
     done
     echo ""
     _drule
-    printf " ${C_WARN}●${CR} ${C_TITLE}Installation paused${CR} ${C_DIM}(%s)${CR}\n" "$where"
+    printf " ${C_WARN}●${CR} ${C_TITLE}YAZID setup paused safely${CR} ${C_DIM}(%s)${CR}\n" "$where"
     printf " ${C_TXT}Run it again to continue from this step:${CR} ${C_KEY}yazid install${CR}\n"
     printf " ${C_DIM}Values you already entered (domain, token, ...) will not be asked again.${CR}\n"
     _drule
@@ -2989,11 +2989,11 @@ function update_bot() {
     echo ""
     echo -e " ${C_DIM}Update target:${CR} ${C_KEY}${TARGET_LABEL}${CR}"
     _sec "Updating YAZID"
-    run_step "Updating system packages" "apt update --allow-releaseinfo-change && apt upgrade -y" \
+    run_step "Refreshing repositories & repairing system packages" "system_update_upgrade" \
         || { show_step_error; echo -e "\e[91mError updating the server. Exiting...\033[0m"; exit 1; }
     run_step "Ensuring cron is installed and running" "ensure_cron" \
         || { show_step_error; echo -e "\e[91mError: Failed to install or start cron.\033[0m"; exit 1; }
-    echo -e "\e[92mServer packages updated successfully...\033[0m\n"
+    echo -e "\e[92mYAZID: server package preparation completed successfully.\033[0m\n"
     if ! upgrade_php_if_needed; then
         echo -e "\e[91mError: this YAZID version requires PHP ${PHP_MIN_VERSION}+. The update was aborted and your bot files were left untouched.\033[0m"
         sleep 2; show_menu; return 1
