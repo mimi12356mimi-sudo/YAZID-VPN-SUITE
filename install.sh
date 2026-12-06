@@ -13,7 +13,7 @@ if ! command -v curl >/dev/null 2>&1 && ! command -v wget >/dev/null 2>&1; then
         || { echo -e "\033[31m[ERROR]\033[0m Neither curl nor wget is available and apt install failed. Install curl manually and re-run."; exit 1; }
 fi
 
-INSTALL_LOG="/tmp/mirza_install.log"
+INSTALL_LOG="/tmp/yazid_install.log"
 
 export DEBIAN_FRONTEND=noninteractive
 export NEEDRESTART_MODE=a
@@ -373,17 +373,25 @@ function self_update_script() {
 self_update_script "$@"
 
 # ── Repo / paths ─────────────────────────────────────────────
-BOT_DIR_DEFAULT="/var/www/html/mirzaprobotconfig"
+LEGACY_BOT_DIR="$BOT_DIR_DEFAULT"
+YAZID_BOT_DIR="/var/www/html/yazidbotconfig"
+BOT_DIR_DEFAULT="$YAZID_BOT_DIR"
+[ -d "$LEGACY_BOT_DIR" ] && [ ! -d "$YAZID_BOT_DIR" ] && BOT_DIR_DEFAULT="$LEGACY_BOT_DIR"
 CONFIG_FILE_DEFAULT="$BOT_DIR_DEFAULT/config.php"
 GIT_REPO="mimi12356mimi-sudo/YAZID-VPN-SUITE"
-LATEST_CACHE="/tmp/.mirza_latest_version"
-IP_CACHE="/tmp/.mirza_server_ip"
+LATEST_CACHE="/tmp/.yazid_latest_version"
+IP_CACHE="/tmp/.yazid_server_ip"
 
 # ── Resumable-install state engine ───────────────────────────
 # Survives reboots / network drops. Lets a failed install resume
 # from the last completed phase instead of starting from scratch.
-STATE_DIR="/root/confmirza"
-STATE_FILE="$STATE_DIR/.mirza_install_state"
+LEGACY_STATE_DIR="$STATE_DIR"
+STATE_DIR="/root/yazid"
+[ -d "$LEGACY_STATE_DIR" ] && [ ! -d "$STATE_DIR" ] && STATE_DIR="$LEGACY_STATE_DIR"
+STATE_FILE="$STATE_DIR/.yazid_install_state"
+[ -f "$LEGACY_STATE_DIR/.mirza_install_state" ] && STATE_FILE="$LEGACY_STATE_DIR/.mirza_install_state"
+DB_ROOT_CREDENTIALS="$STATE_DIR/dbroot.txt"
+[ -f "$LEGACY_STATE_DIR/dbrootmirza.txt" ] && DB_ROOT_CREDENTIALS="$LEGACY_STATE_DIR/dbrootmirza.txt"
 
 state_init() {
     mkdir -p "$STATE_DIR" 2>/dev/null
@@ -726,18 +734,18 @@ upgrade_php_if_needed() {
 
 # Configure MySQL root login (all output captured by run_step's log).
 setup_mysql_root() {
-    sudo mkdir -p /root/confmirza || return 1
-    sudo chmod 700 /root/confmirza || return 1
-    touch /root/confmirza/dbrootmirza.txt || return 1
-    sudo chmod 600 /root/confmirza/dbrootmirza.txt || return 1
+    sudo mkdir -p "$STATE_DIR" || return 1
+    sudo chmod 700 "$STATE_DIR" || return 1
+    touch "$DB_ROOT_CREDENTIALS" || return 1
+    sudo chmod 600 "$DB_ROOT_CREDENTIALS" || return 1
     local randomdbpasstxt passs userrr RANDOM_NUMBER
     randomdbpasstxt=$(openssl rand -base64 10 | tr -dc 'a-zA-Z0-9' | cut -c1-8)
     RANDOM_NUMBER=$(openssl rand -base64 12 | tr -dc 'a-zA-Z0-9' | cut -c1-12)
-    echo "\$user = 'root';"               >> /root/confmirza/dbrootmirza.txt
-    echo "\$pass = '${randomdbpasstxt}';" >> /root/confmirza/dbrootmirza.txt
-    echo "\$path = '${RANDOM_NUMBER}';"   >> /root/confmirza/dbrootmirza.txt
-    passs=$(grep '$pass' /root/confmirza/dbrootmirza.txt | cut -d"'" -f2)
-    userrr=$(grep '$user' /root/confmirza/dbrootmirza.txt | cut -d"'" -f2)
+    echo "\$user = 'root';"               >> $DB_ROOT_CREDENTIALS
+    echo "\$pass = '${randomdbpasstxt}';" >> $DB_ROOT_CREDENTIALS
+    echo "\$path = '${RANDOM_NUMBER}';"   >> $DB_ROOT_CREDENTIALS
+    passs=$(grep '$pass' $DB_ROOT_CREDENTIALS | cut -d"'" -f2)
+    userrr=$(grep '$user' $DB_ROOT_CREDENTIALS | cut -d"'" -f2)
     local alter_ok=0
     if sudo mysql -u "$userrr" -p"$passs" -e "alter user '$userrr'@'localhost' identified with mysql_native_password by '$passs';FLUSH PRIVILEGES;"; then
         alter_ok=1
@@ -1393,7 +1401,7 @@ function renew_ssl() {
     _sec "Renew SSL certificate"
 
     # 1) Detect the bot domain: prefer config.php, then saved install state
-    local cfg="/var/www/html/mirzaprobotconfig/config.php"
+    local cfg="$BOT_DIR_DEFAULT/config.php"
     local domain=""
     if [ -f "$cfg" ]; then
         domain=$(grep -E "\\\$domainhosts" "$cfg" 2>/dev/null | head -1 | cut -d"'" -f2)
@@ -1459,7 +1467,7 @@ function backup_bot() {
     _sec "Backup Database"
     set_db_vars
 
-    CONFIG_PATH="/var/www/html/mirzaprobotconfig/config.php"
+    CONFIG_PATH="$BOT_DIR_DEFAULT/config.php"
     if [ ! -f "$CONFIG_PATH" ]; then
         printf " ${C_BAD}●${CR} ${C_BAD}YAZID is not installed. config.php not found.${CR}\n"
         echo ""
@@ -1494,7 +1502,7 @@ function backup_bot() {
 
     local backup_date
     backup_date=$(date +"%Y-%m-%d_%H-%M-%S")
-    local backup_file="/root/mirza_backup_${backup_date}.sql"
+    local backup_file="/root/yazid_backup_${backup_date}.sql"
 
     # MariaDB's dump has no --ssl-mode; --skip-ssl is its equivalent.
     local _dump_ssl="--ssl-mode=DISABLED"
@@ -1540,7 +1548,7 @@ function import_bot() {
     banner
     _sec "Import Database"
 
-    CONFIG_PATH="/var/www/html/mirzaprobotconfig/config.php"
+    CONFIG_PATH="$BOT_DIR_DEFAULT/config.php"
     if [ ! -f "$CONFIG_PATH" ]; then
         printf " ${C_BAD}●${CR} ${C_BAD}YAZID is not installed. config.php not found.${CR}\n"
         echo ""
@@ -1580,7 +1588,7 @@ function import_bot() {
         sz=$(du -h "$f" 2>/dev/null | awk '{print $1}')
         printf " ${C_KEY}[%d]${CR}  ${C_TXT}%s${CR}  ${C_DIM}(%s)${CR}\n" "$i" "$(basename "$f")" "$sz"
         i=$((i + 1))
-    done < <(find /root -maxdepth 1 -name 'mirza_backup_*.sql' -type f 2>/dev/null | sort -r)
+    done < <(find /root -maxdepth 1 -name 'yazid_backup_*.sql' -type f 2>/dev/null | sort -r)
 
     if [ "${#files[@]}" -eq 0 ]; then
         printf " ${C_WARN}!${CR} ${C_WARN}No backup files found in /root/${CR}\n"
@@ -1989,7 +1997,7 @@ move_extracted_files() {
 }
 
 # vpnbot instance dirs (not Default/update). update_bot wipes BOT_DIR.
-VPNBOT_BACKUP="/tmp/mirza_vpnbot_backup"
+VPNBOT_BACKUP="/tmp/yazid_vpnbot_backup"
 
 vpnbot_instance_count() {
     local dir="$1" n=0 d
@@ -2222,7 +2230,7 @@ preflight() {
 }
 
 function install_bot() {
-    BOT_DIR="/var/www/html/mirzaprobotconfig"
+    BOT_DIR="$BOT_DIR_DEFAULT"
     INSTALL_STARTED=$(date +%s)
     PHP_VER="$(state_get PHP_VER)"
     [ -z "$PHP_VER" ] && PHP_VER="$PHP_TARGET_VER"
@@ -2465,7 +2473,7 @@ function install_bot() {
             install_pause "Creating bot directory"
         fi
 
-        TEMP_DIR="/tmp/mirzaprobot"
+        TEMP_DIR="/tmp/yazid_install"
         rm -rf "$TEMP_DIR"; mkdir -p "$TEMP_DIR"
         run_step "Downloading YAZID (${SRC_LABEL_RESUME})" "wget -O '$TEMP_DIR/bot.zip' '$ZIP_URL'" \
             || { show_step_error; install_pause "Downloading bot files"; }
@@ -2506,7 +2514,7 @@ function install_bot() {
 
     # ╭──────────────────────── PHASE: DBROOT ──────────────────────╮
     if ! phase_done DBROOT; then
-        if [ ! -f "/root/confmirza/dbrootmirza.txt" ] || ! grep -q '\$pass' /root/confmirza/dbrootmirza.txt 2>/dev/null; then
+        if [ ! -f "$DB_ROOT_CREDENTIALS" ] || ! grep -q '\$pass' $DB_ROOT_CREDENTIALS 2>/dev/null; then
             run_step "Configuring MySQL root access" "setup_mysql_root" \
                 || { show_step_error; install_pause "MySQL root setup"; }
         fi
@@ -2548,7 +2556,7 @@ function install_bot() {
         state_set DOMAIN "$domainname"
     fi
     DOMAIN_NAME="$domainname"
-    PATHS=$(cat /root/confmirza/dbrootmirza.txt | grep '$path' | cut -d"'" -f2)
+    PATHS=$(cat $DB_ROOT_CREDENTIALS | grep '$path' | cut -d"'" -f2)
 
     # ╭──────────────────────── PHASE: SSL ─────────────────────────╮
     if ! phase_done SSL; then
@@ -2703,7 +2711,7 @@ EOF
         state_set BOTNAME "$YOUR_BOTNAME"
     fi
 
-    ROOT_PASSWORD=$(cat /root/confmirza/dbrootmirza.txt | grep '$pass' | cut -d"'" -f2)
+    ROOT_PASSWORD=$(cat $DB_ROOT_CREDENTIALS | grep '$pass' | cut -d"'" -f2)
     ROOT_USER="root"
     echo "SELECT 1" | mysql -u$ROOT_USER -p$ROOT_PASSWORD 2>/dev/null || {
         echo -e "\e[91mError: MySQL connection failed.\033[0m"
@@ -2728,7 +2736,7 @@ EOF
 
     randomdbpass=$(openssl rand -base64 10 | tr -dc 'a-zA-Z0-9' | cut -c1-8)
     randomdbdb=$(openssl rand -base64 10 | tr -dc 'a-zA-Z' | cut -c1-8)
-    dbname="mirzaprobot"
+    dbname="yazidbot"
 
     # ╭──────────────────────── PHASE: DB ──────────────────────────╮
     if ! phase_done DB; then
@@ -2787,7 +2795,7 @@ EOF
     if ! phase_done CONFIG; then
         wait
         sleep 1
-        file_path="/var/www/html/mirzaprobotconfig/config.php"
+        file_path="$BOT_DIR_DEFAULT/config.php"
         if [ -f "$file_path" ]; then
             rm "$file_path" || {
                 echo -e "\e[91mError: Failed to delete old config.php.\033[0m"
@@ -2795,7 +2803,7 @@ EOF
             }
         fi
         sleep 1
-        cat <<EOF > /var/www/html/mirzaprobotconfig/config.php
+        cat <<EOF > $BOT_DIR_DEFAULT/config.php
 <?php
 // This variable added for high load panels which their response time is long and bot can't communicate with online panel!
 // null for default settings
@@ -2813,8 +2821,8 @@ try { \$pdo = new PDO(\$dsn, \$usernamedb, \$passworddb, \$options); \$pdo->exec
 \$usernamebot = '${YOUR_BOTNAME}';
 ?>
 EOF
-        sudo chown www-data:www-data /var/www/html/mirzaprobotconfig/config.php 2>/dev/null
-        sudo chmod 640 /var/www/html/mirzaprobotconfig/config.php 2>/dev/null
+        sudo chown www-data:www-data $BOT_DIR_DEFAULT/config.php 2>/dev/null
+        sudo chmod 640 $BOT_DIR_DEFAULT/config.php 2>/dev/null
         mark_phase CONFIG
     else
         echo -e " ${C_OK}●${CR} ${C_DIM}config.php already written - skipping.${CR}"
@@ -2907,7 +2915,7 @@ PY
     _kv "phpMyAdmin" "https://${YOUR_DOMAIN}/phpmyadmin"
     _sec "Saved on this server"
     _kv "Database" "${dbname} ${C_DIM}· user${CR} ${dbuser} ${C_DIM}· password in config.php${CR}"
-    _kv "DB root credentials" "/root/confmirza/dbrootmirza.txt"
+    _kv "DB root credentials" "$DB_ROOT_CREDENTIALS"
     _kv "Config" "${BOT_DIR}/config.php"
     _sec "Next"
     printf " ${C_KEY}%-14s${CR} %s\n" "yazid" "open the YAZID menu any time"
@@ -2918,14 +2926,13 @@ PY
 
     chmod +x /root/install.sh
     ln -sf /root/install.sh /usr/local/bin/yazid
-    # Backward-compatible alias for existing installations.
-    ln -sf /root/install.sh /usr/local/bin/mirza
+    rm -f /usr/local/bin/mirza
     self_update_script
 }
 function update_bot() {
     clear
     banner
-    BOT_DIR="/var/www/html/mirzaprobotconfig"
+    BOT_DIR="$BOT_DIR_DEFAULT"
     if [ ! -d "$BOT_DIR" ]; then
         _sec "Update"
         printf " ${C_BAD}●${CR} ${C_BAD}YAZID is not installed. Install it first.${CR}\n"
@@ -2961,7 +2968,7 @@ function update_bot() {
         echo -e "\e[91mError: this YAZID version requires PHP ${PHP_MIN_VERSION}+. The update was aborted and your bot files were left untouched.\033[0m"
         sleep 2; show_menu; return 1
     fi
-    TEMP_DIR="/tmp/mirzaprobot_update"
+    TEMP_DIR="/tmp/yazid_install_update"
     rm -rf "$TEMP_DIR"; mkdir -p "$TEMP_DIR"
     run_step "Downloading ${TARGET_LABEL}" "wget -q -O '$TEMP_DIR/bot.zip' '$ZIP_URL'" \
         || { show_step_error; echo -e "\e[91mError: Failed to download update package.\033[0m"; exit 1; }
@@ -2989,10 +2996,10 @@ function update_bot() {
     else
         echo -e "\e[93mWarning: config.php not found. Proceeding without backup.\033[0m"
     fi
-    LANG_OVERRIDE_BACKUP="/root/mirzapro_lang_override_backup"
+    LANG_OVERRIDE_BACKUP="/root/yazid_lang_override_backup"
     rm -rf "$LANG_OVERRIDE_BACKUP"
     [ -d "$BOT_DIR/lang/override" ] && cp -a "$BOT_DIR/lang/override" "$LANG_OVERRIDE_BACKUP"
-    QR_BACKGROUND_BACKUP="/root/mirzapro_custom_qr.jpg"
+    QR_BACKGROUND_BACKUP="/root/yazid_custom_qr.jpg"
     rm -f "$QR_BACKGROUND_BACKUP"
     [ -f "$BOT_DIR/custom.jpg" ] && cp "$BOT_DIR/custom.jpg" "$QR_BACKGROUND_BACKUP"
     run_step "Backing up vpnbots" "backup_vpnbots '$BOT_DIR'" \
@@ -3170,7 +3177,7 @@ EOF
     if [ -f "/root/install.sh" ]; then
         sudo chmod +x /root/install.sh
         sudo ln -sf /root/install.sh /usr/local/bin/yazid
-        sudo ln -sf /root/install.sh /usr/local/bin/mirza
+        sudo rm -f /usr/local/bin/mirza
         echo -e "\e[92mEnsured /root/install.sh is executable and 'yazid' command is linked.\033[0m"
     else
         echo -e "\e[91mError: /root/install.sh not found after update attempt.\033[0m"
@@ -3181,9 +3188,9 @@ function remove_bot() {
     set_db_vars
     LOG_FILE="/var/log/remove_bot.log"
     echo "Log file: $LOG_FILE" > "$LOG_FILE"
-    BOT_DIR="/var/www/html/mirzaprobotconfig"
+    BOT_DIR="$BOT_DIR_DEFAULT"
     if [ ! -d "$BOT_DIR" ]; then
-        echo -e "\e[31m[ERROR]\033[0m YAZID is not installed (/var/www/html/mirzaprobotconfig not found)." | tee -a "$LOG_FILE"
+        echo -e "\e[31m[ERROR]\033[0m YAZID is not installed ($BOT_DIR_DEFAULT not found)." | tee -a "$LOG_FILE"
         echo -e "\e[33mNothing to remove. Exiting...\033[0m" | tee -a "$LOG_FILE"
         sleep 2
         exit 1
@@ -3203,7 +3210,7 @@ function remove_bot() {
         "$_cb" -l 2>/dev/null | grep -v '/cronbot/' | "$_cb" - 2>/dev/null || true
         echo -e "\e[92mRemoved YAZID cron jobs.\033[0m" | tee -a "$LOG_FILE"
     fi
-    CONFIG_PATH="/var/www/html/mirzaprobotconfig/config.php"
+    CONFIG_PATH="$BOT_DIR_DEFAULT/config.php"
     if [ -f "$CONFIG_PATH" ]; then
         sudo shred -u -n 5 "$CONFIG_PATH" && echo -e "\e[92mConfig file securely removed: $CONFIG_PATH\033[0m" | tee -a "$LOG_FILE" || {
             echo -e "\e[91mFailed to securely remove config file: $CONFIG_PATH\033[0m" | tee -a "$LOG_FILE"
@@ -3270,7 +3277,7 @@ function remove_bot() {
     sudo ufw delete allow 443/tcp 2>/dev/null
     sudo ufw reload 2>/dev/null
     # Clear legacy installer state so a fresh YAZID install is allowed afterwards
-    sudo rm -rf /root/confmirza
+    sudo rm -rf $STATE_DIR
     echo -e "\e[92mYAZID, MySQL, and its dependencies have been completely removed.\033[0m" | tee -a "$LOG_FILE"
 }
 
@@ -3307,7 +3314,7 @@ function migrate_to_pro() {
         echo -e "\033[31mPlease create a backup first!\033[0m"
         exit 1
     fi
-    BACKUP_FILE="/root/mirzabot_backup.sql"
+    BACKUP_FILE="/root/yazid_backup.sql"
     if [ ! -f "$BACKUP_FILE" ]; then
         echo -e "\033[31m[ERROR] Backup file not found at $BACKUP_FILE\033[0m"
         echo -e "\033[33mPlease run the 'yazid' command (YAZID installer) and use option 4 to create a backup.\033[0m"
@@ -3329,7 +3336,7 @@ function migrate_to_pro() {
         exit 0
     fi
     echo -e "\n\033[36mChecking Database Credentials...\033[0m"
-    ROOT_CRED_FILE="/root/confmirza/dbrootmirza.txt"
+    ROOT_CRED_FILE="$DB_ROOT_CREDENTIALS"
     ROOT_PASS=""
     ROOT_USER="root"
     if [ -f "$ROOT_CRED_FILE" ]; then
@@ -3359,7 +3366,7 @@ function migrate_to_pro() {
     fi
     echo -e "\033[32mDatabase connection successful.\033[0m"
     OLD_DB="mirzabot"
-    NEW_DB="mirzaprobot"
+    NEW_DB="yazidbot"
     if ! mysql -u "$ROOT_USER" -p"$ROOT_PASS" -e "USE $OLD_DB;" &>/dev/null; then
         echo -e "\033[31m[ERROR] Database '$OLD_DB' not found!\033[0m"
         exit 1
@@ -3400,11 +3407,11 @@ function migrate_to_pro() {
     OLD_DOMAIN_FULL=$(grep '$domainhosts' "$OLD_CONFIG" | cut -d"'" -f2)
     DOMAIN_NAME=$(echo "$OLD_DOMAIN_FULL" | cut -d'/' -f1)
     echo -e "\033[32mDomain detected: $DOMAIN_NAME\033[0m"
-    NEW_BOT_DIR="/var/www/html/mirzaprobotconfig"
+    NEW_BOT_DIR="/var/www/html/yazidbotconfig"
     rm -rf "$OLD_BOT_DIR"
     mkdir -p "$NEW_BOT_DIR"
     ZIP_URL="https://github.com/mimi12356mimi-sudo/YAZID-VPN-SUITE/archive/refs/heads/main.zip"
-    TEMP_DIR="/tmp/mirzabot_mig"
+    TEMP_DIR="/tmp/yazid_migration"
     mkdir -p "$TEMP_DIR"
     run_step "Downloading YAZID source" "wget -q -O '$TEMP_DIR/bot.zip' '$ZIP_URL'" \
         || { show_step_error; echo -e "\033[31mError: Failed to download YAZID source.\033[0m"; exit 1; }
