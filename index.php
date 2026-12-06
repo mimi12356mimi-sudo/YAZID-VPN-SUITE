@@ -236,6 +236,23 @@ if ($from_id != 0) {
 }
 $user = select("user", "*", "id", $from_id, "select");
 
+// Dispatch reseller-bot management callbacks before the storefront's long
+// message/callback chain. Loading admin.php at the end is too late: an earlier
+// branch may consume the update, leaving the management screen inert.
+if (
+    !empty($callback_query_id)
+    && (($adminrulecheck['rule'] ?? '') === 'administrator')
+    && preg_match('/^(managebotsell_|removebotsell_|confirmremovebotsell_|changebotselltok_|createbot_|togglebotsell_|backupbotsell_)/', (string) $datain)
+) {
+    step('home', $from_id);
+    if (is_array($user)) {
+        $user['step'] = 'home';
+        $user['Processing_value'] = '0';
+    }
+    require_once __DIR__ . '/admin.php';
+    return;
+}
+
 // Agent-bot management callbacks must take priority over any unfinished
 // text-input wizard. Otherwise a stale step can consume the callback as
 // an empty text message and answer with the generic "invalid input" text.
