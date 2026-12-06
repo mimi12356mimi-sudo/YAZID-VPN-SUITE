@@ -780,6 +780,11 @@ if ($user['step'] == "createusertest" || preg_match('/locationtest_(.*)/', $data
     } else {
         sendmessage($from_id, $textcreatuser, $usertestinfo, 'HTML');
     }
+    // Sanaei X-UI returns WireGuard share URIs separately from the subscription.
+    // Deliver the native .conf file as well as the subscription for test accounts.
+    if (($marzban_list_get['type'] ?? '') === 'x-ui_single' && !empty($dataoutput['wireguard'])) {
+        sendWireguardFiles($from_id, $dataoutput['wireguard'], (string)($dataoutput['username'] ?? $username_ac));
+    }
     sendmessage($from_id, $textbotlang['users']['selectoption'], $keyboard, 'HTML');
     step('home', $from_id);
     if (in_array(usernameMethodKey($marzban_list_get['MethodUsername']), ['customTextSequential', 'usernameSequential', 'numericIdSequential', 'agentCustomTextSequential'], true)) {
@@ -1472,6 +1477,10 @@ if (($text == $text_bot_var['btn_keyboard']['buy'] || $datain == 'buy') && $sett
                 unlink($urlimage);
             }
         }
+    }
+    // Sanaei WireGuard configs are separate from the subscription URL; send each .conf file too.
+    if (($marzban_list_get['type'] ?? '') === 'x-ui_single' && !empty($dataoutput['wireguard'])) {
+        sendWireguardFiles($from_id, $dataoutput['wireguard'], (string)($dataoutput['username'] ?? 'wireguard'));
     }
     sendmessage($from_id, $textbotlang['users']['selectoption'], $keyboard, 'HTML');
     if (intval($userbotbalance['pricediscount']) != 0) {
