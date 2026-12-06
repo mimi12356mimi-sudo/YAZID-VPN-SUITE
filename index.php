@@ -243,7 +243,7 @@ if (
     && (in_array((string) $from_id, array_map('strval', is_array($admin_ids ?? null) ? $admin_ids : []), true)
         || (($adminrulecheck['rule'] ?? '') === 'administrator'))
     && preg_match(
-        '/^(?:agentlistusers|agenttypshowlist_|next_pageuseragent_|previous_pageuseragent_|manageuser_|addagent_|removeagent_|managebotsell_|removebotsell_|confirmremovebotsell_|changebotselltok_|createbot_|togglebotsell_|backupbotsell_|managelegacybotsell_|managefactorybot_|togglefactorybot_|backupfactorybot_|removefactorybot_|confirmremovefactorybot_|factoryadd_)/',
+        '/^(?:agentlistusers|agenttypshowlist_|next_pageuseragent_|previous_pageuseragent_|manageuser_|addagent_|removeagent_|managebotsell_|removebotsell_|confirmremovebotsell_|changebotselltok_|createbot_|togglebotsell_|backupbotsell_|managelegacybotsell_|managefactorybot_|togglefactorybot_|backupfactorybot_|removefactorybot_|confirmremovefactorybot_|convertfactorybot_|factoryadd_)/',
         (string) $datain
     )
 ) {
