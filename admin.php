@@ -94,7 +94,7 @@ if (!empty($callback_query_id)
     if (preg_match('/^managelegacybotsell_([0-9]+)$/', (string) $datain, $legacyMatch)) {
         telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id]);
         $legacyAgentId = $legacyMatch[1];
-        $legacyBot = select('botsaz', '*', 'id_user', $legacyAgentId, 'select');
+        $legacyBot = yazid_factory_admin_legacy_get($pdo, (string) $legacyAgentId);
         if (!$legacyBot || empty($legacyBot['bot_token'])) {
             Editmessagetext($from_id, $message_id, '❌ ربات قدیمی این نماینده پیدا نشد.', json_encode(['inline_keyboard' => [[['text' => 'بازگشت', 'callback_data' => 'managebotsell_' . $legacyAgentId]]]], JSON_UNESCAPED_UNICODE));
             return;
@@ -8478,7 +8478,7 @@ if (isset($update["inline_query"])) {
     Editmessagetext($from_id, $message_id, $textbotlang['Admin']['manageUser']['manageUserBtnDesc'], $keyboard_json);
  } elseif (preg_match('/^togglebotsell_(\\w+)$/', $datain, $datagetr) && $adminrulecheck['rule'] == "administrator") {
     $id_user = $datagetr[1];
-    $agentBot = select("botsaz", "*", "id_user", $id_user, "select");
+    $agentBot = yazid_factory_admin_legacy_get($pdo, (string) $id_user);
     if (!$agentBot || empty($agentBot['bot_token'])) {
         telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id, 'text' => 'ربات نمایندگی پیدا نشد.', 'show_alert' => true]);
         return;
@@ -8547,7 +8547,7 @@ if (isset($update["inline_query"])) {
     Editmessagetext($from_id, $message_id, $newStatusText, json_encode($refreshKeyboard, JSON_UNESCAPED_UNICODE));
 } elseif (preg_match('/^backupbotsell_(\\w+)$/', $datain, $datagetr) && $adminrulecheck['rule'] == "administrator") {
     $id_user = $datagetr[1];
-    $agentBot = select("botsaz", "*", "id_user", $id_user, "select");
+    $agentBot = yazid_factory_admin_legacy_get($pdo, (string) $id_user);
     if (!$agentBot) {
         telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id, 'text' => 'ربات نمایندگی پیدا نشد.', 'show_alert' => true]);
         return;
@@ -8567,7 +8567,7 @@ if (isset($update["inline_query"])) {
     if (!empty($callback_query_id)) telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id]);
     $id_user = $datagetr[1];
     $agentUser = select("user", "*", "id", $id_user, "select");
-    $agentBot = select("botsaz", "*", "id_user", $id_user, "select");
+    $agentBot = yazid_factory_admin_legacy_get($pdo, (string) $id_user);
     $agentRuntimeSynced = false;
     $agentRuntimeSyncErrors = [];
     if ($agentBot) {
@@ -8654,7 +8654,7 @@ if (isset($update["inline_query"])) {
 } elseif (preg_match('/^changebotselltok_(\w+)$/', $datain, $datagetr) && $adminrulecheck['rule'] == "administrator") {
     if (!empty($callback_query_id)) telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id]);
     $id_user = $datagetr[1];
-    $agentBot = select("botsaz", "*", "id_user", $id_user, "select");
+    $agentBot = yazid_factory_admin_legacy_get($pdo, (string) $id_user);
     if (!$agentBot) {
         sendmessage($from_id, $textbotlang['Admin']['agentbot']['notInstalledShort'], $keyboardadmin, 'HTML');
         return;
@@ -8666,7 +8666,7 @@ if (isset($update["inline_query"])) {
     $newToken = trim((string) $text);
     $userdate = json_decode($user['Processing_value'], true) ?: [];
     $id_user = (string) ($userdate['id_user'] ?? '');
-    $agentBot = $id_user !== '' ? select("botsaz", "*", "id_user", $id_user, "select") : false;
+    $agentBot = $id_user !== '' ? yazid_factory_admin_legacy_get($pdo, (string) $id_user) : false;
     if (!$agentBot || $newToken === '') {
         step("home", $from_id);
         sendmessage($from_id, $textbotlang['Admin']['agentbot']['notInstalledShort'], $keyboardadmin, 'HTML');
@@ -8734,8 +8734,8 @@ if (isset($update["inline_query"])) {
     }
     try {
         $pdo->beginTransaction();
-        $stmt = $pdo->prepare("UPDATE botsaz SET bot_token = :new_token, username = :username, webhook_secret = :secret WHERE id_user = :id_user");
-        $stmt->execute([':new_token' => $newToken, ':username' => $newUsername, ':secret' => $secret, ':id_user' => $id_user]);
+        $stmt = $pdo->prepare("UPDATE botsaz SET bot_token = :new_token, username = :username, webhook_secret = :secret WHERE id_user = :id_user AND bot_token = :old_token");
+        $stmt->execute([':new_token' => $newToken, ':username' => $newUsername, ':secret' => $secret, ':id_user' => $id_user, ':old_token' => $oldToken]);
         $pdo->prepare("UPDATE user SET bottype = :new_token WHERE bottype = :old_token")
             ->execute([':new_token' => $newToken, ':old_token' => $oldToken]);
         $pdo->commit();
@@ -8916,7 +8916,7 @@ if (isset($update["inline_query"])) {
 } elseif (preg_match('/^confirmremovebotsell_(\w+)$/', $datain, $datagetr) && $adminrulecheck['rule'] == "administrator") {
     if (!empty($callback_query_id)) telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id]);
     $id_user = $datagetr[1];
-    $contentbto = select("botsaz", "*", "id_user", $id_user, "select");
+    $contentbto = yazid_factory_admin_legacy_get($pdo, (string) $id_user);
     if (!$contentbto) {
         sendmessage($from_id, $textbotlang['Admin']['agentbot']['notInstalledShort'], $keyboardadmin, 'HTML');
         return;
@@ -8973,8 +8973,8 @@ if (isset($update["inline_query"])) {
         return;
     }
 
-    $stmt = $pdo->prepare("DELETE FROM botsaz WHERE id_user = :id_user");
-    $stmt->execute([':id_user' => $id_user]);
+    $stmt = $pdo->prepare("DELETE FROM botsaz WHERE id_user = :id_user AND bot_token = :bot_token");
+    $stmt->execute([':id_user' => $id_user, ':bot_token' => $contentbto['bot_token']]);
     try {
         $pdo->prepare("DELETE FROM yazid_agentbot_health WHERE id_user = :id_user")->execute([':id_user' => $id_user]);
     } catch (Throwable $e) {
