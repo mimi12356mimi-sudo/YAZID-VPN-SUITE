@@ -12,7 +12,9 @@ if (!in_array((string) $from_id, array_map('strval', is_array($admin_ids ?? null
 }
 
 // Reliable first-pass dispatcher for the main bot's representative screens.
-if (!empty($callback_query_id) && ($adminrulecheck['rule'] ?? '') === 'administrator') {
+if (!empty($callback_query_id)
+    && (in_array((string) $from_id, array_map('strval', is_array($admin_ids ?? null) ? $admin_ids : []), true)
+        || (($adminrulecheck['rule'] ?? '') === 'administrator'))) {
     if ($datain === 'agentlistusers') {
         telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id]);
         $agentTypeKeyboard = ['inline_keyboard' => [
