@@ -242,8 +242,15 @@ $user = select("user", "*", "id", $from_id, "select");
 if (
     !empty($callback_query_id)
     && (($adminrulecheck['rule'] ?? '') === 'administrator')
-    && preg_match('/^(managebotsell_|removebotsell_|confirmremovebotsell_|changebotselltok_|createbot_|togglebotsell_|backupbotsell_)/', (string) $datain)
+    && preg_match(
+        '/^(?:agentlistusers|agenttypshowlist_|next_pageuseragent_|previous_pageuseragent_|manageuser_|addagent_|removeagent_|managebotsell_|removebotsell_|confirmremovebotsell_|changebotselltok_|createbot_|togglebotsell_|backupbotsell_)/',
+        (string) $datain
+    )
 ) {
+    // The main storefront has broad callback branches before admin.php is
+    // loaded. Route every representative-management action to its owner
+    // handler first, otherwise the callback is consumed by the storefront
+    // and the admin screen appears unresponsive.
     step('home', $from_id);
     if (is_array($user)) {
         $user['step'] = 'home';
