@@ -3221,103 +3221,117 @@ EOF
     fi
 }
 function remove_bot() {
-    echo -e "\e[33mStarting YAZID removal process...\033[0m"
-    set_db_vars
-    LOG_FILE="/var/log/remove_bot.log"
-    echo "Log file: $LOG_FILE" > "$LOG_FILE"
-    BOT_DIR="$BOT_DIR_DEFAULT"
-    if [ ! -d "$BOT_DIR" ]; then
-        echo -e "\e[31m[ERROR]\033[0m YAZID is not installed ($BOT_DIR_DEFAULT not found)." | tee -a "$LOG_FILE"
-        echo -e "\e[33mNothing to remove. Exiting...\033[0m" | tee -a "$LOG_FILE"
-        sleep 2
-        exit 1
-    fi
-    read -p "Are you sure you want to remove YAZID and its dependencies? (y/n): " choice
-    if [[ ! "$choice" =~ ^[Yy]$ ]]; then
-        echo "Aborting..." | tee -a "$LOG_FILE"
-        exit 0
-    fi
-    echo "Removing YAZID..." | tee -a "$LOG_FILE"
-    if command -v crontab >/dev/null 2>&1 || [ -x /usr/bin/crontab ]; then
-        local _cb
-        _cb="$(command -v crontab || echo /usr/bin/crontab)"
-        if id www-data >/dev/null 2>&1; then
-            "$_cb" -u www-data -l 2>/dev/null | grep -v '/cronbot/' | "$_cb" -u www-data - 2>/dev/null || true
-        fi
-        "$_cb" -l 2>/dev/null | grep -v '/cronbot/' | "$_cb" - 2>/dev/null || true
-        echo -e "\e[92mRemoved YAZID cron jobs.\033[0m" | tee -a "$LOG_FILE"
-    fi
-    CONFIG_PATH="$BOT_DIR_DEFAULT/config.php"
-    if [ -f "$CONFIG_PATH" ]; then
-        sudo shred -u -n 5 "$CONFIG_PATH" && echo -e "\e[92mConfig file securely removed: $CONFIG_PATH\033[0m" | tee -a "$LOG_FILE" || {
-            echo -e "\e[91mFailed to securely remove config file: $CONFIG_PATH\033[0m" | tee -a "$LOG_FILE"
-        }
-    fi
-    if [ -d "$BOT_DIR" ]; then
-        sudo rm -rf "$BOT_DIR" && echo -e "\e[92mBot directory removed: $BOT_DIR\033[0m" | tee -a "$LOG_FILE" || {
-            echo -e "\e[91mFailed to remove bot directory: $BOT_DIR. Exiting...\033[0m" | tee -a "$LOG_FILE"
-            exit 1
-        }
-    fi
-    echo -e "\e[33mRemoving MySQL/MariaDB and database...\033[0m" | tee -a "$LOG_FILE"
-    sudo systemctl stop "$DB_SERVICE" 2>/dev/null
-    sudo systemctl disable "$DB_SERVICE" 2>/dev/null
-    sudo systemctl daemon-reload
-    sudo apt --fix-broken install -y
-    # phpMyAdmin pulls dbconfig-mysql, which depends on the default mysql
-    # client; on Debian that dep (mariadb-client) cannot be purged while
-    # dbconfig-mysql stays, and apt aborts the whole transaction. Remove the
-    # dependents with the database so the resolver never dead-ends.
-    sudo apt-get purge -y mysql-server mysql-client mysql-common mysql-server-core-* mysql-client-core-* mariadb-server mariadb-client mariadb-common phpmyadmin dbconfig-mysql dbconfig-common dbconfig-no-thanks
-    sudo rm -rf /etc/mysql /var/lib/mysql /var/log/mysql /var/log/mysql.* /usr/lib/mysql /usr/include/mysql /usr/share/mysql
-    [ -f /lib/systemd/system/mysql.service ] && sudo rm /lib/systemd/system/mysql.service
-    [ -f /etc/init.d/mysql ] && sudo rm /etc/init.d/mysql
-    sudo dpkg --remove --force-remove-reinstreq mysql-server mysql-server-8.0 mysql-server-8.4 2>/dev/null
-    sudo find /etc/systemd /lib/systemd /usr/lib/systemd -name "*mysql*" -exec rm -f {} \;
-    sudo apt-get purge -y 'mysql-server*' 'mysql-client*'
-    sudo apt-get purge -y mysql-common php-mysql php8.2-mysql php8.3-mysql php8.4-mysql php8.5-mysql php-mariadb-mysql-kbs
-    sudo apt-get autoremove --purge -y
-    sudo apt-get clean
-    sudo apt-get update --allow-releaseinfo-change
-    echo -e "\e[92mMySQL has been completely removed.\033[0m" | tee -a "$LOG_FILE"
-    echo -e "\e[33mRemoving PHPMyAdmin...\033[0m" | tee -a "$LOG_FILE"
-    if dpkg -s phpmyadmin &>/dev/null; then
-        sudo apt-get purge -y phpmyadmin && echo -e "\e[92mPHPMyAdmin removed.\033[0m" | tee -a "$LOG_FILE"
-        sudo apt-get autoremove -y && sudo apt-get autoclean -y
-    else
-        echo -e "\e[93mPHPMyAdmin is not installed.\033[0m" | tee -a "$LOG_FILE"
-    fi
-    echo -e "\e[33mRemoving Apache...\033[0m" | tee -a "$LOG_FILE"
-    sudo systemctl stop apache2 || {
-        echo -e "\e[91mFailed to stop Apache. Continuing anyway...\033[0m" | tee -a "$LOG_FILE"
-    }
-    sudo systemctl disable apache2 || {
-        echo -e "\e[91mFailed to disable Apache. Continuing anyway...\033[0m" | tee -a "$LOG_FILE"
-    }
-    sudo apt-get purge -y apache2 apache2-utils apache2-bin apache2-data libapache2-mod-php* || {
-        echo -e "\e[91mFailed to purge Apache packages.\033[0m" | tee -a "$LOG_FILE"
-    }
-    sudo apt-get autoremove --purge -y
-    sudo apt-get autoclean -y
-    sudo rm -rf /etc/apache2 /var/www/html
-    echo -e "\e[33mRemoving Apache and PHP configurations...\033[0m" | tee -a "$LOG_FILE"
-    sudo a2disconf phpmyadmin.conf &>/dev/null
-    sudo rm -f /etc/apache2/conf-available/phpmyadmin.conf
-    echo -e "\e[33mRemoving additional packages...\033[0m" | tee -a "$LOG_FILE"
-    # Patterns, not versioned names: apt aborts the whole removal when one name
-    # is unknown (trixie renamed libssh2-1 to libssh2-1t64).
-    sudo apt-get remove -y 'php*-soap' 'php*-ssh2' \
-        && echo -e "\e[92mRemoved additional PHP packages.\033[0m" | tee -a "$LOG_FILE" || echo -e "\e[93mSome additional PHP packages may not be installed.\033[0m" | tee -a "$LOG_FILE"
-    echo -e "\e[33mResetting firewall rules (except SSL)...\033[0m" | tee -a "$LOG_FILE"
-    sudo ufw delete allow 'Apache' 2>/dev/null
-    sudo ufw delete allow 80/tcp 2>/dev/null
-    sudo ufw delete allow 443/tcp 2>/dev/null
-    sudo ufw reload 2>/dev/null
-    # Clear legacy installer state so a fresh YAZID install is allowed afterwards
-    sudo rm -rf "$STATE_DIR" "$LEGACY_STATE_DIR"
-    echo -e "\e[92mYAZID, MySQL, and its dependencies have been completely removed.\033[0m" | tee -a "$LOG_FILE"
-}
+    clear
+    banner "Remove YAZID" "\${C_DIM}safe application removal\${CR}"
+    _sec "Review before removal"
+    local BOT_DIR="$BOT_DIR_DEFAULT" CONFIG_PATH="$BOT_DIR_DEFAULT/config.php"
+    local LOG_FILE="/var/log/yazid-remove.log" DOMAIN="" DB_NAME="" DB_USER=""
+    local ROOT_USER="root" ROOT_PASS="" MYSQL_CMD=() CRON_BIN="" CRON_TMP="" VHOST="" _cron_user
 
+    if [ ! -d "$BOT_DIR" ] && [ ! -f "$CONFIG_PATH" ]; then
+        printf " \${C_WARN}YAZID files were not found at %s.\${CR}\n" "$BOT_DIR"
+        printf " \${C_DIM}Nothing was changed.\${CR}\n"
+        printf "\n \${C_PROMPT}Press Enter to return...\${CR} "
+        read -r _
+        show_menu
+        return 0
+    fi
+
+    if [ -f "$CONFIG_PATH" ]; then
+        DOMAIN=$(sed -n "s/.*\\$domainhosts[[:space:]]*=[[:space:]]*['\"]\\([^'\"]*\\)['\"].*/\\1/p" "$CONFIG_PATH" | head -n1)
+        DB_NAME=$(sed -n "s/.*\\$dbname[[:space:]]*=[[:space:]]*['\"]\\([A-Za-z0-9_]*\\)['\"].*/\\1/p" "$CONFIG_PATH" | head -n1)
+        DB_USER=$(sed -n "s/.*\\$usernamedb[[:space:]]*=[[:space:]]*['\"]\\([A-Za-z0-9_]*\\)['\"].*/\\1/p" "$CONFIG_PATH" | head -n1)
+    fi
+
+    echo
+    printf " \${C_TITLE}This action removes only the YAZID application.\${CR}\n"
+    printf " \${C_DIM}Application directory:\${CR} %s\n" "$BOT_DIR"
+    [ -n "$DOMAIN" ] && printf " \${C_DIM}Domain configuration:\${CR} %s\n" "$DOMAIN"
+    [ -n "$DB_NAME" ] && printf " \${C_DIM}Application database:\${CR} %s\n" "$DB_NAME"
+    echo
+    printf " \${C_OK}The following are kept:\${CR} Apache, PHP, MySQL/MariaDB, other websites,\n"
+    printf " \${C_OK}other databases, SSL certificates and unrelated cron jobs.\${CR}\n"
+    echo
+    printf " \${C_PROMPT}Type REMOVE to confirm:\${CR} "
+    local choice
+    read -r choice
+    if [ "$choice" != "REMOVE" ]; then
+        printf "\n \${C_WARN}Removal cancelled. No changes were made.\${CR}\n"
+        sleep 1
+        show_menu
+        return 0
+    fi
+
+    : > "$LOG_FILE"
+    echo "YAZID removal started: $(date -Is)" >> "$LOG_FILE"
+
+    if [ -x /usr/bin/crontab ]; then CRON_BIN=/usr/bin/crontab
+    elif command -v crontab >/dev/null 2>&1; then CRON_BIN="$(command -v crontab)"
+    fi
+    if [ -n "$CRON_BIN" ]; then
+        for _cron_user in root www-data; do
+            id "$_cron_user" >/dev/null 2>&1 || continue
+            CRON_TMP=$(mktemp)
+            "$CRON_BIN" -u "$_cron_user" -l 2>/dev/null | grep -Fv -- "$BOT_DIR" > "$CRON_TMP" || true
+            if ! cmp -s "$CRON_TMP" <("$CRON_BIN" -u "$_cron_user" -l 2>/dev/null); then
+                "$CRON_BIN" -u "$_cron_user" "$CRON_TMP" 2>>"$LOG_FILE" || true
+            fi
+            rm -f "$CRON_TMP"
+        done
+    fi
+
+    if [[ "$DB_NAME" =~ ^[A-Za-z0-9_]+$ ]] && [[ "$DB_USER" =~ ^[A-Za-z0-9_]+$ ]] && command -v mysql >/dev/null 2>&1; then
+        if [ -f "$DB_ROOT_CREDENTIALS" ]; then
+            ROOT_PASS=$(sed -n "s/.*\\$pass[[:space:]]*=[[:space:]]*['\"]\\([^'\"]*\\)['\"].*/\\1/p" "$DB_ROOT_CREDENTIALS" | head -n1)
+            ROOT_USER=$(sed -n "s/.*\\$user[[:space:]]*=[[:space:]]*['\"]\\([^'\"]*\\)['\"].*/\\1/p" "$DB_ROOT_CREDENTIALS" | head -n1)
+            [ -n "$ROOT_USER" ] || ROOT_USER=root
+        fi
+        if [ -n "$ROOT_PASS" ] && mysql -u"$ROOT_USER" -p"$ROOT_PASS" -Nse 'SELECT 1' >/dev/null 2>&1; then
+            MYSQL_CMD=(mysql -u"$ROOT_USER" -p"$ROOT_PASS")
+        elif mysql -Nse 'SELECT 1' >/dev/null 2>&1; then
+            MYSQL_CMD=(mysql)
+        fi
+        if [ "\${#MYSQL_CMD[@]}" -gt 0 ]; then
+            "\${MYSQL_CMD[@]}" -e "DROP DATABASE IF EXISTS $DB_NAME;" >>"$LOG_FILE" 2>&1 || true
+            "\${MYSQL_CMD[@]}" -e "DROP USER IF EXISTS '$DB_USER'@'localhost'; DROP USER IF EXISTS '$DB_USER'@'%'; FLUSH PRIVILEGES;" >>"$LOG_FILE" 2>&1 || true
+        else
+            printf " \${C_WARN}Database was left untouched: database administrator login failed.\${CR}\n"
+            echo "Database removal skipped: admin login failed." >> "$LOG_FILE"
+        fi
+    else
+        echo "Database removal skipped: database name/user missing or invalid." >> "$LOG_FILE"
+    fi
+
+    if [[ "$DOMAIN" =~ ^[A-Za-z0-9.-]+$ ]]; then
+        for VHOST in "/etc/apache2/sites-available/\${DOMAIN}.conf" "/etc/apache2/sites-available/\${DOMAIN}-le-ssl.conf"; do
+            [ -f "$VHOST" ] || continue
+            if grep -Fq "$BOT_DIR" "$VHOST"; then
+                a2dissite "$(basename "$VHOST")" >>"$LOG_FILE" 2>&1 || true
+                rm -f "$VHOST"
+            fi
+        done
+    fi
+
+    if [ -d "$BOT_DIR" ]; then
+        rm -rf -- "$BOT_DIR" || {
+            printf " \${C_BAD}Could not remove %s. See %s\${CR}\n" "$BOT_DIR" "$LOG_FILE"
+            show_menu
+            return 1
+        }
+    fi
+
+    rm -rf -- "$STATE_DIR"
+    [ "$STATE_DIR" = "$LEGACY_STATE_DIR" ] || rm -rf -- "$LEGACY_STATE_DIR"
+    systemctl reload apache2 >>"$LOG_FILE" 2>&1 || systemctl restart apache2 >>"$LOG_FILE" 2>&1 || true
+
+    printf "\n \${C_OK}YAZID application files and its own configuration have been removed.\${CR}\n"
+    printf " \${C_OK}Shared server services and unrelated websites were preserved.\${CR}\n"
+    printf " \${C_DIM}Log: %s\${CR}\n" "$LOG_FILE"
+    printf "\n \${C_PROMPT}Press Enter to return to the YAZID menu...\${CR} "
+    read -r _
+    show_menu
+    return 0
+}
 function migrate_to_pro() {
     clear
     echo -e "\033[1;33mStarting Migration from Free to Pro Version...\033[0m"
