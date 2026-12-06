@@ -83,11 +83,12 @@ if (!empty($callback_query_id)
                 'callback_data' => 'managelegacybotsell_' . $agentId,
             ]];
         }
-        $count = count($factoryBots);
-        $message = "🤖 <b>مدیریت ربات‌های نماینده</b>\n\n👤 شناسه نماینده: <code>{$agentId}</code>\n📦 ربات‌های مستقل: <b>{$count}/3</b>\n";
+        $factoryCount = count($factoryBots);
+        $count = $factoryCount + (($legacyBot && !empty($legacyBot['bot_token'])) ? 1 : 0);
+        $message = "🤖 <b>مدیریت ربات‌های نماینده</b>\n\n👤 شناسه نماینده: <code>{$agentId}</code>\n📦 مجموع ربات‌های نماینده: <b>{$count}/3</b>\n";
         $message .= $count >= 3
             ? "\n✅ سقف سه ربات این نماینده تکمیل شده است."
-            : "\n➕ امکان ساخت " . (3 - $count) . " ربات مستقل دیگر وجود دارد.";
+            : "\n➕ امکان ساخت " . (3 - $count) . " ربات دیگر وجود دارد.";
         if ($count > 0) $message .= "\n\nبرای مدیریت هر ربات، دکمه مربوط به همان ربات را بزن.";
         if (!$factoryBots && !$legacyBot) $message .= "\n\nهنوز رباتی برای این نماینده ساخته نشده است.";
         $buttons[] = [[
