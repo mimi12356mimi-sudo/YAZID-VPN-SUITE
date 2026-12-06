@@ -32,7 +32,31 @@ if (!empty($callback_query_id)
 
     // Keep the legacy single-bot screen available when a representative has an old botsaz bot.
     if (preg_match('/^managelegacybotsell_([0-9]+)$/', (string) $datain, $legacyMatch)) {
-        $datain = 'managebotsell_' . $legacyMatch[1];
+        telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id]);
+        $legacyAgentId = $legacyMatch[1];
+        $legacyBot = select('botsaz', '*', 'id_user', $legacyAgentId, 'select');
+        if (!$legacyBot || empty($legacyBot['bot_token'])) {
+            Editmessagetext($from_id, $message_id, '❌ ربات قدیمی این نماینده پیدا نشد.', json_encode(['inline_keyboard' => [[['text' => 'بازگشت', 'callback_data' => 'managebotsell_' . $legacyAgentId]]]], JSON_UNESCAPED_UNICODE));
+            return;
+        }
+        $legacyInfo = telegram('getMe', [], $legacyBot['bot_token']);
+        $legacyHook = telegram('getWebhookInfo', [], $legacyBot['bot_token']);
+        $legacySecretInfo = ensureAgentWebhookSecret($legacyBot);
+        $legacySecret = (string) ($legacySecretInfo['secret'] ?? ($legacyBot['webhook_secret'] ?? ''));
+        $legacyExpected = 'https://' . $domainhosts . '/vpnbot/' . $legacyAgentId . $legacyBot['username'] . '/index.php?secret=' . $legacySecret;
+        $legacyActive = !empty($legacyHook['ok']) && hash_equals($legacyExpected, (string) ($legacyHook['result']['url'] ?? ''));
+        $legacyName = htmlspecialchars((string) $legacyBot['username'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $legacyStatus = empty($legacyInfo['ok']) ? '❌ توکن نامعتبر' : ($legacyActive ? '🟢 فعال' : '⚠️ وب‌هوک نیازمند بررسی');
+        $legacyMessage = "🧩 <b>مدیریت ربات قدیمی نماینده</b>\\n\\nربات: @{$legacyName}\\nشناسه نماینده: <code>{$legacyAgentId}</code>\\nوضعیت: {$legacyStatus}";
+        $legacyKeyboard = ['inline_keyboard' => [
+            [['text' => $textbotlang['keyboard']['changeSalesBotToken'], 'callback_data' => 'changebotselltok_' . $legacyAgentId]],
+            [['text' => $legacyActive ? '⏸ توقف ربات نمایندگی' : '▶️ فعال‌سازی ربات نمایندگی', 'callback_data' => 'togglebotsell_' . $legacyAgentId]],
+            [['text' => '🧰 ارسال بکاپ امن', 'callback_data' => 'backupbotsell_' . $legacyAgentId]],
+            [['text' => $textbotlang['keyboard']['deleteSalesBot'], 'callback_data' => 'removebotsell_' . $legacyAgentId]],
+            [['text' => '↩️ بازگشت به فهرست ربات‌ها', 'callback_data' => 'managebotsell_' . $legacyAgentId]],
+        ]];
+        Editmessagetext($from_id, $message_id, $legacyMessage, json_encode($legacyKeyboard, JSON_UNESCAPED_UNICODE));
+        return;
     } elseif (preg_match('/^managebotsell_([0-9]+)$/', (string) $datain, $agentMatch)) {
         telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id]);
         $agentId = $agentMatch[1];
