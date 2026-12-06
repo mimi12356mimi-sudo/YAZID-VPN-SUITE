@@ -16,6 +16,11 @@ require_once __DIR__ . '/panel/factory_telegram_lib.php';
 
 // Add an independent reseller bot directly from Telegram; no web factory page.
 if (($user['step'] ?? '') === 'factory_bot_token') {
+    if (isset($factory_parent_dbname) && (string) $factory_parent_dbname !== (string) $dbname) {
+        step('home', $from_id);
+        sendmessage($from_id, '❌ افزودن ربات فقط از ربات اصلی YAZID امکان‌پذیر است.', $keyboardadmin, 'HTML');
+        return;
+    }
     $factoryState = json_decode((string) ($user['Processing_value'] ?? ''), true);
     $factoryAgentId = is_array($factoryState) ? (string) ($factoryState['factory_agent_id'] ?? '') : '';
     if (!preg_match('/^[1-9][0-9]{4,19}$/', $factoryAgentId)) {
@@ -50,6 +55,10 @@ if (!empty($callback_query_id)
     && (in_array((string) $from_id, array_map('strval', is_array($admin_ids ?? null) ? $admin_ids : []), true)
         || (($adminrulecheck['rule'] ?? '') === 'administrator'))) {
     if (preg_match('/^factoryadd_([0-9]+)$/', (string) $datain, $factoryAddMatch)) {
+        if (isset($factory_parent_dbname) && (string) $factory_parent_dbname !== (string) $dbname) {
+            telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id, 'text' => 'افزودن ربات فقط از ربات اصلی YAZID امکان‌پذیر است.', 'show_alert' => true]);
+            return;
+        }
         telegram('answerCallbackQuery', ['callback_query_id' => $callback_query_id]);
         $factoryAgentId = $factoryAddMatch[1];
         $agentCheck = select('user', '*', 'id', $factoryAgentId, 'select');
@@ -142,7 +151,7 @@ if (!empty($callback_query_id)
             : "\n➕ امکان ساخت " . (3 - $count) . " ربات دیگر وجود دارد.";
         if ($count > 0) $message .= "\n\nبرای مدیریت هر ربات، دکمه مربوط به همان ربات را بزن.";
         if (!$factoryBots && !$legacyBot) $message .= "\n\nهنوز رباتی برای این نماینده ساخته نشده است.";
-        if ($count < 3) {
+        if ($count < 3 && (!isset($factory_parent_dbname) || (string) $factory_parent_dbname === (string) $dbname)) {
             $buttons[] = [['text' => '➕ افزودن ربات نماینده', 'callback_data' => 'factoryadd_' . $agentId]];
         }
         $buttons[] = [['text' => $textbotlang['Admin']['backAdminBtn'], 'callback_data' => 'manageuser_' . $agentId]];
