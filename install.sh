@@ -2816,7 +2816,7 @@ process_arguments() {
         menu|*)  show_menu ;;
     esac
 }
-process_arguments "$@"\033[1;35m'; C_TITLE=
+# CLI dispatch is performed once at the end of the script
 CR=$'\033[0m'
 _measure
 
@@ -6232,7 +6232,7 @@ process_arguments() {
         menu|*)  show_menu ;;
     esac
 }
-process_arguments "$@"\033[1;97m'; C_DIM=
+# CLI dispatch is performed once at the end of the script
 CR=$'\033[0m'
 _measure
 
@@ -6373,7 +6373,7 @@ function self_update_script() {
     _link_yazid "$MASTER_PATH" "$BIN_LINK"
     echo -e "\e[32mScript is up to date.\033[0m"
 }
-self_update_script "$@"
+# Self-update is executed once
 
 # ── Repo / paths ─────────────────────────────────────────────
 LEGACY_BOT_DIR="/var/www/html/mirzaprobotconfig"
@@ -9648,7 +9648,7 @@ process_arguments() {
         menu|*)  show_menu ;;
     esac
 }
-process_arguments "$@"\033[0;37m'
+# CLI dispatch is performed once at the end of the script
 C_KEY=
 CR=$'\033[0m'
 _measure
@@ -9790,7 +9790,7 @@ function self_update_script() {
     _link_yazid "$MASTER_PATH" "$BIN_LINK"
     echo -e "\e[32mScript is up to date.\033[0m"
 }
-self_update_script "$@"
+# Self-update is executed once
 
 # ── Repo / paths ─────────────────────────────────────────────
 LEGACY_BOT_DIR="/var/www/html/mirzaprobotconfig"
@@ -13065,7 +13065,7 @@ process_arguments() {
         menu|*)  show_menu ;;
     esac
 }
-process_arguments "$@"\033[1;36m';    C_TXT=
+# CLI dispatch is performed once at the end of the script
 CR=$'\033[0m'
 _measure
 
@@ -13206,7 +13206,7 @@ function self_update_script() {
     _link_yazid "$MASTER_PATH" "$BIN_LINK"
     echo -e "\e[32mScript is up to date.\033[0m"
 }
-self_update_script "$@"
+# Self-update is executed once
 
 # ── Repo / paths ─────────────────────────────────────────────
 LEGACY_BOT_DIR="/var/www/html/mirzaprobotconfig"
@@ -16481,7 +16481,7 @@ process_arguments() {
         menu|*)  show_menu ;;
     esac
 }
-process_arguments "$@"\033[0;37m';   C_OK=
+# CLI dispatch is performed once at the end of the script
 CR=$'\033[0m'
 _measure
 
@@ -16622,7 +16622,7 @@ function self_update_script() {
     _link_yazid "$MASTER_PATH" "$BIN_LINK"
     echo -e "\e[32mScript is up to date.\033[0m"
 }
-self_update_script "$@"
+# Self-update is executed once
 
 # ── Repo / paths ─────────────────────────────────────────────
 LEGACY_BOT_DIR="/var/www/html/mirzaprobotconfig"
@@ -19897,7 +19897,7 @@ process_arguments() {
         menu|*)  show_menu ;;
     esac
 }
-process_arguments "$@"\033[1;32m'
+# CLI dispatch is performed once at the end of the script
 C_BAD=
 CR=$'\033[0m'
 _measure
@@ -20039,7 +20039,7 @@ function self_update_script() {
     _link_yazid "$MASTER_PATH" "$BIN_LINK"
     echo -e "\e[32mScript is up to date.\033[0m"
 }
-self_update_script "$@"
+# Self-update is executed once
 
 # ── Repo / paths ─────────────────────────────────────────────
 LEGACY_BOT_DIR="/var/www/html/mirzaprobotconfig"
@@ -23314,7 +23314,7 @@ process_arguments() {
         menu|*)  show_menu ;;
     esac
 }
-process_arguments "$@"\033[1;31m';    C_WARN=
+# CLI dispatch is performed once at the end of the script
 CR=$'\033[0m'
 _measure
 
@@ -23455,7 +23455,7 @@ function self_update_script() {
     _link_yazid "$MASTER_PATH" "$BIN_LINK"
     echo -e "\e[32mScript is up to date.\033[0m"
 }
-self_update_script "$@"
+# Self-update is executed once
 
 # ── Repo / paths ─────────────────────────────────────────────
 LEGACY_BOT_DIR="/var/www/html/mirzaprobotconfig"
@@ -26730,7 +26730,7 @@ process_arguments() {
         menu|*)  show_menu ;;
     esac
 }
-process_arguments "$@"\033[1;33m';  C_PROMPT=
+# CLI dispatch is performed once at the end of the script
 CR=$'\033[0m'
 _measure
 
@@ -26871,7 +26871,7 @@ function self_update_script() {
     _link_yazid "$MASTER_PATH" "$BIN_LINK"
     echo -e "\e[32mScript is up to date.\033[0m"
 }
-self_update_script "$@"
+# Self-update is executed once
 
 # ── Repo / paths ─────────────────────────────────────────────
 LEGACY_BOT_DIR="/var/www/html/mirzaprobotconfig"
@@ -30146,7 +30146,7 @@ process_arguments() {
         menu|*)  show_menu ;;
     esac
 }
-process_arguments "$@"\033[1;96m'
+# CLI dispatch is performed once at the end of the script
 C_ACCENT=
 CR=$'\033[0m'
 _measure
@@ -30288,7 +30288,7 @@ function self_update_script() {
     _link_yazid "$MASTER_PATH" "$BIN_LINK"
     echo -e "\e[32mScript is up to date.\033[0m"
 }
-self_update_script "$@"
+# Self-update is executed once
 
 # ── Repo / paths ─────────────────────────────────────────────
 LEGACY_BOT_DIR="/var/www/html/mirzaprobotconfig"
@@ -33563,7 +33563,7 @@ process_arguments() {
         menu|*)  show_menu ;;
     esac
 }
-process_arguments "$@"\033[1;35m'; C_NEON=
+# CLI dispatch is performed once at the end of the script
 CR=$'\033[0m'
 _measure
 
@@ -33704,7 +33704,7 @@ function self_update_script() {
     _link_yazid "$MASTER_PATH" "$BIN_LINK"
     echo -e "\e[32mScript is up to date.\033[0m"
 }
-self_update_script "$@"
+# Self-update is executed once
 
 # ── Repo / paths ─────────────────────────────────────────────
 LEGACY_BOT_DIR="/var/www/html/mirzaprobotconfig"
@@ -36979,7 +36979,7 @@ process_arguments() {
         menu|*)  show_menu ;;
     esac
 }
-process_arguments "$@"\033[1;96m'
+# CLI dispatch is performed once at the end of the script
 CR=$'\033[0m'
 _measure
 
@@ -37120,7 +37120,7 @@ function self_update_script() {
     _link_yazid "$MASTER_PATH" "$BIN_LINK"
     echo -e "\e[32mScript is up to date.\033[0m"
 }
-self_update_script "$@"
+# Self-update is executed once
 
 # ── Repo / paths ─────────────────────────────────────────────
 LEGACY_BOT_DIR="/var/www/html/mirzaprobotconfig"
