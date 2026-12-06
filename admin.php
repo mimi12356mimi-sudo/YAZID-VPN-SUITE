@@ -67,8 +67,8 @@ if (!empty($callback_query_id)
             return;
         }
         $factoryRows = yazid_factory_admin_list($pdo, $factoryAgentId);
-        $legacyRow = select('botsaz', '*', 'id_user', $factoryAgentId, 'select');
-        $factoryTotal = count($factoryRows) + (($legacyRow && !empty($legacyRow['bot_token'])) ? 1 : 0);
+        $legacyRows = yazid_factory_admin_legacy_list($pdo, $factoryAgentId);
+        $factoryTotal = count($factoryRows) + count($legacyRows);
         if ($factoryTotal >= 3) {
             Editmessagetext($from_id, $message_id, '❌ سقف ۳ ربات این نماینده تکمیل شده است.', json_encode(['inline_keyboard' => [[['text' => 'بازگشت به مدیریت ربات‌ها', 'callback_data' => 'managebotsell_' . $factoryAgentId]]]], JSON_UNESCAPED_UNICODE));
             return;
@@ -127,7 +127,8 @@ if (!empty($callback_query_id)
         }
 
         $factoryBots = yazid_factory_admin_list($pdo, (string) $agentId);
-        $legacyBot = select('botsaz', '*', 'id_user', $agentId, 'select');
+        $legacyBots = yazid_factory_admin_legacy_list($pdo, (string) $agentId);
+        $legacyBot = $legacyBots[0] ?? null;
         $buttons = [];
         foreach ($factoryBots as $factoryBot) {
             $factoryStatus = (string) ($factoryBot['status'] ?? '');
@@ -144,13 +145,13 @@ if (!empty($callback_query_id)
             ]];
         }
         $factoryCount = count($factoryBots);
-        $count = $factoryCount + (($legacyBot && !empty($legacyBot['bot_token'])) ? 1 : 0);
+        $count = $factoryCount + count($legacyBots);
         $message = "🤖 <b>مدیریت ربات‌های نماینده</b>\n\n👤 شناسه نماینده: <code>{$agentId}</code>\n📦 مجموع ربات‌های نماینده: <b>{$count}/3</b>\n";
         $message .= $count >= 3
             ? "\n✅ سقف سه ربات این نماینده تکمیل شده است."
             : "\n➕ امکان ساخت " . (3 - $count) . " ربات دیگر وجود دارد.";
         if ($count > 0) $message .= "\n\nبرای مدیریت هر ربات، دکمه مربوط به همان ربات را بزن.";
-        if (!$factoryBots && !$legacyBot) $message .= "\n\nهنوز رباتی برای این نماینده ساخته نشده است.";
+        if (!$factoryBots && !$legacyBots) $message .= "\n\nهنوز ربات نمایندگی برای این کاربر ساخته نشده است.";
         if ($count < 3 && (!isset($factory_parent_dbname) || (string) $factory_parent_dbname === (string) $dbname)) {
             $buttons[] = [['text' => '➕ افزودن ربات نماینده', 'callback_data' => 'factoryadd_' . $agentId]];
         }
@@ -268,8 +269,8 @@ if (!empty($callback_query_id)
                 $label = (string) $item['status'] === 'active' ? '🟢 فعال' : '⏸ متوقف';
                 $buttons[] = [['text' => '@' . (string) $item['bot_username'] . ' · ' . $label, 'callback_data' => 'managefactorybot_' . $agentId . '_' . (int) $item['id']]];
             }
-            $legacyAfterDelete = select('botsaz', '*', 'id_user', $agentId, 'select');
-            $totalAfterDelete = count($rows) + (($legacyAfterDelete && !empty($legacyAfterDelete['bot_token'])) ? 1 : 0);
+            $legacyAfterDelete = yazid_factory_admin_legacy_list($pdo, $agentId);
+            $totalAfterDelete = count($rows) + count($legacyAfterDelete);
             if ($totalAfterDelete < 3) $buttons[] = [['text' => '➕ افزودن ربات نماینده', 'callback_data' => 'factoryadd_' . $agentId]];
             $buttons[] = [['text' => '↩️ بازگشت به نماینده', 'callback_data' => 'manageuser_' . $agentId]];
             $message = '✅ ربات انتخاب‌شده حذف شد. سایر ربات‌های نماینده و اطلاعاتشان دست‌نخورده باقی ماندند.\n\n📦 تعداد باقی‌مانده: ' . count($rows) . '/3';
@@ -8727,7 +8728,7 @@ if (isset($update["inline_query"])) {
 } elseif (preg_match('/createbot_(\w+)/', $datain, $datagetr) && $adminrulecheck['rule'] == "administrator") {
     $id_user = $datagetr[1];
     $checkbot = select("botsaz", "*", "id_user", $id_user, "count");
-    if ($checkbot != 0) {
+    if (count(yazid_factory_admin_legacy_list($pdo, (string) $id_user)) > 0) {
         $textexitsbot = $textbotlang['Admin']['agentbot']['alreadyInstalled'];
         sendmessage($from_id, $textexitsbot, $keyboardadmin, 'HTML');
         return;
@@ -8775,9 +8776,7 @@ if (isset($update["inline_query"])) {
         $factoryQuotaStmt->execute([$agentIdForQuota]);
         $factoryQuotaCount = (int) $factoryQuotaStmt->fetchColumn();
     }
-    $legacyQuotaStmt = $pdo->prepare('SELECT COUNT(*) FROM botsaz WHERE id_user = ?');
-    $legacyQuotaStmt->execute([$agentIdForQuota]);
-    $legacyQuotaCount = (int) $legacyQuotaStmt->fetchColumn();
+    $legacyQuotaCount = count(yazid_factory_admin_legacy_list($pdo, $agentIdForQuota));
     if ($agentIdForQuota === '' || ($factoryQuotaCount + $legacyQuotaCount) >= 3) {
         step("home", $from_id);
         sendmessage($from_id, '❌ سهمیه سه ربات این نماینده تکمیل شده است؛ ربات جدید ساخته نشد.', $keyboardadmin, 'HTML');
