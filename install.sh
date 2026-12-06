@@ -1065,17 +1065,17 @@ precheck_fresh_server() {
     { [ -d /opt/hiddify-manager ] || [ -d /opt/hiddify-config ]; } && found+=("Hiddify panel")
 
     if [ ${#reusable[@]} -gt 0 ]; then
-        printf " ${C_OK}✔${CR} ${C_TXT}Existing services will be reused and preserved:${CR} %s\\n" "$(IFS=', '; echo "${reusable[*]}")"
+        printf " ${C_OK}✔${CR} ${C_TXT}Existing services will be reused and preserved:${CR} %s\n" "$(IFS=', '; echo "${reusable[*]}")"
     fi
     if [ ${#found[@]} -gt 0 ]; then
         clear
         banner
         _sec "Compatibility check"
-        printf " ${C_BAD}●${CR} ${C_BAD}This server has software that may conflict with YAZID:${CR}\\n"
+        printf " ${C_BAD}●${CR} ${C_BAD}This server has software that may conflict with YAZID:${CR}\n"
         local f
-        for f in "${found[@]}"; do printf "      ${C_WARN}-${CR} ${C_TXT}%s${CR}\\n" "$f"; done
+        for f in "${found[@]}"; do printf "      ${C_WARN}-${CR} ${C_TXT}%s${CR}\n" "$f"; done
         echo ""
-        printf " ${C_TXT}Stop or reconfigure the conflicting service, then run the installer again.${CR}\\n"
+        printf " ${C_TXT}Stop or reconfigure the conflicting service, then run the installer again.${CR}\n"
         return 1
     fi
     return 0
@@ -1091,7 +1091,7 @@ repair_mysql() {
     if systemctl is-active --quiet "${DB_SERVICE:-mysql}" 2>/dev/null; then
         return 0
     fi
-    if dpkg-query -W -f='${Package} ${Status}\\n' 'mysql-server-[0-9]*' 'mariadb-server-[0-9]*' 2>/dev/null | grep -q 'install ok installed'; then
+    if dpkg-query -W -f='${Package} ${Status}\n' 'mysql-server-[0-9]*' 'mariadb-server-[0-9]*' 2>/dev/null | grep -q 'install ok installed'; then
         systemctl start "${DB_SERVICE:-mysql}" || return 1
         systemctl is-active --quiet "${DB_SERVICE:-mysql}"
         return $?
@@ -1780,8 +1780,8 @@ function show_menu() {
             7) migrate_to_pro ;;
             8) show_help_screen ;;
             9) import_bot ;;
-            0) echo -e "\\n${C_OK}YAZID session closed. See you soon.${CR}"; exit 0 ;;
-            *) echo -e "\\n${C_BAD}Invalid selection. Choose an option from 0 to 9.${CR}"; sleep 1 ;;
+            0) echo -e "\n${C_OK}YAZID session closed. See you soon.${CR}"; exit 0 ;;
+            *) echo -e "\n${C_BAD}Invalid selection. Choose an option from 0 to 9.${CR}"; sleep 1 ;;
         esac
     done
 }
