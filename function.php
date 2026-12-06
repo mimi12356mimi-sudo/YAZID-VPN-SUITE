@@ -1781,6 +1781,7 @@ function DirectPayment($order_id, $image = 'images.jpg')
 }
 function plisio($order_id, $price, $from_id)
 {
+    global $domainhosts;
     $apinowpayments = config_get('pay', "apinowpayment");
     $api_key = $apinowpayments;
 
@@ -1790,7 +1791,8 @@ function plisio($order_id, $price, $from_id)
     $url .= '&order_number=' . urlencode($order_id);
     $url .= '&email=customer@plisio.net';
     $url .= '&order_name=' . urlencode('TopUp - ' . $from_id);
-    $url .= '&language=fa';
+    $url .= '&callback_url=' . urlencode('https://' . $domainhosts . '/payment/plisio.php');
+    $url .= '&language=en_US';
     $url .= '&api_key=' . urlencode($api_key);
     $ch = curl_init($url);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
