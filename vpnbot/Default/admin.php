@@ -70,7 +70,8 @@ if ($text === '💳 مالی') {
     return;
 } elseif ($datain === 'agentfinance_back') {
     step('home', $from_id);
-    Editmessagetext($from_id, $message_id, 'پنل مدیریت ربات نمایندگی', $keyboardadmin, 'HTML');
+    telegram('deleteMessage', ['chat_id' => $from_id, 'message_id' => $message_id]);
+    sendmessage($from_id, 'پنل مدیریت ربات نمایندگی', $keyboardadmin, 'HTML');
     return;
 } elseif ($datain === 'agentfinance_cardinfo' || $text === 'متن کارت') {
     sendmessage($from_id, "💳 اطلاعات کارت دریافت وجه همین ربات را یکجا بفرست (شماره کارت، نام صاحب کارت و توضیحات).\n\nاطلاعات فعلی:\n" . htmlspecialchars((string) ($setting['cart_info'] ?? 'تنظیم نشده'), ENT_QUOTES, 'UTF-8'), $backadmin, 'HTML');
