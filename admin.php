@@ -8240,6 +8240,39 @@ if (isset($update["inline_query"])) {
     $id_user = $datagetr[1];
     $agentUser = select("user", "*", "id", $id_user, "select");
     $agentBot = select("botsaz", "*", "id_user", $id_user, "select");
+    $agentRuntimeSynced = false;
+    if ($agentBot) {
+        // Existing reseller bots are independent copies of vpnbot/Default.
+        // Sync the admin runtime safely when their management page is opened.
+        $agentUsernamePath = preg_replace('/[^A-Za-z0-9_]/', '', (string) ($agentBot['username'] ?? ''));
+        $agentDirectory = __DIR__ . '/vpnbot/' . $id_user . $agentUsernamePath;
+        $templateAdminPath = __DIR__ . '/vpnbot/Default/admin.php';
+        $targetAdminPath = $agentDirectory . '/admin.php';
+        if ($agentUsernamePath !== '' && is_dir($agentDirectory) && !is_link($agentDirectory)
+            && is_file($templateAdminPath) && is_file($targetAdminPath) && !is_link($targetAdminPath)) {
+            $templateAdminContent = @file_get_contents($templateAdminPath);
+            $currentAdminContent = @file_get_contents($targetAdminPath);
+            if (is_string($templateAdminContent) && is_string($currentAdminContent)
+                && !hash_equals(hash('sha256', $templateAdminContent), hash('sha256', $currentAdminContent))) {
+                $runtimeBackupDir = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . '/yazid-agent-admin-backups';
+                if ((!is_dir($runtimeBackupDir) && @mkdir($runtimeBackupDir, 0700, true)) || is_dir($runtimeBackupDir)) {
+                    $runtimeBackup = $runtimeBackupDir . '/' . preg_replace('/[^0-9]/', '', $id_user) . '-' . $agentUsernamePath . '-' . date('YmdHis') . '.php';
+                    $runtimeTemp = $targetAdminPath . '.yazid-tmp-' . bin2hex(random_bytes(4));
+                    if (@copy($targetAdminPath, $runtimeBackup)
+                        && @file_put_contents($runtimeTemp, $templateAdminContent, LOCK_EX) !== false
+                        && @rename($runtimeTemp, $targetAdminPath)) {
+                        @chmod($targetAdminPath, 0644);
+                        $agentRuntimeSynced = true;
+                    } else {
+                        @unlink($runtimeTemp);
+                        error_log('YAZID reseller admin runtime sync failed for user ' . $id_user);
+                    }
+                } else {
+                    error_log('YAZID reseller admin runtime backup directory could not be created.');
+                }
+            }
+        }
+    }
     if (!$agentUser || $agentUser['agent'] == "f") {
         sendmessage($from_id, $textbotlang['Admin']['agentbot']['noneFound'], $keyboardadmin, 'HTML');
         return;
@@ -8258,6 +8291,7 @@ if (isset($update["inline_query"])) {
             ? $textbotlang['Admin']['agentbot']['statusFailed']
             : ($isWebhookActive ? $textbotlang['Admin']['agentbot']['statusActive'] : ($actualWebhookUrl === '' ? '⏸ متوقف' : '⚠️ وب‌هوک نیازمند بررسی'));
         $message = sprintf($textbotlang['Admin']['agentbot']['managementTitle'], $botName, $id_user, $statusText);
+        if ($agentRuntimeSynced) $message .= "\n\n🔄 فایل مدیریت ربات نمایندگی همگام شد؛ حالا دکمه پنل مدیریت داخل خود ربات هم فعال است.";
         $managementKeyboard = [
             'inline_keyboard' => [
                 [['text' => $textbotlang['keyboard']['changeSalesBotToken'], 'callback_data' => "changebotselltok_" . $id_user]],
