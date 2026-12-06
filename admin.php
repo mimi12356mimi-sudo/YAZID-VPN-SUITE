@@ -6,8 +6,10 @@ $textadmin = ["panel", "/panel", $textbotlang['Admin']['panelAdmin']];
 $text_panel_admin_login_template = '';
 $aboutBotKeyboard = null;
 
-if (!in_array($from_id, $admin_ids))
+if (!in_array((string) $from_id, array_map('strval', is_array($admin_ids ?? null) ? $admin_ids : []), true)
+    && (($adminrulecheck['rule'] ?? '') !== 'administrator')) {
     return;
+}
 $domainhostsEscaped = htmlspecialchars($domainhosts, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
 $miniAppInstructionText = sprintf($textbotlang['Admin']['webpanel']['miniAppHelp'], $domainhostsEscaped);
