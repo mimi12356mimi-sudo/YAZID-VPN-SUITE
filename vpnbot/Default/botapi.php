@@ -57,15 +57,14 @@ function yazidPrepareAgentEmojiPayload(array $datas, bool $fallback = false): ar
                 if (!is_array($button) || !isset($button['text']) || !is_string($button['text'])) {
                     continue;
                 }
-                if ($fallback || $key === 'keyboard') {
-                    // ReplyKeyboardButton does not support icon_custom_emoji_id.
-                    // Keep the Unicode fallback in its label so taps keep working.
+                if ($fallback) {
+                    // Telegram Bot API 9.4 supports custom emoji icons on both
+                    // ReplyKeyboardButton and InlineKeyboardButton.
                     $button['text'] = yazidStripPremiumEmojiTags($button['text']);
                     unset($button['icon_custom_emoji_id']);
                 } elseif (preg_match('#<tg-emoji\\b[^>]*\\bemoji-id="([0-9]{5,30})"[^>]*>.*?</tg-emoji>#isu', $button['text'], $match)) {
-                    // The premium emoji is rendered as the button icon.
-                    // Remove its Unicode fallback from the label to avoid showing
-                    // the premium icon and the ordinary emoji side by side.
+                    // Render the premium emoji as the native button icon for
+                    // both keyboard types; do not duplicate its Unicode fallback.
                     $button['text'] = preg_replace('#<tg-emoji\\b[^>]*>.*?</tg-emoji>#isu', '', $button['text']);
                     $button['text'] = trim($button['text']);
                     $button['icon_custom_emoji_id'] = $match[1];
@@ -332,17 +331,13 @@ function yazidApplyAgentButtonStyles($replyMarkup)
                     $catalog[$id] = ['identity' => $identity, 'text' => $label, 'keyboard' => $type, 'seen_at' => time()];
                     $catalogChanged = true;
                 }
-                // Telegram button style is supported for inline buttons only.
-                // ReplyKeyboardButton rejects this field and Telegram drops the keyboard.
-                if ($key === 'inline_keyboard') {
-                    $style = $styles[$id] ?? 'primary';
-                    if (in_array($style, ['primary', 'success', 'danger'], true)) {
-                        $button['style'] = $style;
-                    } else {
-                        unset($button['style']);
-                    }
+                // Bot API 9.4 supports independent style and custom-emoji
+                // icons on both reply and inline keyboard buttons.
+                $style = $styles[$id] ?? 'primary';
+                if (in_array($style, ['primary', 'success', 'danger'], true)) {
+                    $button['style'] = $style;
                 } else {
-                    unset($button['style'], $button['icon_custom_emoji_id']);
+                    unset($button['style']);
                 }
                 $markup[$key][$rowIndex][$buttonIndex] = $button;
                 $changed = true;
