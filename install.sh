@@ -2127,7 +2127,7 @@ export -f restore_vpnbots
 sync_vpnbot_runtime_files() {
     local bot_dir="$1" source="$1/vpnbot/Default" child name file tmp failed=0
     [ -d "$source" ] || { echo "Reseller runtime template not found: $source"; return 1; }
-    local files=(admin.php index.php botapi.php keyboard.php func.php)
+    local files=(admin.php index.php botapi.php keyboard.php func.php version)
     shopt -s nullglob
     for child in "$bot_dir"/vpnbot/*; do
         [ -d "$child" ] || continue
