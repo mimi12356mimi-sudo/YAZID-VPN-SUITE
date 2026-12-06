@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-/** Factory-created representative bots are stored separately from legacy botsaz rows. */
+/** Registry for Telegram-created YAZID reseller bots (not standalone main-bot clones). */
 function yazid_factory_admin_table_ready(PDO $pdo): bool
 {
     $stmt = $pdo->prepare("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?");
@@ -39,14 +39,18 @@ function yazid_factory_admin_decrypt_token(string $encoded, string $apiKey): str
 function yazid_factory_admin_validate_row(array $row): array
 {
     $botId = (string) ($row['bot_id'] ?? '');
+    $adminId = (string) ($row['admin_id'] ?? '');
+    $username = (string) ($row['bot_username'] ?? '');
     $folder = (string) ($row['folder'] ?? '');
-    $dbName = (string) ($row['db_name'] ?? '');
+    $expectedFolder = 'vpnbot/' . $adminId . $username;
     if (!preg_match('/^[1-9]\\d{4,14}$/', $botId)
-        || $folder !== 'bots/y' . $botId
-        || $dbName !== 'yazid_bot_' . $botId) {
-        throw new RuntimeException('ساختار ربات مستقل معتبر نیست؛ برای جلوگیری از حذف اشتباه عملیات متوقف شد.');
+        || !preg_match('/^[1-9]\\d{4,19}$/', $adminId)
+        || !preg_match('/^[A-Za-z0-9_]{3,32}$/', $username)
+        || $folder !== $expectedFolder
+        || ($row['db_name'] ?? '') !== 'reseller_' . $botId) {
+        throw new RuntimeException('ساختار ربات نمایندگی معتبر نیست؛ برای جلوگیری از حذف اشتباه عملیات متوقف شد.');
     }
-    return [$botId, $folder, $dbName];
+    return [$botId, $folder];
 }
 
 function yazid_factory_admin_delete(PDO $pdo, array $row, string $apiKey): void
@@ -55,31 +59,17 @@ function yazid_factory_admin_delete(PDO $pdo, array $row, string $apiKey): void
     $token = yazid_factory_admin_decrypt_token((string) ($row['token_cipher'] ?? ''), $apiKey);
     $root = dirname(__DIR__);
     $target = $root . '/' . $folder;
-    $expectedParent = realpath($root . '/bots');
-    if ($expectedParent === false || (is_link($target)) || (is_dir($target) && realpath($target) !== $expectedParent . '/y' . $botId)) {
-        throw new RuntimeException('مسیر فایل‌های ربات امن نیست؛ حذف متوقف شد.');
+    $expectedParent = realpath($root . '/vpnbot');
+    if ($expectedParent === false || is_link($target)
+        || (is_dir($target) && realpath($target) !== $expectedParent . '/' . (string) $row['admin_id'] . (string) $row['bot_username'])) {
+        throw new RuntimeException('مسیر فایل‌های ربات نمایندگی امن نیست؛ حذف متوقف شد.');
     }
 
-    $pdo->prepare("UPDATE yazid_bot_instances SET status = 'deleting' WHERE id = ?")->execute([(int) $row['id']]);
-    telegram('deleteWebhook', ['drop_pending_updates' => true], $token);
-
-    $pipes = [];
-    $process = proc_open(['/usr/bin/sudo', '-n', '/usr/local/sbin/yazid-db-helper'], [
-        0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w'],
-    ], $pipes);
-    if (!is_resource($process)) throw new RuntimeException('اجرای ابزار حذف دیتابیس اختصاصی ناموفق بود.');
-    fwrite($pipes[0], json_encode(['action' => 'delete', 'bot_id' => $botId], JSON_THROW_ON_ERROR));
-    fclose($pipes[0]);
-    stream_set_timeout($pipes[1], 40);
-    stream_set_timeout($pipes[2], 40);
-    $stdout = stream_get_contents($pipes[1]);
-    $stderr = stream_get_contents($pipes[2]);
-    fclose($pipes[1]);
-    fclose($pipes[2]);
-    $exitCode = proc_close($process);
-    if ($exitCode !== 0 || !str_contains((string) $stdout, 'YAZID_DB_')) {
-        error_log('YAZID factory bot deletion helper failed: ' . trim((string) $stderr));
-        throw new RuntimeException('حذف دیتابیس اختصاصی انجام نشد؛ ربات برای جلوگیری از حذف ناقص در وضعیت درحال‌حذف باقی ماند.');
+    $pdo->prepare("UPDATE yazid_bot_instances SET status = 'deleting' WHERE id = ? AND admin_id = ?")
+        ->execute([(int) $row['id'], (string) $row['admin_id']]);
+    $hookDelete = telegram('deleteWebhook', ['drop_pending_updates' => true], $token);
+    if (empty($hookDelete['ok']) && stripos((string) ($hookDelete['description'] ?? ''), 'webhook is not set') === false) {
+        throw new RuntimeException('وب‌هوک ربات حذف نشد: ' . (string) ($hookDelete['description'] ?? 'خطای تلگرام'));
     }
 
     if (is_dir($target)) {
@@ -89,13 +79,24 @@ function yazid_factory_admin_delete(PDO $pdo, array $row, string $apiKey): void
         );
         foreach ($iterator as $item) {
             $path = $item->getPathname();
-            if ($item->isDir() && !$item->isLink()) {
-                if (!@rmdir($path)) throw new RuntimeException('پاک‌سازی پوشه‌های ربات کامل نشد.');
-            } elseif (!@unlink($path)) {
-                throw new RuntimeException('پاک‌سازی فایل‌های ربات کامل نشد.');
+            if ($item->isLink() || $item->isFile()) {
+                if (!@unlink($path)) throw new RuntimeException('پاک‌سازی فایل‌های ربات نمایندگی کامل نشد.');
+            } elseif ($item->isDir() && !@rmdir($path)) {
+                throw new RuntimeException('پاک‌سازی پوشه‌های ربات نمایندگی کامل نشد.');
             }
         }
-        if (!@rmdir($target)) throw new RuntimeException('پوشه ربات حذف نشد.');
+        if (!@rmdir($target)) throw new RuntimeException('پوشه ربات نمایندگی حذف نشد.');
     }
-    $pdo->prepare('DELETE FROM yazid_bot_instances WHERE id = ?')->execute([(int) $row['id']]);
+
+    $pdo->beginTransaction();
+    try {
+        $pdo->prepare('DELETE FROM botsaz WHERE bot_token = ? AND id_user = ?')
+            ->execute([$token, (string) $row['admin_id']]);
+        $pdo->prepare('DELETE FROM yazid_bot_instances WHERE id = ? AND admin_id = ?')
+            ->execute([(int) $row['id'], (string) $row['admin_id']]);
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    }
 }
